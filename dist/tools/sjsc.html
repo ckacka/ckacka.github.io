@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>随机生词</title>
+    <script>
+        document.documentElement.setAttribute('data-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <style>*,:before,:after{box-sizing:border-box}body{transition:background-color .25s var(--lg-ease);margin:0}button{font:inherit}.page{width:min(100%,640px);min-height:100vh;padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));flex-direction:column;margin:0 auto;display:flex}.glisse-nav.app-nav{top:calc(10px + env(safe-area-inset-top));z-index:500;justify-content:center;align-items:center;min-height:52px;margin-bottom:16px;padding:0 18px;display:flex;position:sticky}.nav-title{font-size:17px;font-weight:650}#topLoading{width:18px;height:18px;position:absolute;right:18px}.image-card{margin:0;overflow:hidden}.captcha-wrapper{width:100%;height:190px;color:inherit;cursor:pointer;background:0 0;border:0;justify-content:center;align-items:center;padding:0;display:flex;position:relative;overflow:hidden}.captcha-image{object-fit:contain;width:100%;height:100%;transition:opacity .25s}.timer-badge{color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-variant-numeric:tabular-nums;background:#0000008c;border:.5px solid #ffffff2e;border-radius:999px;padding:5px 10px;font-size:12px;position:absolute;bottom:10px;right:10px}.progress-line{background:var(--lg-rail);width:100%;height:4px}.progress-inner{background:var(--lg-fill);width:0;height:100%;transition:width .1s linear}.control-card{margin-top:14px;padding:10px 14px}.input-row{align-items:center;gap:10px;display:flex}.input-row .glisse-field{border-radius:14px;flex:1;min-width:0}.input-icon,.settings-icon{width:22px;height:22px;color:var(--lg-muted);flex:none}.glisse-button.compact{min-height:36px;padding:0 14px;font-size:13px}.setting-row{border:0;border-top:1px solid var(--lg-separator);width:100%;min-height:56px;color:var(--lg-foreground);text-align:left;cursor:pointer;background:0 0;align-items:center;gap:12px;margin-top:10px;padding:10px 0 0;display:flex}.setting-row .setting-label{flex:1}.setting-row .setting-value{color:var(--lg-muted);font-size:14px}.setting-row .chevron{color:var(--lg-muted);font-size:22px}.action-area{flex-direction:column;flex:1;padding:24px 0 0;display:flex}.action-area>.glisse-button{width:100%}.footer-copyright{color:var(--lg-muted);text-align:center;margin-top:auto;padding:40px 0 12px;font-size:12px;line-height:1.8}dialog.glisse-dialog{position:fixed}.interval-dialog{width:min(92vw,380px)}.interval-dialog .glisse-dialog-header{justify-content:center}.interval-options{gap:6px;padding:8px 14px 14px;display:grid}.interval-options .glisse-menu-item{text-align:center;justify-content:center}.interval-options .destructive{color:var(--lg-destructive)}.interval-dialog .glisse-dialog-footer{padding-top:12px}.interval-dialog .glisse-dialog-footer .glisse-button{width:100%}#toast{transition:opacity .2s var(--lg-ease);display:none}#toast.is-leaving{opacity:0}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+    <main class="page">
+        <nav class="glisse-nav app-nav" aria-label="页面标题">
+            <span class="nav-title">随机生词</span>
+            <span class="glisse-spinner" id="topLoading" style="display:none;" aria-label="加载中"></span>
+        </nav>
+
+        <section class="glisse-card image-card">
+            <button type="button" class="captcha-wrapper" onclick="refreshCaptcha()" aria-label="刷新随机生词">
+                <img id="captchaImage" class="captcha-image" src="" alt="点击刷新">
+                <span class="timer-badge"><span id="intervalDisplay">10</span>s 后刷新</span>
+            </button>
+            <div class="progress-line"><div id="progressFill" class="progress-inner"></div></div>
+        </section>
+
+        <section class="glisse-card control-card">
+            <div class="input-row">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m18.5 2.5 3 3L12 15l-4 1 1-4Z"/></svg>
+                <div class="glisse-field"><input id="captchaInput" type="text" placeholder="输入看到的生词"></div>
+                <button type="button" class="glisse-button is-primary compact" onclick="copyText()">复制</button>
+            </div>
+            <button type="button" class="setting-row" onclick="toggleActionSheet(true)">
+                <svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span class="setting-label">自动刷新频率</span>
+                <span class="setting-value" id="currentIntervalText">10秒</span><span class="chevron">›</span>
+            </button>
+        </section>
+
+        <div class="action-area">
+            <button type="button" class="glisse-button" onclick="refreshCaptcha()">手动刷新</button>
+            <div class="footer-copyright">随机生词<br>版本 2.0.01</div>
+        </div>
+    </main>
+
+    <dialog class="glisse-dialog interval-dialog" id="intervalDialog">
+        <div class="glisse-dialog-header"><strong>设置刷新间隔</strong></div>
+        <div class="interval-options">
+            <button type="button" class="glisse-menu-item" onclick="setRefreshInterval(10)">10秒</button>
+            <button type="button" class="glisse-menu-item" onclick="setRefreshInterval(30)">30秒</button>
+            <button type="button" class="glisse-menu-item" onclick="setRefreshInterval(60)">60秒</button>
+            <button type="button" class="glisse-menu-item destructive" onclick="setRefreshInterval(999999)">暂停自动刷新</button>
+        </div>
+        <div class="glisse-dialog-footer"><button type="button" class="glisse-button" onclick="toggleActionSheet(false)">取消</button></div>
+    </dialog>
+
+    <div class="glisse-toast" id="toast" role="status">已复制</div>
+
+    <script>
+        const config = {
+            imageUrl: 'https://fankui.sogou.com/index.php/web/uc/vcode?tag=',
+            refreshInterval: parseInt(localStorage.getItem('refreshInterval')) || 10000
+        };
+
+        let timer = null;
+        let animationFrame = null;
+        let startTime = 0;
+        let toastTimer;
+
+        const el = {
+            html: document.documentElement,
+            img: document.getElementById('captchaImage'),
+            progress: document.getElementById('progressFill'),
+            timerText: document.getElementById('intervalDisplay'),
+            input: document.getElementById('captchaInput'),
+            intervalText: document.getElementById('currentIntervalText'),
+            toast: document.getElementById('toast'),
+            loading: document.getElementById('topLoading'),
+            sheet: document.getElementById('intervalDialog')
+        };
+
+        function init() {
+            initTheme();
+            updateIntervalText(config.refreshInterval);
+            refreshCaptcha();
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', initTheme);
+        }
+
+        function initTheme() {
+            const theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            el.html.setAttribute('data-theme', theme);
+        }
+
+        function startTimer() {
+            if (config.refreshInterval > 900000) return;
+            startTime = Date.now();
+            function tick() {
+                const elapsed = Date.now() - startTime;
+                const remaining = Math.max(0, config.refreshInterval - elapsed);
+                const percent = (elapsed / config.refreshInterval) * 100;
+                el.progress.style.width = `${Math.min(percent, 100)}%`;
+                el.timerText.textContent = Math.ceil(remaining / 1000);
+                if (elapsed >= config.refreshInterval) refreshCaptcha();
+                else animationFrame = requestAnimationFrame(tick);
+            }
+            cancelAnimationFrame(animationFrame);
+            animationFrame = requestAnimationFrame(tick);
+        }
+
+        function refreshCaptcha() {
+            el.loading.style.display = 'inline-block';
+            el.img.style.opacity = '0.5';
+            const newSrc = `${config.imageUrl}${Math.random()}`;
+            const tempImg = new Image();
+            tempImg.onload = () => {
+                el.img.src = newSrc;
+                el.img.style.opacity = '1';
+                el.loading.style.display = 'none';
+            };
+            tempImg.src = newSrc;
+            el.input.value = '';
+            cancelAnimationFrame(animationFrame);
+            el.progress.style.width = '0%';
+            if (config.refreshInterval < 900000) startTimer();
+            else el.timerText.textContent = '∞';
+        }
+
+        function toggleActionSheet(show) {
+            if (show) {
+                if (!el.sheet.open) el.sheet.showModal();
+            } else if (el.sheet.open) el.sheet.close();
+        }
+        el.sheet.addEventListener('click', e => { if (e.target === el.sheet) toggleActionSheet(false); });
+
+        function setRefreshInterval(seconds) {
+            const ms = seconds === 999999 ? 999999000 : seconds * 1000;
+            config.refreshInterval = ms;
+            localStorage.setItem('refreshInterval', ms);
+            updateIntervalText(ms);
+            toggleActionSheet(false);
+            refreshCaptcha();
+        }
+
+        function updateIntervalText(ms) {
+            if (ms > 900000) {
+                el.intervalText.textContent = '已暂停';
+                el.intervalText.style.color = 'var(--lg-destructive)';
+                el.timerText.textContent = '∞';
+            } else {
+                el.intervalText.textContent = `${ms / 1000}秒`;
+                el.intervalText.style.color = 'var(--lg-muted)';
+            }
+        }
+
+        function copyText() {
+            el.input.select();
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(el.input.value || '').then(showToast);
+            else { document.execCommand('copy'); showToast(); }
+        }
+
+        function showToast() {
+            clearTimeout(toastTimer);
+            el.toast.classList.remove('is-leaving');
+            el.toast.style.display = 'block';
+            toastTimer = setTimeout(() => {
+                el.toast.classList.add('is-leaving');
+                setTimeout(() => {
+                    el.toast.style.display = 'none';
+                    el.toast.classList.remove('is-leaving');
+                }, 200);
+            }, 1000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

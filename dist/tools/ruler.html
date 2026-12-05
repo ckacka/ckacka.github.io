@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
+    <title>屏幕尺子 - ckacka工具箱</title>
+    <script>
+        document.documentElement.setAttribute('data-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <style>:root{--ruler-size:44px;--brand-color:var(--lg-fill)}*,:before,:after{box-sizing:border-box}body,html{touch-action:none;-webkit-user-select:none;user-select:none;width:100%;height:100%;margin:0;padding:0;overflow:hidden}button{font:inherit}.pos-tl .ruler-corner{border-right:.5px solid var(--lg-separator);border-bottom:.5px solid var(--lg-separator);top:0;left:0}.pos-tl #ruler-h{top:0;left:var(--ruler-size);border-bottom:.5px solid var(--lg-separator)}.pos-tl #ruler-v{top:var(--ruler-size);border-right:.5px solid var(--lg-separator);left:0}.pos-tl .main-content{inset:65px 20px 20px 60px}.pos-br .ruler-corner{border-left:.5px solid var(--lg-separator);border-top:.5px solid var(--lg-separator);bottom:0;right:0}.pos-br #ruler-h{bottom:0;right:var(--ruler-size);border-top:.5px solid var(--lg-separator)}.pos-br #ruler-v{bottom:var(--ruler-size);border-left:.5px solid var(--lg-separator);right:0}.pos-br .main-content{inset:20px 65px 65px 20px}.glisse-card.ruler-corner{width:var(--ruler-size);height:var(--ruler-size);z-index:110;color:var(--brand-color);border-radius:0;justify-content:center;align-items:center;font-size:11px;font-weight:700;display:flex;position:absolute}canvas{z-index:90;position:absolute}#ruler-h{width:calc(100vw - var(--ruler-size));height:var(--ruler-size)}#ruler-v{width:var(--ruler-size);height:calc(100vh - var(--ruler-size))}.main-content{z-index:10;pointer-events:auto;touch-action:pan-y;max-width:520px;position:absolute;overflow-y:auto}.section-title{color:var(--lg-muted);margin:0 4px 8px;font-size:13px;font-weight:600}.control-card{margin-bottom:18px;padding:6px 14px}.calibration-row{align-items:center;gap:10px;padding:10px 0;display:flex}.input-wrap{flex:1;min-width:0;position:relative}.input-wrap.fake-input-focus{border-color:var(--lg-fill);box-shadow:0 0 0 3px color-mix(in srgb, var(--lg-fill) 14%, transparent)}#screen-size-input{font-size:17px}.glisse-button.compact{min-height:34px;padding:0 14px;font-size:14px}.panel-link{border:0;border-top:1px solid var(--lg-separator);width:100%;min-height:46px;color:var(--lg-foreground);text-align:left;cursor:pointer;background:0 0;justify-content:space-between;align-items:center;padding:10px 0;font-size:14px;display:flex}.panel-link:after{content:"›";color:var(--lg-muted);font-size:22px}.switch-row{justify-content:space-between;align-items:center;gap:12px;min-height:52px;display:flex}.button-stack{gap:12px;padding-bottom:12px;display:grid}.button-stack .glisse-button{width:100%}.guide-line{background-color:var(--brand-color);z-index:80;pointer-events:none;opacity:.5;display:none;position:absolute}#guide-h{width:100vw;height:1px}#guide-v{width:1px;height:100vh}#measure-badge{z-index:85;pointer-events:none;color:#fff;background:var(--brand-color);min-height:26px;padding:0 9px;font-size:11px;display:none;position:absolute}.glisse-surface.custom-keyboard{z-index:3000;width:min(100%,560px);padding-bottom:env(safe-area-inset-bottom);transition:transform .28s var(--lg-ease);border-radius:22px 22px 0 0;flex-direction:column;display:flex;position:fixed;bottom:0;left:50%;transform:translate(-50%,110%)}.custom-keyboard.show{transform:translate(-50%)}.keyboard-header{border-bottom:1px solid var(--lg-separator);justify-content:flex-end;align-items:center;min-height:48px;padding:4px 12px;display:flex}.keyboard-header .done-btn{min-height:36px}.keyboard-row{gap:6px;padding:6px 8px 0;display:flex}.keyboard-row:last-child{padding-bottom:8px}.keyboard-key{border:.5px solid var(--lg-edge);min-width:0;min-height:52px;color:var(--lg-foreground);background:var(--lg-glass);cursor:pointer;border-radius:12px;flex:1;justify-content:center;align-items:center;font-size:26px;display:flex}.keyboard-key:active{background:var(--lg-glass-active);transform:scale(.97)}.keyboard-key.action-key{color:var(--lg-fill);background:var(--lg-field-glass)}.card-preview-area{z-index:2000;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);background:#000000d1;flex-direction:column;justify-content:center;align-items:center;padding:24px;display:none;position:fixed;inset:0}.calibration-panel{text-align:center;width:min(92vw,480px);max-height:94vh;padding:28px 20px 20px;overflow-y:auto}.v-card{background:linear-gradient(135deg,#484850,#17171c);border:1.5px solid #ffffff4d;border-radius:14px;width:300px;height:189px;margin:0 auto;box-shadow:0 16px 36px #0006}.calibration-copy{color:var(--lg-muted);margin:28px 0 20px;font-size:15px}.slider-row{align-items:center;gap:14px;display:flex}#sliderInner{min-width:0;accent-color:var(--lg-fill);flex:1}#sliderValue{min-width:42px;color:var(--lg-foreground);font-variant-numeric:tabular-nums;font-weight:700}.calibration-actions{gap:12px;margin-top:28px;display:grid}dialog.glisse-dialog{position:fixed}.search-dialog{width:min(90vw,380px)}.search-dialog .glisse-dialog-body{padding-top:18px}.search-dialog .glisse-dialog-footer>*{flex:1}#rulerToast{text-align:center;white-space:normal;display:none}#rulerToast[data-type=warn]{color:var(--lg-destructive)}@media (width<=430px){.pos-tl .main-content{left:52px;right:12px}.pos-br .main-content{left:12px;right:52px}.calibration-row{flex-wrap:wrap}.calibration-row>label{width:100%}.input-wrap{min-width:150px}}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body class="pos-tl">
+    <div id="ruler-group">
+        <div class="glisse-card ruler-corner">CM</div>
+        <canvas id="ruler-h"></canvas>
+        <canvas id="ruler-v"></canvas>
+    </div>
+
+    <div id="guide-h" class="guide-line"></div>
+    <div id="guide-v" class="guide-line"></div>
+    <span id="measure-badge" class="glisse-chip">0 mm</span>
+
+    <main class="main-content" id="control-panel">
+        <h2 class="section-title">手动校准</h2>
+        <section class="glisse-card control-card">
+            <div class="calibration-row">
+                <label for="screen-size-input">屏幕英寸</label>
+                <div class="glisse-field input-wrap" id="input-container">
+                    <input id="screen-size-input" placeholder="例如 6.1" readonly inputmode="decimal">
+                </div>
+                <button type="button" class="glisse-button is-primary compact" id="calibrate-btn">确定</button>
+            </div>
+            <button type="button" class="panel-link" id="btn-search-mode">不清楚？搜索机型参数</button>
+            <button type="button" class="panel-link" id="btn-card-mode">不清楚机型？使用银行卡对齐</button>
+        </section>
+
+        <h2 class="section-title">显示设置</h2>
+        <section class="glisse-card control-card">
+            <div class="switch-row">
+                <span>显示十字测量线</span>
+                <input class="glisse-switch" type="checkbox" id="guide-switch" checked>
+            </div>
+        </section>
+
+        <div class="button-stack">
+            <button type="button" class="glisse-button" id="flip-btn">翻转尺子位置</button>
+            <button type="button" class="glisse-button is-primary" id="fullscreen-btn">全屏模式</button>
+        </div>
+    </main>
+
+    <div id="card-cali-overlay" class="card-preview-area">
+        <section class="glisse-dialog calibration-panel" aria-label="银行卡校准">
+            <div class="v-card" id="v-card-box"></div>
+            <p class="calibration-copy">请贴紧物理银行卡，调整滑块至等大</p>
+            <div class="slider-row">
+                <input type="range" id="sliderInner" min="200" max="450" step="1" value="325" aria-label="银行卡宽度">
+                <output id="sliderValue">325</output>
+            </div>
+            <div class="calibration-actions">
+                <button type="button" class="glisse-button is-primary" id="card-confirm">确认校准</button>
+                <button type="button" class="glisse-button" id="card-cancel">取消</button>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="search-dialog" class="glisse-dialog search-dialog">
+        <div class="glisse-dialog-header"><strong>机型查询</strong></div>
+        <div class="glisse-dialog-body">
+            <label class="glisse-label" for="phone-model-input">手机型号</label>
+            <input id="phone-model-input" class="glisse-input" type="text" placeholder="输入手机型号">
+        </div>
+        <div class="glisse-dialog-footer">
+            <button type="button" class="glisse-button" id="close-search">取消</button>
+            <button type="button" class="glisse-button is-primary" id="confirm-search">去搜索</button>
+        </div>
+    </dialog>
+
+    <div id="custom-keyboard" class="glisse-surface custom-keyboard">
+        <div class="keyboard-header"><button type="button" class="glisse-button is-plain done-btn" id="kb-done-btn">完成</button></div>
+        <div class="keyboard-row"><button type="button" class="keyboard-key num-key">1</button><button type="button" class="keyboard-key num-key">2</button><button type="button" class="keyboard-key num-key">3</button></div>
+        <div class="keyboard-row"><button type="button" class="keyboard-key num-key">4</button><button type="button" class="keyboard-key num-key">5</button><button type="button" class="keyboard-key num-key">6</button></div>
+        <div class="keyboard-row"><button type="button" class="keyboard-key num-key">7</button><button type="button" class="keyboard-key num-key">8</button><button type="button" class="keyboard-key num-key">9</button></div>
+        <div class="keyboard-row">
+            <button type="button" class="keyboard-key action-key dot-key">.</button><button type="button" class="keyboard-key num-key">0</button>
+            <button type="button" class="keyboard-key action-key del-key" aria-label="删除">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4H8.5C7.5 4 6.7 4.5 6.2 5.3L1.5 12L6.2 18.7C6.7 19.5 7.5 20 8.5 20H21C22.1 20 23 19.1 23 18V6C23 4.9 22.1 4 21 4ZM18.7 15.3L17.3 16.7L14 13.4L10.7 16.7L9.3 15.3L12.6 12L9.3 8.7L10.7 7.3L14 10.6L17.3 7.3L18.7 8.7L15.4 12L18.7 15.3Z" fill="currentColor"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="rulerToast" class="glisse-toast" role="status"><span id="toastContent"></span></div>
+
+    <script>
+        let PX_PER_MM = 96 / 25.4;
+        let isFlipped = false;
+        const CARD_WIDTH_MM = 85.6;
+        const isMobile = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        const canvasH = document.getElementById('ruler-h');
+        const canvasV = document.getElementById('ruler-v');
+        const fsBtn = document.getElementById('fullscreen-btn');
+        const screenSizeInput = document.getElementById('screen-size-input');
+        const customKeyboard = document.getElementById('custom-keyboard');
+        const inputContainer = document.getElementById('input-container');
+        let toastTimer;
+
+        function updateFSButton() {
+            fsBtn.innerText = document.fullscreenElement ? '退出全屏模式' : '全屏模式';
+            fsBtn.classList.toggle('is-primary', !document.fullscreenElement);
+        }
+        document.addEventListener('fullscreenchange', updateFSButton);
+        fsBtn.onclick = () => {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.();
+            else document.exitFullscreen?.() || document.webkitExitFullscreen?.();
+        };
+
+        const openKB = (e) => { e.stopPropagation(); customKeyboard.classList.add('show'); inputContainer.classList.add('fake-input-focus'); };
+        if (isMobile) { screenSizeInput.onclick = openKB; inputContainer.onclick = openKB; }
+        else {
+            screenSizeInput.removeAttribute('readonly');
+            screenSizeInput.onfocus = () => inputContainer.classList.add('fake-input-focus');
+            screenSizeInput.onblur = () => inputContainer.classList.remove('fake-input-focus');
+        }
+
+        document.querySelectorAll('.keyboard-key').forEach(key => {
+            key.onclick = (e) => {
+                e.stopPropagation();
+                let cur = screenSizeInput.value;
+                if(key.classList.contains('num-key')) {
+                    const parts = cur.split('.');
+                    if (parts.length === 1 && parts[0].length >= 3) return;
+                    if (parts.length === 2 && parts[1].length >= 2) return;
+                    screenSizeInput.value += key.innerText;
+                }
+                else if(key.classList.contains('dot-key') && !cur.includes('.')) screenSizeInput.value += cur === '' ? '0.' : '.';
+                else if(key.classList.contains('del-key')) screenSizeInput.value = cur.slice(0, -1);
+            };
+        });
+        function hideKeyboard() { customKeyboard.classList.remove('show'); inputContainer.classList.remove('fake-input-focus'); }
+        document.addEventListener('click', (e) => { if(!customKeyboard.contains(e.target) && !inputContainer.contains(e.target)) hideKeyboard(); });
+
+        function drawRulers() {
+            const dpr = window.devicePixelRatio || 1;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const color = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
+            [canvasH, canvasV].forEach(c => {
+                const r = c.getBoundingClientRect();
+                c.width = r.width * dpr; c.height = r.height * dpr;
+                const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+                ctx.strokeStyle = ctx.fillStyle = color; ctx.font = '10px sans-serif';
+                const isHoriz = (c === canvasH); const max = isHoriz ? r.width : r.height;
+                ctx.clearRect(0,0,r.width,r.height); ctx.beginPath();
+                for (let mm = 0; mm * PX_PER_MM <= max; mm++) {
+                    const rawPos = isFlipped ? (max - mm * PX_PER_MM) : (mm * PX_PER_MM);
+                    const pos = Math.floor(rawPos) + 0.5;
+                    let len = (mm % 10 === 0) ? 18 : (mm % 5 === 0 ? 12 : 7);
+                    if (isHoriz) {
+                        const y = isFlipped ? 0 : 44; ctx.moveTo(pos, y); ctx.lineTo(pos, isFlipped ? len : y - len);
+                        if (mm % 10 === 0 && mm > 0) ctx.fillText(mm/10, pos - 4, isFlipped ? 30 : 15);
+                    } else {
+                        const x = isFlipped ? 0 : 44; ctx.moveTo(x, pos); ctx.lineTo(isFlipped ? len : x - len, pos);
+                        if (mm % 10 === 0 && mm > 0) ctx.fillText(mm/10, isFlipped ? 22 : 10, pos + 4);
+                    }
+                }
+                ctx.lineWidth = 1; ctx.stroke();
+            });
+        }
+
+        function handlePointer(x, y, show) {
+            const showGuide = document.getElementById('guide-switch').checked;
+            const gH = document.getElementById('guide-h'), gV = document.getElementById('guide-v'), badge = document.getElementById('measure-badge');
+            if (!show || !showGuide) { gH.style.display = gV.style.display = badge.style.display = 'none'; return; }
+            gH.style.display = gV.style.display = 'block'; badge.style.display = 'inline-flex';
+            gH.style.top = y + 'px'; gV.style.left = x + 'px';
+            let mmX = isFlipped ? (window.innerWidth - x - 44) : (x - 44);
+            let mmY = isFlipped ? (window.innerHeight - y - 44) : (y - 44);
+            badge.innerText = `${Math.max(0, mmX/PX_PER_MM).toFixed(1)}x${Math.max(0, mmY/PX_PER_MM).toFixed(1)}mm`;
+            badge.style.left = Math.min(x + 15, window.innerWidth - 85) + 'px';
+            badge.style.top = (y - 35) + 'px';
+        }
+
+        const sliderInner = document.getElementById('sliderInner');
+        function updateCardSize(percent) {
+            const minW = 200, maxW = 450;
+            const width = minW + (maxW - minW) * percent;
+            document.getElementById('v-card-box').style.width = width + 'px';
+            document.getElementById('v-card-box').style.height = (width * 0.63) + 'px';
+            document.getElementById('sliderValue').innerText = Math.round(width);
+            sliderInner.value = Math.round(width);
+        }
+        sliderInner.addEventListener('input', () => updateCardSize((Number(sliderInner.value) - 200) / 250));
+
+        function runCalibration() {
+            const val = parseFloat(screenSizeInput.value);
+            if (isNaN(val) || val < 2.0 || val > 100.0) {
+                showToast('warn', '请输入正确的屏幕尺寸<br>支持范围：2.0 - 100.0 英寸');
+                return;
+            }
+            const diag = Math.sqrt(window.screen.width**2 + window.screen.height**2);
+            PX_PER_MM = (diag / val) / 25.4;
+            localStorage.setItem('ruler_pxmm', PX_PER_MM);
+            drawRulers();
+            showToast('success');
+            hideKeyboard();
+        }
+
+        document.getElementById('calibrate-btn').onclick = runCalibration;
+        document.getElementById('kb-done-btn').onclick = (e) => { e.stopPropagation(); runCalibration(); };
+        document.getElementById('btn-card-mode').onclick = () => document.getElementById('card-cali-overlay').style.display = 'flex';
+        document.getElementById('card-cancel').onclick = () => document.getElementById('card-cali-overlay').style.display = 'none';
+        document.getElementById('card-confirm').onclick = () => {
+            PX_PER_MM = parseFloat(document.getElementById('sliderValue').innerText) / CARD_WIDTH_MM;
+            localStorage.setItem('ruler_pxmm', PX_PER_MM);
+            drawRulers(); document.getElementById('card-cali-overlay').style.display = 'none'; showToast('success');
+        };
+
+        document.getElementById('flip-btn').onclick = () => { isFlipped = !isFlipped; document.body.className = isFlipped ? 'pos-br' : 'pos-tl'; setTimeout(drawRulers, 400); };
+        const searchDialog = document.getElementById('search-dialog');
+        document.getElementById('btn-search-mode').onclick = () => searchDialog.showModal();
+        document.getElementById('close-search').onclick = () => searchDialog.close();
+        document.getElementById('confirm-search').onclick = () => {
+            const m = document.getElementById('phone-model-input').value || '手机';
+            window.open(`https://www.bing.com/search?q=${encodeURIComponent(m + ' 屏幕尺寸 英寸')}`, '_blank');
+            searchDialog.close();
+        };
+
+        const interactArea = (e) => {
+            if (e.target.closest('#control-panel, .glisse-dialog, #card-cali-overlay, #custom-keyboard')) return;
+            const touch = e.touches ? e.touches[0] : e;
+            handlePointer(touch.clientX, touch.clientY, true);
+        };
+        document.addEventListener('touchstart', interactArea);
+        document.addEventListener('touchmove', interactArea);
+        document.addEventListener('touchend', () => handlePointer(0,0,false));
+
+        function showToast(type, msg) {
+            clearTimeout(toastTimer);
+            const toast = document.getElementById('rulerToast');
+            toast.dataset.type = type;
+            document.getElementById('toastContent').innerHTML = msg || '校准成功';
+            toast.style.display = 'block';
+            toastTimer = setTimeout(() => toast.style.display = 'none', type === 'success' ? 1500 : 2500);
+        }
+
+        window.onresize = drawRulers;
+        const saved = localStorage.getItem('ruler_pxmm');
+        if (saved) PX_PER_MM = parseFloat(saved);
+        drawRulers();
+        updateCardSize(0.5);
+
+        const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        function handleThemeChange(e) {
+            document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+            drawRulers();
+        }
+        darkModeQuery.addEventListener('change', handleThemeChange);
+        handleThemeChange(darkModeQuery);
+    </script>
+</body>
+</html>

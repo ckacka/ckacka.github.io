@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,viewport-fit=cover">
+    <title>二维码生成器</title>
+    <script>
+        (function() {
+            const media = window.matchMedia('(prefers-color-scheme: dark)');
+            const applyTheme = () => document.documentElement.setAttribute('data-theme', media.matches ? 'dark' : 'light');
+            applyTheme();
+            media.addEventListener('change', applyTheme);
+        })();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>*,:before,:after{box-sizing:border-box}body{overscroll-behavior-y:none;margin:0}button{font:inherit}.page{width:min(100%,640px);padding:calc(32px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));margin:0 auto}.page-header{text-align:center;margin-bottom:24px}.page-header h1{margin:0 0 8px;font-size:28px}.page-header p{color:var(--lg-muted);margin:0}.input-card{padding:14px}.glisse-input.content-input{resize:vertical;border-radius:14px;min-height:112px;line-height:1.6}.custom-card{margin-top:14px;overflow:hidden}.settings-title{width:100%;color:var(--lg-foreground);cursor:pointer;-webkit-tap-highlight-color:transparent;background:0 0;border:0;justify-content:space-between;align-items:center;padding:16px;font-size:15px;font-weight:600;display:flex}.chevron-icon{border-style:solid;border-width:1.5px 1.5px 0 0;border-color:var(--lg-muted);width:10px;height:10px;transition:transform .25s var(--lg-ease);transform:rotate(135deg)}.settings-title.expanded .chevron-icon{border-color:var(--lg-fill);transform:rotate(-45deg)}.settings-content{max-height:0;transition:max-height .35s var(--lg-ease), padding .25s var(--lg-ease);padding:0 16px;overflow:hidden}.settings-content.expanded{max-height:640px;padding-bottom:16px}.setting-row{border-top:1px solid var(--lg-separator);justify-content:space-between;align-items:center;gap:14px;min-height:56px;display:flex}.setting-row:first-child{border-top:0}.setting-label{font-size:14px}.logo-setting{align-items:flex-start;padding:12px 0}.logo-actions{align-items:center;gap:7px;display:flex}.glisse-button.compact{min-height:34px;padding:0 13px;font-size:13px}#logoPreview{object-fit:cover;border-radius:8px;width:40px;height:40px;margin-top:8px;display:none}.size-setting{border-top:1px solid var(--lg-separator);padding-top:14px}.size-header{justify-content:space-between;margin-bottom:12px;font-size:14px;display:flex}.size-header span:last-child{color:var(--lg-muted)}.custom-slider{appearance:none;background:var(--lg-rail);width:100%;height:5px;accent-color:var(--lg-fill);border-radius:999px;outline:none}.custom-slider::-webkit-slider-thumb{appearance:none;background:var(--lg-fill);width:22px;height:22px;box-shadow:0 2px 8px var(--lg-shadow);border:2px solid #fff;border-radius:50%}.custom-slider::-moz-range-thumb{background:var(--lg-fill);width:18px;height:18px;box-shadow:0 2px 8px var(--lg-shadow);border:2px solid #fff;border-radius:50%}.history-header{border-bottom:1px solid var(--lg-separator);justify-content:space-between;align-items:center;padding:14px 16px;display:flex}.history-title{font-size:15px;font-weight:600}.history-title small{color:var(--lg-muted);font-size:12px;font-weight:400}.history-list{max-height:240px;overflow-y:auto}.history-item{width:100%;color:var(--lg-foreground);text-align:left;cursor:pointer;background:0 0;border:0;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;display:flex}.history-item:not(:last-child){border-bottom:1px solid var(--lg-separator)}.history-item:hover{background:var(--lg-hover)}.history-text{text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;font-size:14px;overflow:hidden}.history-time{color:var(--lg-muted);font-size:12px}.primary-action{width:100%;margin-top:22px}dialog.glisse-dialog{position:fixed}.result-dialog{width:min(92vw,480px)}.result-dialog .glisse-dialog-header{min-height:64px}.dialog-title{font-size:17px;font-weight:600}.dialog-close-btn{font-size:24px;line-height:1}.dialog-body{flex-direction:column;align-items:center;padding:32px 20px 40px;display:flex}.qrcode-wrapper{background:#fff;border-radius:16px;max-width:100%;padding:16px;overflow:auto;box-shadow:0 8px 24px #00000024}#qrcode-container img{max-width:100%;height:auto;display:block}.save-hint{color:var(--lg-muted);margin:20px 0 0;font-size:14px}.confirm-dialog{text-align:center;width:min(90vw,360px)}.confirm-dialog .glisse-dialog-body{padding:26px 24px 20px}.confirm-dialog h2{margin:0 0 12px;font-size:19px}.confirm-dialog p{color:var(--lg-muted);margin:0;line-height:1.5}.confirm-dialog .glisse-dialog-footer>*{flex:1}#topTips{display:none}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+    <main class="page">
+        <header class="page-header">
+            <h1>二维码生成器</h1>
+            <p>本地即时生成，保护隐私</p>
+        </header>
+
+        <section class="glisse-card input-card">
+            <label class="glisse-label" for="urlInput">网址或文字内容</label>
+            <textarea id="urlInput" class="glisse-input content-input" placeholder="在此输入网址或文字内容..." rows="3"></textarea>
+        </section>
+
+        <section class="glisse-card custom-card">
+            <button type="button" class="settings-title" id="settingsTitle" aria-expanded="false" aria-controls="settingsContent">
+                <span>生成选项</span><i class="chevron-icon" aria-hidden="true"></i>
+            </button>
+            <div class="settings-content" id="settingsContent">
+                <div class="setting-row">
+                    <span class="setting-label">自动纠错/格式化</span>
+                    <input class="glisse-switch" type="checkbox" id="formatSwitch" checked>
+                </div>
+                <div class="setting-row">
+                    <span class="setting-label">保存生成历史</span>
+                    <input class="glisse-switch" type="checkbox" id="historySwitch" checked>
+                </div>
+                <div class="setting-row logo-setting">
+                    <div>
+                        <span class="setting-label">中央 Logo</span><br>
+                        <img id="logoPreview" alt="中央 Logo 预览">
+                    </div>
+                    <div class="logo-actions">
+                        <button type="button" class="glisse-button compact" id="selectLogoBtn">选择</button>
+                        <button type="button" class="glisse-button compact is-destructive" id="removeLogoBtn" style="display:none;">删除</button>
+                        <input type="file" id="logoUpload" accept="image/*" hidden>
+                    </div>
+                </div>
+                <div class="size-setting">
+                    <div class="size-header"><span>二维码大小</span><span id="sizeValue">200px</span></div>
+                    <input type="range" min="200" max="400" step="100" value="200" class="custom-slider" id="sizeSlider">
+                </div>
+            </div>
+        </section>
+
+        <section class="glisse-card custom-card" id="historyPanel" style="display:none;">
+            <div class="history-header">
+                <span class="history-title">历史记录 <small>(仅存10条)</small></span>
+                <button type="button" class="glisse-button is-plain compact" id="clearHistoryBtn">清空</button>
+            </div>
+            <div class="history-list" id="historyList"></div>
+        </section>
+
+        <button type="button" class="glisse-button is-primary primary-action" id="generateBtn">生成二维码</button>
+    </main>
+
+    <dialog class="glisse-dialog result-dialog" id="dialog">
+        <div class="glisse-dialog-header">
+            <button type="button" class="glisse-icon-button dialog-close-btn" id="closeDialogBtn" aria-label="关闭">×</button>
+            <div class="dialog-title">生成成功</div>
+            <button type="button" class="glisse-button is-primary compact" id="headerSaveBtn">保存</button>
+        </div>
+        <div class="dialog-body">
+            <div class="qrcode-wrapper"><div id="qrcode-container"></div></div>
+            <p class="save-hint">或长按图片保存</p>
+        </div>
+    </dialog>
+
+    <dialog class="glisse-dialog confirm-dialog" id="confirmDialog">
+        <div class="glisse-dialog-body">
+            <h2>确认清空</h2>
+            <p>确定要删除所有历史记录吗？</p>
+        </div>
+        <div class="glisse-dialog-footer">
+            <button type="button" class="glisse-button" id="cancelClearBtn">取消</button>
+            <button type="button" class="glisse-button is-destructive" id="confirmClearBtn">确定清空</button>
+        </div>
+    </dialog>
+
+    <div class="glisse-toast" id="topTips" role="status">提示信息</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const els = {
+                input: document.getElementById('urlInput'),
+                container: document.getElementById('qrcode-container'),
+                dialog: document.getElementById('dialog'),
+                confirmDialog: document.getElementById('confirmDialog'),
+                historyList: document.getElementById('historyList'),
+                historyPanel: document.getElementById('historyPanel'),
+                logoPreview: document.getElementById('logoPreview'),
+                removeLogoBtn: document.getElementById('removeLogoBtn'),
+                logoUpload: document.getElementById('logoUpload'),
+                sizeSlider: document.getElementById('sizeSlider'),
+                sizeValue: document.getElementById('sizeValue'),
+                topTips: document.getElementById('topTips')
+            };
+
+            let settings = { autoFormat: true, saveHistory: true, logo: null, qrSize: 200 };
+            let historyRecords = [];
+            let toastTimer;
+
+            function init() {
+                loadStoredData();
+                bindEvents();
+            }
+
+            function bindEvents() {
+                document.getElementById('generateBtn').addEventListener('click', generateQR);
+                document.getElementById('closeDialogBtn').addEventListener('click', hideDialog);
+                els.dialog.addEventListener('click', e => { if (e.target === els.dialog) hideDialog(); });
+
+                document.getElementById('headerSaveBtn').addEventListener('click', () => {
+                    const img = els.container.querySelector('img');
+                    if(img) {
+                        const a = document.createElement('a');
+                        a.href = img.src;
+                        a.download = 'qrcode_' + Date.now() + '.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    }
+                });
+
+                document.getElementById('settingsTitle').addEventListener('click', function() {
+                    const expanded = document.getElementById('settingsContent').classList.toggle('expanded');
+                    this.classList.toggle('expanded', expanded);
+                    this.setAttribute('aria-expanded', String(expanded));
+                });
+
+                document.getElementById('selectLogoBtn').addEventListener('click', () => els.logoUpload.click());
+                document.getElementById('removeLogoBtn').addEventListener('click', () => {
+                    settings.logo = null;
+                    els.logoPreview.style.display = 'none';
+                    els.removeLogoBtn.style.display = 'none';
+                    saveSettings();
+                });
+
+                els.logoUpload.addEventListener('change', e => {
+                    const file = e.target.files[0];
+                    if(!file) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        settings.logo = ev.target.result;
+                        els.logoPreview.src = settings.logo;
+                        els.logoPreview.style.display = 'block';
+                        els.removeLogoBtn.style.display = 'inline-flex';
+                        saveSettings();
+                    };
+                    reader.readAsDataURL(file);
+                    e.target.value = '';
+                });
+
+                els.sizeSlider.addEventListener('input', e => {
+                    settings.qrSize = parseInt(e.target.value);
+                    els.sizeValue.textContent = settings.qrSize + 'px';
+                    saveSettings();
+                });
+
+                els.historyList.addEventListener('click', e => {
+                    const item = e.target.closest('.history-item');
+                    if(item) {
+                        els.input.value = item.dataset.text;
+                        generateQR();
+                    }
+                });
+
+                document.getElementById('clearHistoryBtn').addEventListener('click', () => els.confirmDialog.showModal());
+                document.getElementById('cancelClearBtn').addEventListener('click', () => els.confirmDialog.close());
+                document.getElementById('confirmClearBtn').addEventListener('click', () => {
+                    historyRecords = [];
+                    localStorage.removeItem('qrHistory');
+                    renderHistory();
+                    els.confirmDialog.close();
+                });
+
+                document.getElementById('formatSwitch').addEventListener('change', function() {
+                    settings.autoFormat = this.checked;
+                    saveSettings();
+                });
+                document.getElementById('historySwitch').addEventListener('change', function() {
+                    settings.saveHistory = this.checked;
+                    saveSettings();
+                    if(!settings.saveHistory) els.historyPanel.style.display = 'none';
+                    else if(historyRecords.length > 0) els.historyPanel.style.display = 'block';
+                });
+            }
+
+            function generateQR() {
+                let text = els.input.value.trim();
+                if(!text) {
+                    showTopTips('请输入内容');
+                    return;
+                }
+                if(settings.autoFormat && text.includes('.') && !text.startsWith('http') && !text.includes('://')) text = 'https://' + text;
+
+                els.container.innerHTML = '';
+                new QRCode(els.container, {
+                    text: text,
+                    width: settings.qrSize,
+                    height: settings.qrSize,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                setTimeout(() => {
+                    const canvas = els.container.querySelector('canvas');
+                    if(canvas) {
+                        if(settings.logo) {
+                            const ctx = canvas.getContext('2d');
+                            const img = new Image();
+                            img.onload = () => {
+                                const s = canvas.width * 0.22;
+                                const p = (canvas.width - s) / 2;
+                                ctx.fillStyle = '#fff';
+                                ctx.fillRect(p-2, p-2, s+4, s+4);
+                                ctx.drawImage(img, p, p, s, s);
+                                finalizeQR();
+                            };
+                            img.src = settings.logo;
+                        } else finalizeQR();
+                    }
+                }, 100);
+
+                function finalizeQR() {
+                    const canvas = els.container.querySelector('canvas');
+                    if(!canvas) return;
+                    const img = document.createElement('img');
+                    img.src = canvas.toDataURL('image/png');
+                    els.container.innerHTML = '';
+                    els.container.appendChild(img);
+                    if(settings.saveHistory) saveToHistory(text);
+                    showDialog();
+                }
+            }
+
+            function showDialog() { if (!els.dialog.open) els.dialog.showModal(); }
+            function hideDialog() { els.dialog.close(); }
+
+            function saveToHistory(text) {
+                const idx = historyRecords.findIndex(r => r.text === text);
+                if(idx !== -1) historyRecords.splice(idx, 1);
+                const displayText = text.length > 30 ? text.substring(0, 27) + '...' : text;
+                historyRecords.unshift({ text, time: Date.now(), display: displayText });
+                historyRecords = historyRecords.slice(0, 10);
+                localStorage.setItem('qrHistory', JSON.stringify(historyRecords));
+                renderHistory();
+            }
+
+            function escapeHtml(value) {
+                return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+            }
+
+            function renderHistory() {
+                if(historyRecords.length === 0 || !settings.saveHistory) {
+                    els.historyPanel.style.display = 'none';
+                    return;
+                }
+                els.historyPanel.style.display = 'block';
+                els.historyList.innerHTML = historyRecords.map(item => `
+                    <button type="button" class="history-item" data-text="${escapeHtml(item.text)}">
+                        <span class="history-text">${escapeHtml(item.display)}</span>
+                        <span class="history-time">${new Date(item.time).getHours().toString().padStart(2,'0')}:${new Date(item.time).getMinutes().toString().padStart(2,'0')}</span>
+                    </button>
+                `).join('');
+            }
+
+            function showTopTips(msg) {
+                clearTimeout(toastTimer);
+                els.topTips.textContent = msg;
+                els.topTips.style.display = 'block';
+                toastTimer = setTimeout(() => els.topTips.style.display = 'none', 2000);
+            }
+
+            function loadStoredData() {
+                const savedSettings = localStorage.getItem('qrSettings');
+                if(savedSettings) {
+                    try { Object.assign(settings, JSON.parse(savedSettings)); } catch(e) {}
+                }
+                const savedHistory = localStorage.getItem('qrHistory');
+                if(savedHistory) {
+                    try { historyRecords = JSON.parse(savedHistory); renderHistory(); } catch(e) {}
+                }
+                const savedLogo = localStorage.getItem('qrLogo');
+                if(savedLogo) {
+                    settings.logo = savedLogo;
+                    els.logoPreview.src = savedLogo;
+                    els.logoPreview.style.display = 'block';
+                    els.removeLogoBtn.style.display = 'inline-flex';
+                }
+                document.getElementById('formatSwitch').checked = settings.autoFormat;
+                document.getElementById('historySwitch').checked = settings.saveHistory;
+                els.sizeSlider.value = settings.qrSize;
+                els.sizeValue.textContent = settings.qrSize + 'px';
+            }
+
+            function saveSettings() {
+                localStorage.setItem('qrSettings', JSON.stringify(settings));
+                if(settings.logo) localStorage.setItem('qrLogo', settings.logo);
+                else localStorage.removeItem('qrLogo');
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>

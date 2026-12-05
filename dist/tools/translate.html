@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>树洞翻译</title>
+    <script>
+        (function() {
+            const media = window.matchMedia('(prefers-color-scheme: dark)');
+            const apply = () => document.documentElement.setAttribute('data-theme', media.matches ? 'dark' : 'light');
+            apply();
+            media.addEventListener('change', apply);
+        })();
+    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0">
+    <style>:root{--card-radius:18px;--header-height:58px}*,:before,:after{box-sizing:border-box}body{padding:calc(86px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom));margin:0}button{font:inherit}.glisse-nav.app-header{top:calc(10px + env(safe-area-inset-top));z-index:100;width:min(100% - 24px,760px);height:var(--header-height);justify-content:space-between;align-items:center;padding:0 12px 0 18px;display:flex;position:fixed;left:50%;right:auto;transform:translate(-50%)}.app-title{align-items:center;gap:8px;font-size:20px;font-weight:700;display:flex}.app-title .material-symbols-rounded{color:var(--lg-fill);font-size:28px}.header-actions{gap:6px;display:flex}.app-header .glisse-icon-button{width:40px;min-height:40px}.lang-container{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;width:min(100%,760px);margin:0 auto 16px;padding:0 16px;display:grid}.glisse-button.lang-btn{border-radius:16px;min-width:0;padding:0 13px;font-size:15px;font-weight:600}.lang-btn>span:first-child{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.lang-btn .material-symbols-rounded{opacity:.6;flex:none;font-size:18px}.swap-container{color:var(--lg-fill);transition:transform .3s var(--lg-ease)}.trans-wrapper{width:min(100%,760px);margin:0 auto;padding:0 16px}.app-card{margin-bottom:16px;overflow:hidden}.input-area,.output-area{padding:16px;position:relative}.trans-input,.trans-output{width:100%;min-height:92px;max-height:40vh;color:var(--lg-foreground);font:inherit;background:0 0;border:0;outline:0;padding:0;font-size:17px;line-height:1.6}.trans-input{resize:none;display:block}.trans-input::placeholder{color:var(--lg-placeholder)}.trans-output{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-overflow-scrolling:touch;min-height:110px;max-height:50vh;overflow-y:auto}.input-footer{min-height:32px;color:var(--lg-muted);justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12px;display:flex}.glisse-button.compact{min-height:32px;padding:0 10px;font-size:12px}#clearInputBtn{display:none}.translate-btn-container{margin:0 0 18px}.btn-translate{width:100%;font-weight:650}.btn-translate.disabled{opacity:.55;pointer-events:none}.output-header{border-bottom:1px dashed var(--lg-separator);justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;display:flex}.output-header>span{color:var(--lg-muted);font-size:13px}.output-header .glisse-icon-button{width:34px;min-height:34px}.output-header .material-symbols-rounded{font-size:18px}.loading-overlay{z-index:5;border-radius:var(--card-radius);background:color-mix(in srgb, var(--lg-surface) 86%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);justify-content:center;align-items:center;display:flex;position:absolute;inset:0}.typing:after{content:"|";color:var(--lg-fill);animation:1s infinite blink}.hidden{display:none!important}.app-footer{color:var(--lg-muted);text-align:center;padding:12px 0 24px;font-size:12px}dialog.glisse-dialog{position:fixed}.glisse-dialog.sheet-dialog{width:min(100%,720px);max-width:min(100%,720px);max-height:88vh;animation:sheetIn .22s var(--lg-ease);border-radius:26px 26px 0 0;margin:auto auto 0}.sheet-dialog .glisse-dialog-header{min-height:64px}.sheet-dialog .glisse-dialog-header>strong{text-align:center;flex:1}.sheet-dialog .glisse-dialog-header>:first-child,.sheet-dialog .glisse-dialog-header>:last-child{min-width:64px}.sheet-dialog .glisse-dialog-header>:last-child{justify-content:flex-end;display:flex}.sheet-body{padding-top:16px}.settings-section{margin-bottom:20px}.settings-section .glisse-label{margin-left:4px}.settings-card{padding:4px 16px}.setting-row{justify-content:space-between;align-items:center;gap:14px;min-height:54px;display:flex}.setting-row+.setting-row{border-top:1px solid var(--lg-separator)}#saveSettingsBtn{width:100%}.history-body{max-height:calc(88vh - 64px);padding:0;overflow-y:auto}.history-item{border-bottom:1px solid var(--lg-separator);cursor:pointer;padding:16px 20px}.history-item:hover{background:var(--lg-hover)}.history-langs{color:var(--lg-fill);justify-content:space-between;gap:12px;margin-bottom:7px;font-size:12px;font-weight:600;display:flex}.history-time{color:var(--lg-muted);font-weight:400}.history-txt{color:var(--lg-foreground);-webkit-line-clamp:2;overflow-wrap:anywhere;-webkit-box-orient:vertical;font-size:15px;line-height:1.45;display:-webkit-box;overflow:hidden}.history-source{margin-bottom:5px}.history-result{color:var(--lg-muted)}.lang-dialog{height:min(80vh,700px)}.lang-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:calc(80vh - 64px);padding:16px 16px 32px;display:grid;overflow-y:auto}.glisse-chip.lang-chip{white-space:nowrap;text-overflow:ellipsis;border-radius:14px;min-width:0;padding:8px 5px;font-size:13px;overflow:hidden}.confirm-dialog{text-align:center;width:min(90vw,360px)}.confirm-dialog h2{margin:0 0 12px;font-size:19px}.confirm-dialog p{color:var(--lg-muted);margin:0}.confirm-dialog .glisse-dialog-footer>*{flex:1}#toast,#topTips{display:none}#topTips{color:var(--lg-destructive)}@keyframes blink{50%{opacity:0}}@keyframes sheetIn{0%{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}@media (width<=430px){.app-title{font-size:18px}.lang-container{gap:6px;padding:0 12px}.trans-wrapper{padding:0 12px}.glisse-button.lang-btn{padding:0 9px;font-size:14px}.lang-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+    <header class="glisse-nav app-header">
+        <div class="app-title"><span class="material-symbols-rounded">translate</span>树洞翻译</div>
+        <div class="header-actions">
+            <button type="button" class="glisse-icon-button" id="historyBtn" aria-label="翻译历史"><span class="material-symbols-rounded">history</span></button>
+            <button type="button" class="glisse-icon-button" id="settingsBtn" aria-label="设置"><span class="material-symbols-rounded">settings</span></button>
+        </div>
+    </header>
+
+    <div class="lang-container">
+        <button type="button" class="glisse-button lang-btn" id="sourceLangBtn"><span>检测语言</span><span class="material-symbols-rounded">expand_more</span></button>
+        <button type="button" class="glisse-icon-button swap-container" id="swapBtn" aria-label="交换语言"><span class="material-symbols-rounded">swap_horiz</span></button>
+        <button type="button" class="glisse-button lang-btn" id="targetLangBtn"><span>英语</span><span class="material-symbols-rounded">expand_more</span></button>
+    </div>
+
+    <main class="trans-wrapper">
+        <section class="glisse-card app-card input-area">
+            <textarea class="trans-input" id="inputText" placeholder="请输入要翻译的文本..." rows="1" maxlength="5000"></textarea>
+            <div class="input-footer">
+                <span id="charCount">0/5000</span>
+                <button type="button" class="glisse-button is-plain compact" id="clearInputBtn"><span class="material-symbols-rounded">close</span>清空</button>
+            </div>
+        </section>
+
+        <div class="translate-btn-container">
+            <button type="button" class="glisse-button is-primary btn-translate disabled" id="translateBtn" disabled><span class="material-symbols-rounded">translate</span>开始翻译</button>
+        </div>
+
+        <section class="glisse-card app-card output-area">
+            <div class="output-header">
+                <span>译文</span>
+                <button type="button" class="glisse-icon-button" id="copyBtn" aria-label="复制译文"><span class="material-symbols-rounded" id="copyIcon">content_copy</span></button>
+            </div>
+            <div class="trans-output" id="outputText"></div>
+            <div class="loading-overlay hidden" id="loadingSpinner"><span class="glisse-spinner" aria-label="翻译中"></span></div>
+        </section>
+    </main>
+
+    <footer class="app-footer">Powered by DeepSeek AI</footer>
+
+    <dialog class="glisse-dialog sheet-dialog" id="settingsDialog">
+        <div class="glisse-dialog-header">
+            <button type="button" class="glisse-button is-plain compact" id="closeSettingsBtn">关闭</button><strong>设置</strong><span></span>
+        </div>
+        <div class="glisse-dialog-body sheet-body">
+            <div class="settings-section">
+                <label class="glisse-label" for="apiKey">DeepSeek API Key</label>
+                <input id="apiKey" class="glisse-input" type="password" placeholder="请输入 DeepSeek API Key" autocomplete="off">
+            </div>
+            <div class="settings-section">
+                <span class="glisse-label">功能开关</span>
+                <div class="glisse-card settings-card">
+                    <div class="setting-row"><span>自动翻译</span><input class="glisse-switch" type="checkbox" id="autoTranslateSwitch" checked></div>
+                    <div class="setting-row"><span>打字机效果</span><input class="glisse-switch" type="checkbox" id="typingEffectSwitch" checked></div>
+                </div>
+            </div>
+            <button type="button" class="glisse-button is-primary" id="saveSettingsBtn">保存配置</button>
+        </div>
+    </dialog>
+
+    <dialog class="glisse-dialog sheet-dialog" id="historyDialog">
+        <div class="glisse-dialog-header">
+            <button type="button" class="glisse-button is-plain compact" id="closeHistoryBtn">关闭</button><strong>翻译历史</strong>
+            <button type="button" class="glisse-button is-plain compact" id="clearHistoryBtn"><span class="material-symbols-rounded">delete</span>清空</button>
+        </div>
+        <div class="glisse-dialog-body history-body">
+            <div id="historyList"></div>
+            <div id="emptyHistory" class="glisse-empty hidden">暂无历史记录</div>
+        </div>
+    </dialog>
+
+    <dialog class="glisse-dialog sheet-dialog lang-dialog" id="langDialog">
+        <div class="glisse-dialog-header">
+            <button type="button" class="glisse-button is-plain compact" id="closeLangBtn">取消</button><strong id="langDialogTitle">选择语言</strong><span></span>
+        </div>
+        <div class="lang-grid" id="langGrid"></div>
+    </dialog>
+
+    <dialog class="glisse-dialog confirm-dialog" id="confirmDialog">
+        <div class="glisse-dialog-body"><h2>确认清空</h2><p>确定要删除所有历史记录吗？</p></div>
+        <div class="glisse-dialog-footer">
+            <button type="button" class="glisse-button" id="confirmCancel">取消</button>
+            <button type="button" class="glisse-button is-destructive" id="confirmOk">清空</button>
+        </div>
+    </dialog>
+
+    <div class="glisse-toast" id="toast" role="status"><span id="toastMsg">已完成</span></div>
+    <div class="glisse-toast" id="topTips" role="alert">错误提示</div>
+
+    <script>
+        const languages = {
+            'auto': '检测语言',
+            'zh-CN': '简体中文', 'zh-TW': '繁体中文', 'en': '英语',
+            'ja': '日语', 'ko': '韩语', 'fr': '法语', 'es': '西班牙语',
+            'de': '德语', 'it': '意大利语', 'ru': '俄语', 'pt': '葡萄牙语',
+            'ar': '阿拉伯语', 'sv': '瑞典语', 'no': '挪威语', 'da': '丹麦语',
+            'nl': '荷兰语', 'pl': '波兰语', 'tr': '土耳其语', 'el': '希腊语',
+            'th': '泰语', 'vi': '越南语', 'id': '印尼语', 'ms': '马来语',
+            'hi': '印地语', 'bn': '孟加拉语', 'ta': '泰米尔语'
+        };
+
+        let state = {
+            sourceLang: 'auto', targetLang: 'en', history: [],
+            settings: { apiKey: '', autoTranslate: true, typingEffect: true }, timer: null
+        };
+        let toastTimer;
+        let tipsTimer;
+
+        const els = {
+            input: document.getElementById('inputText'),
+            output: document.getElementById('outputText'),
+            count: document.getElementById('charCount'),
+            clearInput: document.getElementById('clearInputBtn'),
+            translateBtn: document.getElementById('translateBtn'),
+            sourceBtn: document.getElementById('sourceLangBtn'),
+            targetBtn: document.getElementById('targetLangBtn'),
+            loading: document.getElementById('loadingSpinner'),
+            copyIcon: document.getElementById('copyIcon'),
+            dialogs: {
+                settings: document.getElementById('settingsDialog'),
+                history: document.getElementById('historyDialog'),
+                lang: document.getElementById('langDialog'),
+                confirm: document.getElementById('confirmDialog')
+            }
+        };
+
+        function init() {
+            try {
+                const hist = localStorage.getItem('translationHistory');
+                if (hist) state.history = JSON.parse(hist);
+            } catch(e) { state.history = []; }
+            try {
+                const set = localStorage.getItem('translationSettings');
+                if (set) {
+                    state.settings = JSON.parse(set);
+                    document.getElementById('apiKey').value = state.settings.apiKey || '';
+                    document.getElementById('autoTranslateSwitch').checked = state.settings.autoTranslate;
+                    document.getElementById('typingEffectSwitch').checked = state.settings.typingEffect;
+                }
+            } catch(e) {}
+            bindEvents();
+            updateLangUI();
+        }
+
+        function bindEvents() {
+            els.input.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = this.scrollHeight + 'px';
+                handleInput();
+            });
+            els.clearInput.addEventListener('click', () => {
+                els.input.value = '';
+                els.input.style.height = 'auto';
+                els.output.innerText = '';
+                handleInput();
+            });
+            els.translateBtn.addEventListener('click', () => {
+                const text = els.input.value.trim();
+                if (!text) { showTopTips('请输入要翻译的内容'); els.input.focus(); return; }
+                if (!state.settings.apiKey) { showTopTips('请先配置 API Key'); openDialog('settings'); return; }
+                translate();
+            });
+
+            document.getElementById('settingsBtn').addEventListener('click', () => openDialog('settings'));
+            document.getElementById('historyBtn').addEventListener('click', () => { renderHistory(); openDialog('history'); });
+            document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+
+            document.getElementById('swapBtn').addEventListener('click', () => {
+                if(state.sourceLang === 'auto') {
+                    state.sourceLang = state.targetLang;
+                    state.targetLang = 'en';
+                } else [state.sourceLang, state.targetLang] = [state.targetLang, state.sourceLang];
+                updateLangUI();
+                const btn = document.getElementById('swapBtn');
+                btn.style.transform = 'rotate(180deg)';
+                setTimeout(() => btn.style.transform = 'rotate(0deg)', 300);
+                if(els.input.value && els.output.innerText) {
+                    const tmp = els.input.value;
+                    els.input.value = els.output.innerText;
+                    els.output.innerText = tmp;
+                    handleInput();
+                }
+            });
+
+            els.sourceBtn.addEventListener('click', () => showLangPicker('source'));
+            els.targetBtn.addEventListener('click', () => showLangPicker('target'));
+
+            ['settings', 'history', 'lang'].forEach(key => {
+                const dialog = els.dialogs[key];
+                dialog.addEventListener('click', e => { if (e.target === dialog) closeDialog(key); });
+                const closeBtn = dialog.querySelector('#close' + key.charAt(0).toUpperCase() + key.slice(1) + 'Btn');
+                if(closeBtn) closeBtn.addEventListener('click', () => closeDialog(key));
+            });
+
+            document.getElementById('clearHistoryBtn').addEventListener('click', () => els.dialogs.confirm.showModal());
+            document.getElementById('confirmCancel').addEventListener('click', () => els.dialogs.confirm.close());
+            document.getElementById('confirmOk').addEventListener('click', () => {
+                state.history = [];
+                localStorage.setItem('translationHistory', '[]');
+                renderHistory();
+                els.dialogs.confirm.close();
+                showToast('历史已清空');
+            });
+
+            document.getElementById('copyBtn').addEventListener('click', () => {
+                if(els.output.innerText) {
+                    navigator.clipboard.writeText(els.output.innerText);
+                    els.copyIcon.innerText = 'check';
+                    els.copyIcon.style.color = 'var(--lg-fill)';
+                    setTimeout(() => { els.copyIcon.innerText = 'content_copy'; els.copyIcon.style.color = ''; }, 1500);
+                    showToast('已复制');
+                }
+            });
+        }
+
+        function handleInput() {
+            const text = els.input.value;
+            const hasText = text.trim().length > 0;
+            els.count.innerText = `${text.length}/5000`;
+            els.clearInput.style.display = text.length > 0 ? 'inline-flex' : 'none';
+            els.translateBtn.classList.toggle('disabled', !hasText);
+            els.translateBtn.disabled = !hasText;
+            clearTimeout(state.timer);
+            if(state.settings.autoTranslate && hasText) state.timer = setTimeout(translate, 1000);
+        }
+
+        async function translate() {
+            const text = els.input.value.trim();
+            if(!text || !state.settings.apiKey) return;
+            els.loading.classList.remove('hidden');
+            els.output.classList.remove('typing');
+            try {
+                const sName = languages[state.sourceLang];
+                const tName = languages[state.targetLang];
+                const prompt = state.sourceLang === 'auto'
+                    ? `You are a professional translator. Translate the text to ${tName}. Output translation only.`
+                    : `You are a professional translator. Translate from ${sName} to ${tName}. Output translation only.`;
+                const res = await fetch('https://api.deepseek.com/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.settings.apiKey}` },
+                    body: JSON.stringify({
+                        model: 'deepseek-chat',
+                        messages: [{ role: 'system', content: prompt }, { role: 'user', content: text }],
+                        stream: false
+                    })
+                });
+                if(!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                const result = data.choices[0].message.content.trim();
+                addToHistory(text, result);
+                if(state.settings.typingEffect) {
+                    els.output.innerText = '';
+                    els.output.classList.add('typing');
+                    let i = 0;
+                    function type() {
+                        if(i < result.length) {
+                            els.output.innerText += result.charAt(i);
+                            i++;
+                            setTimeout(type, 10);
+                            els.output.scrollTop = els.output.scrollHeight;
+                        } else els.output.classList.remove('typing');
+                    }
+                    type();
+                } else els.output.innerText = result;
+            } catch(e) {
+                showTopTips('翻译失败，请检查网络或Key');
+            } finally {
+                els.loading.classList.add('hidden');
+            }
+        }
+
+        function addToHistory(src, dist) {
+            if(state.history.length > 0 && state.history[0].src === src && state.history[0].dist === dist) return;
+            state.history.unshift({ src, dist, sLang: state.sourceLang, tLang: state.targetLang, time: new Date().toLocaleTimeString() });
+            if(state.history.length > 30) state.history.pop();
+            localStorage.setItem('translationHistory', JSON.stringify(state.history));
+            if(els.dialogs.history.open) renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const empty = document.getElementById('emptyHistory');
+            list.innerHTML = '';
+            empty.classList.toggle('hidden', state.history.length !== 0);
+            state.history.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                const langs = document.createElement('div');
+                langs.className = 'history-langs';
+                const langNames = document.createElement('span');
+                langNames.textContent = `${languages[item.sLang] || item.sLang} → ${languages[item.tLang] || item.tLang}`;
+                const time = document.createElement('span');
+                time.className = 'history-time';
+                time.textContent = item.time;
+                langs.append(langNames, time);
+                const source = document.createElement('div');
+                source.className = 'history-txt history-source';
+                source.textContent = item.src;
+                const result = document.createElement('div');
+                result.className = 'history-txt history-result';
+                result.textContent = item.dist;
+                div.append(langs, source, result);
+                div.onclick = () => {
+                    els.input.value = item.src;
+                    els.output.innerText = item.dist;
+                    state.sourceLang = item.sLang;
+                    state.targetLang = item.tLang;
+                    updateLangUI();
+                    els.input.style.height = 'auto';
+                    els.input.style.height = els.input.scrollHeight + 'px';
+                    els.count.innerText = `${item.src.length}/5000`;
+                    els.clearInput.style.display = 'inline-flex';
+                    els.translateBtn.classList.remove('disabled');
+                    els.translateBtn.disabled = false;
+                    clearTimeout(state.timer);
+                    closeDialog('history');
+                };
+                list.appendChild(div);
+            });
+        }
+
+        function updateLangUI() {
+            els.sourceBtn.querySelector('span').innerText = languages[state.sourceLang];
+            els.targetBtn.querySelector('span').innerText = languages[state.targetLang];
+        }
+
+        function showLangPicker(type) {
+            const isSrc = type === 'source';
+            document.getElementById('langDialogTitle').innerText = isSrc ? '源语言' : '目标语言';
+            const grid = document.getElementById('langGrid');
+            grid.innerHTML = '';
+            for(const [code, name] of Object.entries(languages)) {
+                if(!isSrc && code === 'auto') continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'glisse-chip lang-chip';
+                const selected = (isSrc && code === state.sourceLang) || (!isSrc && code === state.targetLang);
+                button.classList.toggle('active', selected);
+                button.setAttribute('aria-selected', String(selected));
+                button.innerText = name;
+                button.onclick = () => {
+                    if(isSrc) {
+                        state.sourceLang = code;
+                        if(state.sourceLang === state.targetLang) state.targetLang = 'en';
+                    } else {
+                        state.targetLang = code;
+                        if(state.sourceLang === state.targetLang) state.sourceLang = 'auto';
+                    }
+                    updateLangUI();
+                    closeDialog('lang');
+                    if(els.input.value.trim() && state.settings.autoTranslate) translate();
+                };
+                grid.appendChild(button);
+            }
+            openDialog('lang');
+        }
+
+        function saveSettings() {
+            state.settings.apiKey = document.getElementById('apiKey').value;
+            state.settings.autoTranslate = document.getElementById('autoTranslateSwitch').checked;
+            state.settings.typingEffect = document.getElementById('typingEffectSwitch').checked;
+            localStorage.setItem('translationSettings', JSON.stringify(state.settings));
+            closeDialog('settings');
+            showToast('保存成功');
+        }
+
+        function openDialog(key) {
+            const dialog = els.dialogs[key];
+            if (!dialog.open) dialog.showModal();
+        }
+        function closeDialog(key) {
+            const dialog = els.dialogs[key];
+            if (dialog.open) dialog.close();
+        }
+        function showToast(message) {
+            clearTimeout(toastTimer);
+            const toast = document.getElementById('toast');
+            const openDialogs = Array.from(document.querySelectorAll('dialog[open]'));
+            const host = openDialogs[openDialogs.length - 1] || document.body;
+            if (toast.parentElement !== host) host.appendChild(toast);
+            document.getElementById('toastMsg').innerText = message;
+            toast.style.display = 'block';
+            toastTimer = setTimeout(() => toast.style.display = 'none', 1500);
+        }
+        function showTopTips(message) {
+            clearTimeout(tipsTimer);
+            const tips = document.getElementById('topTips');
+            tips.innerText = message;
+            tips.style.display = 'block';
+            tipsTimer = setTimeout(() => tips.style.display = 'none', 2000);
+        }
+
+        init();
+    </script>
+</body>
+</html>

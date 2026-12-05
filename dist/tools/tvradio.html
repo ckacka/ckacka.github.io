@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ckacka数字电视</title>
+    <style>:root{--spacing:16px;--radius:var(--glisse-radius-sm)}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}body{background-color:var(--glisse-page-background);color:var(--lg-foreground);justify-content:center;height:100vh;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;transition:background-color .3s,color .3s;display:flex;overflow:hidden}.app-container{background:0 0;flex-direction:column;width:100%;max-width:600px;height:100%;display:flex;position:relative}.top-bar{background-color:var(--lg-glass);color:var(--lg-foreground);height:56px;padding:0 var(--spacing);box-shadow:0 1px 3px var(--lg-shadow);z-index:100;flex-shrink:0;align-items:center;display:flex;position:relative}.menu-btn{cursor:pointer;width:40px;height:40px;color:var(--lg-foreground);background:0 0;border:none;border-radius:20px;justify-content:center;align-items:center;margin-right:12px;transition:background-color .2s;display:flex}.menu-btn:hover,.menu-btn:active,[data-theme=dark] .menu-btn:hover,[data-theme=dark] .menu-btn:active{background-color:var(--lg-hover)}.menu-btn svg{fill:currentColor;width:24px;height:24px}.app-title{letter-spacing:.15px;font-size:20px;font-weight:500}.time-display{flex-direction:column;align-items:flex-end;margin-left:auto;font-size:14px;font-weight:400;line-height:1.4;display:flex}.time-date{color:var(--lg-muted);font-size:13px}.time-clock{color:var(--lg-foreground);font-size:13px;font-weight:500}.drawer-overlay{z-index:1000;opacity:0;visibility:hidden;background-color:#00000080;transition:opacity .3s,visibility .3s;position:fixed;inset:0}.drawer-overlay.active{opacity:1;visibility:visible}.drawer.glisse-surface{background-color:var(--lg-glass);z-index:1001;flex-direction:column;width:280px;height:100%;transition:transform .3s ease-out;display:flex;position:fixed;top:0;left:0;transform:translate(-100%);box-shadow:2px 0 12px #0003}.drawer.active{transform:translate(0)}.drawer-header{padding:20px var(--spacing) 16px;border-bottom:1px solid var(--lg-separator);justify-content:space-between;align-items:center;display:flex}.drawer-title{color:var(--lg-foreground);font-size:20px;font-weight:500}.drawer-close{cursor:pointer;width:40px;height:40px;color:var(--lg-muted);background:0 0;border:none;border-radius:20px;justify-content:center;align-items:center;transition:background-color .2s;display:flex}.drawer-close:hover,.drawer-close:active,[data-theme=dark] .drawer-close:hover,[data-theme=dark] .drawer-close:active{background-color:var(--lg-hover)}.drawer-close svg{fill:currentColor;width:24px;height:24px}.drawer-content{padding:var(--spacing);flex:1;overflow-y:auto}.setting-item{border-bottom:1px solid var(--lg-separator);justify-content:space-between;align-items:center;padding:16px 0;display:flex}.setting-item:last-child{border-bottom:none}.setting-label{color:var(--lg-foreground);font-size:16px}.switch{align-items:center;width:52px;height:28px;display:inline-flex;position:relative}.notice-bar{background-color:var(--lg-glass);color:var(--lg-foreground);white-space:nowrap;border-bottom:1px solid var(--lg-separator);flex-shrink:0;padding:8px 0;font-size:12px;overflow:hidden}[data-theme=dark] .notice-bar{background-color:var(--lg-glass);color:var(--lg-foreground);border-bottom-color:var(--lg-separator)}.notice-content{padding-left:100%;animation:25s linear infinite scroll;display:inline-block}@keyframes scroll{0%{transform:translate(0)}to{transform:translate(-100%)}}.notice-link{color:var(--lg-fill);margin-left:8px;font-weight:500;text-decoration:underline}.notice-link:hover,[data-theme=dark] .notice-link,[data-theme=dark] .notice-link:hover{color:var(--lg-fill)}.tabs-container{background:var(--lg-glass);padding:10px var(--spacing);flex-shrink:0}.tabs.glisse-segmented{background:var(--lg-segment-track);border-radius:999px;padding:4px;display:flex}[data-theme=dark] .tabs{background:var(--lg-segment-track)}.tabs .tab{text-align:center;color:var(--lg-muted);cursor:pointer;border-radius:999px;flex:1;padding:8px 0;font-size:14px;font-weight:500;transition:all .2s}[data-theme=dark] .tab{color:var(--lg-muted)}.tab.active{background-color:var(--lg-glass);color:var(--lg-fill);box-shadow:0 1px 3px var(--lg-shadow);font-weight:700}.content-area{padding:var(--spacing);flex-direction:column;flex:1;display:none;overflow:hidden}.content-area.active{display:flex}.video-box{aspect-ratio:16/9;border-radius:var(--radius);width:100%;box-shadow:0 4px 12px var(--lg-shadow);background:#000;flex-shrink:0;margin-bottom:12px;overflow:hidden}.video-box video{object-fit:contain;width:100%;height:100%}.program-title{color:var(--lg-fill);flex-shrink:0;margin-bottom:10px;padding-left:4px;font-size:15px;font-weight:700}.playlist{background:var(--lg-glass);border-radius:var(--radius);flex:1;padding:8px 0;overflow-y:auto}.channel-item{text-align:left;border:none;border-bottom:1px solid var(--lg-separator);width:100%;color:var(--lg-foreground);cursor:pointer;background:0 0;padding:14px 20px;font-size:14px;transition:background .2s;display:block}.channel-item:last-child{border-bottom:none}.channel-item:hover,[data-theme=dark] .channel-item:hover{background-color:var(--lg-hover)}.channel-item.active{color:var(--lg-fill);background-color:color-mix(in srgb, var(--lg-fill) 12%, transparent);border-left:4px solid var(--lg-fill);padding-left:16px;font-weight:700}.live-info{padding:4px 8px}.live-container{border-radius:var(--radius);background:var(--lg-glass);width:100%;height:400px;box-shadow:0 2px 8px var(--lg-shadow);margin-bottom:16px;position:relative;overflow:hidden}.live-container iframe{border:none;width:100%;height:100%}.radio-container{border-radius:var(--radius);background:var(--lg-glass);width:100%;height:350px;box-shadow:0 2px 8px var(--lg-shadow);margin-bottom:16px;position:relative;overflow:hidden}#radioIframe{border:none;width:100%;height:100%}.refresh-btn.glisse-icon-button{background:var(--lg-fill);color:#fff;cursor:pointer;z-index:20;border:none;border-radius:50%;justify-content:center;align-items:center;width:48px;height:48px;min-height:48px;transition:transform .2s,background-color .2s;display:flex;position:absolute;bottom:16px;right:16px;box-shadow:0 4px 12px #006cff66}.refresh-btn:hover,.refresh-btn:active{background:var(--lg-fill);filter:brightness(.92);transform:scale(.95)}.refresh-btn svg{fill:currentColor;width:20px;height:20px}footer{text-align:center;color:var(--lg-muted);background:var(--glisse-page-background);flex-shrink:0;padding:8px;font-size:11px}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body class="glisse-immersive">
+
+<div class="app-container">
+    
+    <div class="top-bar glisse-surface">
+        <button class="menu-btn glisse-icon-button" onclick="openDrawer()" title="打开菜单">
+            <svg viewBox="0 0 24 24">
+                <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+            </svg>
+        </button>
+        <div class="app-title">ckacka数字电视</div>
+        <div class="time-display">
+            <div class="time-date" id="currentDate">--年--月--日</div>
+            <div class="time-clock" id="currentTime">--:--:--</div>
+        </div>
+    </div>
+
+    <div class="drawer-overlay glisse-backdrop" id="drawerOverlay" onclick="closeDrawer()"></div>
+    <div class="drawer glisse-surface" id="drawer">
+        <div class="drawer-header">
+            <h2 class="drawer-title">设置</h2>
+            <button class="drawer-close glisse-icon-button" onclick="closeDrawer()" title="关闭">
+                <svg viewBox="0 0 24 24">
+                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-content">
+            <div class="setting-item">
+                <span class="setting-label">暗色模式</span>
+                <label class="switch">
+                    <input type="checkbox" id="darkModeToggle" class="glisse-switch" onchange="toggleDarkMode()">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="notice-bar glisse-surface">
+        <div class="notice-content">
+            请勿相信本网页任何广告，注意保护个人隐私信息，谨防诈骗。推荐使用 Chrome 浏览器访问。
+            <a href="https://www.google.cn/chrome/index.html" target="_blank" class="notice-link">点我下载</a>
+        </div>
+    </div>
+
+    <div class="tabs-container glisse-surface">
+        <div class="tabs glisse-segmented">
+            <button type="button" class="tab active" onclick="switchTab('program')">看节目</button>
+            <button type="button" class="tab" onclick="switchTab('live')">看直播</button>
+            <button type="button" class="tab" onclick="switchTab('radio')">听广播</button>
+        </div>
+    </div>
+
+    <div id="tab-program" class="content-area active">
+        <div class="video-box" id="videoContainer">
+        </div>
+        
+        <div class="program-title" id="currentProgramText">正在播放：加载中...</div>
+
+        <div class="playlist glisse-card" id="playlist">
+        </div>
+    </div>
+
+    <div id="tab-live" class="content-area">
+        <div class="live-container glisse-card">
+            <iframe src="https://www.bilibili.com/blackboard/live/live-activity-player.html?cid=8178490&quality=0" frameborder="no" framespacing="0" scrolling="no" encrypted-media allowfullscreen="true"></iframe>
+        </div>
+        
+        <div class="live-info glisse-card">
+            <p style="font-size: 13px; color: var(--lg-muted); text-align: center; margin-top: 8px;">
+                直播内容来自Bilibili，请确保网络畅通
+            </p>
+        </div>
+    </div>
+
+    <div id="tab-radio" class="content-area">
+        <div class="radio-container glisse-card">
+            <iframe id="radioIframe" src="https://m.cnr.cn/#/pages/broadcast/broadcast"></iframe>
+            <button class="refresh-btn glisse-icon-button" onclick="refreshRadio()" title="刷新">
+                <svg viewBox="0 0 24 24">
+                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <footer class="glisse-surface">
+        本网页仅供个人学习，信息来源于互联网
+    </footer>
+</div>
+
+<script>
+    // --- 倒序频道数据 ---
+    const channels = [
+        { name: "央视春晚 2026", url: "https://v.lzcdn28.com/20260217/8616_1de9f6e5/index.m3u8" },
+        { name: "央视春晚 2025", url: "https://res.cctvnews.cctv.com/video/3005/record/cctv/merge1/133396667284143308839013005/8fbd6180bdef4da19f6155cf6b4652e1-4.m3u8" },
+        { name: "央视春晚 2024", url: "https://p2.bdstatic.com/rtmp.liveshow.lss-user.baidubce.com/live/stream_bduid_6488563992_8982723413/merged_1707497046297_88536_25144_41936.m3u8" },
+        { name: "央视春晚 2023", url: "https://txmov2.a.kwimgs.com/bs3/video-hls/5251197255879398624_hlshd15.m3u8" },
+        { name: "央视春晚 2022", url: "https://alimov2.a.kwimgs.com/upic/2022/02/01/11/BMjAyMjAyMDExMTEwMjNfNDAzMDAxOTlfNjYzNzA4MTk4NzNfMF8z_b_B898cc7ddd0025bf54ddb18ec1f723c84.mp4" },
+        { name: "央视春晚 2021", url: "https://alimov2.a.kwimgs.com/upic/2022/01/30/17/BMjAyMjAxMzAxNzE4NTJfNDAzMDAxOTlfNjYxNzUzOTg3NjlfMF8z_b_Be41d9503181d7b0608a839ed401e02c2.mp4" },
+        { name: "央视春晚 2020", url: "https://alimov2.a.kwimgs.com/upic/2022/01/30/17/BMjAyMjAxMzAxNzA5NDdfNDAzMDAxOTlfNjYxNzQ2MDAyMTFfMF8z_b_B5d51d9564c5670dc66faeba20aa7af3f.mp4" },
+        { name: "央视春晚 2019", url: "https://alimov2.a.kwimgs.com/upic/2023/01/06/16/BMjAyMzAxMDYxNjMxMTRfNDAzMDAxOTlfOTI4OTY2ODE2MTBfMF8z_b_B11a778e34390a21de42d407e94f45b91.mp4" },
+        { name: "央视春晚 2018", url: "https://alimov2.a.kwimgs.com/upic/2023/01/06/16/BMjAyMzAxMDYxNjMxMTRfNDAzMDAxOTlfOTI4OTY2ODE2MTBfMF8z_b_B11a778e34390a21de42d407e94f45b91.mp4" },
+        { name: "央视春晚 2017", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQ2NDhfMF8z_b_B6527b0c2ce3dda1d9b3f34edd4fdb9aa.mp4" },
+        { name: "央视春晚 2016", url: "https://cdn8.yzzy-online.com/20220704/577_cda9c8d1/1000k/hls/index.m3u8" },
+        { name: "央视春晚 2015", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQ2MTZfMF8z_b_B4851f43f5a2bc2871a9b0ec87294a6e7.mp4" },
+        { name: "央视春晚 2014", url: "https://alimov2.a.kwimgs.com/upic/2023/01/06/16/BMjAyMzAxMDYxNjMxMTNfNDAzMDAxOTlfOTI4OTY2ODAzNjlfMF8z_b_Bdee65c77f9e7b2120a185c919dad81d2.mp4" },
+        { name: "央视春晚 2013", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQ1NjNfMF8z_b_B4fea55408dca4471a68a963ae096be59.mp4" },
+        { name: "央视春晚 2012", url: "https://cdn8.yzzy-online.com/20220704/591_82b72f82/1000k/hls/index.m3u8" },
+        { name: "央视春晚 2011", url: "https://alimov2.a.kwimgs.com/upic/2023/01/16/11/BMjAyMzAxMTYxMTA3MjFfNDAzMDAxOTlfOTM3MjcyMjA3ODhfMF8z_b_B8214200efc869dc6fcf99dad619fa4c1.mp4" },
+        { name: "央视春晚 2010", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQ0MjlfMF8z_b_B8818807a00eed329a69fb494f405bd43.mp4" },
+        { name: "央视春晚 2009", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQzOTBfMF8z_b_B29a36a85e0277f6c2a1f033ef7c10708.mp4" },
+        { name: "央视春晚 2008", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQzNTNfMF8z_b_Bd7346962e61bd7b84e11a1fa6e4616f9.mp4" },
+        { name: "央视春晚 2007", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQzMjNfMF8z_b_B00b069c7899976459ceeaa99353dfefe.mp4" },
+        { name: "央视春晚 2006", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQyNzlfMF8z_b_Bbc3703fc331dc994c50859c19aad28ff.mp4" },
+        { name: "央视春晚 2005", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQyMzhfMF8z_b_B35ad7cc86aec8fc9e5ddfb31fc7bed63.mp4" },
+        { name: "央视春晚 2004", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/21/BMjAyMzAxMTMyMTE4MzRfNDAzMDAxOTlfOTM1MDY4ODIxOTVfMF8z_b_B86c4430b82ff5a7f4e8132f6ee558536.mp4" },
+        { name: "央视春晚 2003", url: "https://alimov2.a.kwimgs.com/upic/2023/01/14/23/BMjAyMzAxMTQyMzQxNDdfNDAzMDAxOTlfOTM2MTU0MTk1NDFfMF8z_b_B182749d2cd2ea9323639254af385f24b.mp4" },
+        { name: "央视春晚 2002", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/21/BMjAyMzAxMTMyMTE4MzRfNDAzMDAxOTlfOTM1MDY4ODIxNDdfMF8z_b_Ba6271d10b7e6cfae83759033a091f257.mp4" },
+        { name: "央视春晚 2001", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQyMDFfMF8z_b_B70592cb7c4054e9cabb675e849bbf4bd.mp4" },
+        { name: "央视春晚 2000", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/21/BMjAyMzAxMTMyMTE4MzRfNDAzMDAxOTlfOTM1MDY4ODIxMTNfMF8z_b_Bdddf4e7ef0ff6cfd477857bb40e78419.mp4" },
+        { name: "央视春晚 1999", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQxNTRfMF8z_b_B0b5e52bc003285ef66ec0cbb2be08556.mp4" },
+        { name: "央视春晚 1998", url: "https://txmov2.a.kwimgs.com/bs3/video-hls/5225864507896315430_hlshd15.m3u8" },
+        { name: "央视春晚 1997", url: "https://txmov2.a.kwimgs.com/bs3/video-hls/5230649583590411879_hlshd15.m3u8" },
+        { name: "央视春晚 1996", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/22/BMjAyMzAxMTMyMjEwMDNfNDAzMDAxOTlfOTM1MTIzMzYxNTJfMF8z_b_Bd841eae10ab1c9955ef55fbedfae6c45.mp4" },
+        { name: "央视春晚 1995", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/20/BMjAyMzAxMTMyMDA5MjJfNDAzMDAxOTlfOTM0OTkwNDQwNzVfMF8z_b_B811c0dec6b9a3d3074a18522c185010a.mp4" },
+        { name: "央视春晚 1994", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/22/BMjAyMzAxMTMyMjEwMDNfNDAzMDAxOTlfOTM1MTIzMzYxMjNfMF8z_b_B3dde97f36273f04403d4dc5eec611a35.mp4" },
+        { name: "央视春晚 1993", url: "https://alimov2.a.kwimgs.com/upic/2023/01/13/22/BMjAyMzAxMTMyMjEwMDNfNDAzMDAxOTlfOTM1MTIzMzYwODJfMF8z_b_B647d10e431b4cc5e48e6c77347d69021.mp4" },
+        { name: "央视春晚 1992", url: "https://txmov2.a.kwimgs.com/bs3/video-hls/5256826755663896297_hlshd15.m3u8" },
+        { name: "央视春晚 1991", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/16/BMjAyMjAxMzExNjI2MTVfNDAzMDAxOTlfNjYyNzYwNjUxNjVfMF8z_b_B8feb7b85888678d71bf37a259c6850f6.mp4" },
+        { name: "央视春晚 1990", url: "https://cdn8.yzzy-online.com/20220704/597_e0d90c37/1000k/hls/index.m3u8" },
+        { name: "央视春晚 1989", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/16/BMjAyMjAxMzExNjAwMTVfNDAzMDAxOTlfNjYyNzMyNzQ2OTlfMF8z_b_Be477b27b9ce655d2372df56a5a3d96ef.mp4" },
+        { name: "央视春晚 1988", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/16/BMjAyMjAxMzExNjAwMTJfNDAzMDAxOTlfNjYyNzMyNjkxNjBfMF8z_b_B8c835b83a92d25bde81ba22c5cd9521e.mp4" },
+        { name: "央视春晚 1987", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/16/BMjAyMjAxMzExNjAwMDhfNDAzMDAxOTlfNjYyNzMyNjMyMDNfMF8z_b_B570493ed8f7200d4013a66b2d21b2de9.mp4" },
+        { name: "央视春晚 1986", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/16/BMjAyMjAxMzExNjAwMDRfNDAzMDAxOTlfNjYyNzMyNTU0OTRfMF8z_b_B24f7d19f1132fa5d7f502f8377ad5567.mp4" },
+        { name: "央视春晚 1985", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/16/BMjAyMjAxMzExNjAwMDFfNDAzMDAxOTlfNjYyNzMyNTAwMzJfMF8z_b_Be73c5abcbc0eeb2ec9fce6842e1362a4.mp4" },
+        { name: "央视春晚 1984", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/15/BMjAyMjAxMzExNTU5NTRfNDAzMDAxOTlfNjYyNzMyMzg3MTRfMF8z_b_B192356dadbc90d207ba16964d4c2914c.mp4" },
+        { name: "央视春晚 1983", url: "https://alimov2.a.kwimgs.com/upic/2022/01/31/15/BMjAyMjAxMzExNTU5MTRfNDAzMDAxOTlfNjYyNzMxNjcwMjBfMF8z_b_Beb3bda599f76c60c463c433ca7460153.mp4" }
+    ];
+
+    // --- 侧拉栏控制 ---
+    function openDrawer() {
+        document.getElementById('drawerOverlay').classList.add('active');
+        document.getElementById('drawer').classList.add('active');
+    }
+
+    function closeDrawer() {
+        document.getElementById('drawerOverlay').classList.remove('active');
+        document.getElementById('drawer').classList.remove('active');
+    }
+
+    // 点击侧拉栏外部关闭
+    document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
+
+    // --- 暗色模式切换 ---
+    function toggleDarkMode() {
+        const toggle = document.getElementById('darkModeToggle');
+        const isDarkMode = toggle.checked;
+        
+        if (isDarkMode) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+            localStorage.setItem('theme', 'light');
+        }
+    }
+
+    // 初始化时检查已保存的主题
+    function initTheme() {
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        const toggle = document.getElementById('darkModeToggle');
+        
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            toggle.checked = true;
+        } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+            toggle.checked = false;
+        }
+    }
+
+    // --- 初始化 ---
+    function init() {
+        renderPlaylist();
+        playChannel(0);
+        startTime();
+        initTheme();
+    }
+
+    // 渲染列表
+    function renderPlaylist() {
+        const listContainer = document.getElementById("playlist");
+        listContainer.innerHTML = channels.map((ch, index) => `
+            <button class="channel-item" onclick="playChannel(${index})" id="btn-${index}">
+                ${ch.name}
+            </button>
+        `).join('');
+    }
+
+    // 播放逻辑
+    function playChannel(index) {
+        switchTab('program'); 
+
+        const channel = channels[index];
+        const playerContainer = document.getElementById("videoContainer");
+        
+        // 关键：加入 muted 属性确保自动播放成功
+        playerContainer.innerHTML = `
+            <video id="tvVideoPlayer" width="100%" height="100%" controls autoplay playsinline muted poster="">
+                <source src="${channel.url}" type="application/x-mpegURL">
+                <source src="${channel.url}" type="video/mp4">
+            </video>
+        `;
+
+        // 更新文案
+        document.getElementById("currentProgramText").innerText = "正在播放：" + channel.name;
+
+        // 更新列表选中样式
+        document.querySelectorAll('.channel-item').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById(`btn-${index}`);
+        if(activeBtn) {
+            activeBtn.classList.add('active');
+            activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
+    // 切换 Tab
+    function switchTab(type) {
+        const programTab = document.getElementById('tab-program');
+        const liveTab = document.getElementById('tab-live');
+        const radioTab = document.getElementById('tab-radio');
+        const tabs = document.querySelectorAll('.tab');
+        const programVideo = document.getElementById('tvVideoPlayer');
+        
+        programTab.classList.remove('active');
+        liveTab.classList.remove('active');
+        radioTab.classList.remove('active');
+        tabs.forEach(tab => tab.classList.remove('active'));
+        
+        if (type === 'program') {
+            programTab.classList.add('active');
+            tabs[0].classList.add('active');
+            if (programVideo) programVideo.play();
+            
+        } else if (type === 'live') {
+            liveTab.classList.add('active');
+            tabs[1].classList.add('active');
+            if (programVideo) programVideo.pause();
+            
+        } else if (type === 'radio') {
+            radioTab.classList.add('active');
+            tabs[2].classList.add('active');
+            if (programVideo) programVideo.pause();
+        }
+    }
+
+    // 刷新广播
+    function refreshRadio() {
+        const iframe = document.getElementById("radioIframe");
+        iframe.src = iframe.src;
+    }
+
+    // 顶栏时间
+    function startTime() {
+        const update = () => {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            document.getElementById("currentDate").innerText = `${year}年${month}月${day}日`;
+            document.getElementById("currentTime").innerText = `${hours}:${minutes}:${seconds}`;
+        };
+        update();
+        setInterval(update, 1000);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

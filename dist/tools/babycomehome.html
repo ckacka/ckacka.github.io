@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>宝贝回家 · 寻亲信息</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('baobei_theme') || 'auto';
+        var dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+  <style>*{box-sizing:border-box}html,body,#app{height:100%;margin:0}body{overflow:hidden}.app-shell{flex-direction:column;height:100%;display:flex}.app-header{z-index:20;border-radius:22px;flex:none;justify-content:space-between;align-items:center;gap:12px;width:min(100% - 24px,960px);margin:12px auto 0;padding:10px 14px;display:flex}.app-title{white-space:nowrap;font-size:17px;font-weight:650}.header-actions{align-items:center;gap:8px;display:flex}.app-content{flex:1;min-height:0;overflow-y:auto}.page-container{max-width:960px;margin:0 auto}.action-bar{z-index:10;gap:12px;margin:12px 16px 0;padding:12px;display:flex;position:sticky;top:12px}.action-bar.glisse-card{position:sticky}.action-bar>.glisse-button{flex:1;min-width:0}.content-body{padding:16px}.info-card{margin-bottom:16px;padding:20px}.info-layout{align-items:flex-start;gap:20px;display:flex}.photo-section{flex:none;width:140px}.photo-section img{object-fit:cover;background:var(--lg-hover);border:1px solid var(--lg-edge);border-radius:14px;width:140px;height:187px;display:block}.detail-section{flex:1;min-width:0}.name-row{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;display:flex}.name-text{color:var(--lg-foreground);word-break:break-word;font-size:24px;font-weight:700;line-height:1.2}.tag-list{flex-wrap:wrap;align-items:center;gap:6px;display:flex}.tag-list .glisse-chip{cursor:default;min-height:28px;padding:0 12px;font-size:12px}.info-grid{grid-template-columns:1fr;gap:8px;display:grid}.info-item{align-items:flex-start;font-size:14px;line-height:1.6;display:flex}.info-label{color:var(--lg-muted);flex:0 0 84px;font-size:13px}.info-value{min-width:0;color:var(--lg-foreground);word-break:break-word;flex:1;font-weight:500}.desc-block{background:var(--lg-hover);color:var(--lg-foreground);word-break:break-word;border-radius:14px;margin-top:16px;padding:14px;font-size:14px;line-height:1.75}.desc-block-label{color:var(--lg-muted);margin-bottom:6px;font-size:12px;font-weight:500}.source-section{text-align:center;color:var(--lg-muted);padding:8px 0;font-size:12px;line-height:1.7}.loading-state{color:var(--lg-muted);justify-content:center;align-items:center;gap:12px;padding:60px 20px;display:flex}.sharing-mask{z-index:9999;justify-content:center;align-items:center;display:flex;position:fixed;inset:0}.sharing-mask-box{align-items:center;gap:12px;min-width:220px;padding:24px 32px;display:flex}@media (width<=767px){.app-header{width:calc(100% - 16px);margin-top:8px;padding:8px 10px}.app-title{font-size:15px}.action-bar{gap:10px;margin:8px 12px 0;padding:10px}.content-body{padding:12px}.info-card{padding:14px}.info-layout{gap:14px}.photo-section{width:100px}.photo-section img{border-radius:10px;width:100px;height:133px}.name-text{font-size:19px}.name-row{gap:6px;margin-bottom:10px}.info-grid{gap:6px}.info-item{font-size:13px}.info-label{flex:0 0 72px;font-size:12px}.desc-block{padding:12px;font-size:13px}}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+  <div id="app">
+    <div class="app-shell">
+      <header class="app-header glisse-nav">
+        <span class="app-title">宝贝回家 · 寻亲信息</span>
+        <div class="header-actions">
+          <button class="glisse-icon-button" type="button" :title="isDark ? '切换到浅色模式' : '切换到深色模式'" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" @click="toggleTheme">{{ isDark ? '☀' : '☾' }}</button>
+          <button class="glisse-icon-button" type="button" title="生成分享海报" aria-label="生成分享海报" :disabled="initialLoading || sharing" @click="handleShare">↗</button>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <div class="page-container">
+          <div class="action-bar glisse-card">
+            <button class="glisse-button is-primary" type="button" :disabled="loading || initialLoading" @click="fetchBabyInfo"><span v-if="loading" class="glisse-spinner" style="width:16px;height:16px;"></span><span v-else>↻</span>寻找下一位</button>
+            <button class="glisse-button" type="button" :disabled="!baby.url || loading || initialLoading" @click="openOriginal">↗ 查看原帖</button>
+          </div>
+
+          <div class="content-body">
+            <section class="info-card glisse-card">
+              <div v-if="initialLoading" class="loading-state"><span class="glisse-spinner"></span><span>数据加载中…</span></div>
+              <template v-else>
+                <div class="info-layout">
+                  <div class="photo-section">
+                    <img :src="baby.photo" :alt="baby.name ? baby.name + ' 照片' : '寻亲照片'" referrerpolicy="no-referrer" @error="onImgError">
+                  </div>
+                  <div class="detail-section">
+                    <div class="name-row">
+                      <span class="name-text">{{ baby.name || '未知' }}</span>
+                      <div class="tag-list">
+                        <span v-if="baby.category" class="glisse-chip">{{ baby.category }}</span>
+                        <span class="glisse-chip">{{ baby.sex || '未知' }}</span>
+                      </div>
+                    </div>
+                    <div class="info-grid">
+                      <div class="info-item"><span class="info-label">出生日期</span><span class="info-value">{{ baby.birthDay || '未知' }}</span></div>
+                      <div class="info-item"><span class="info-label">失踪时间</span><span class="info-value">{{ baby.lostDay || '未知' }}</span></div>
+                      <div class="info-item"><span class="info-label">失踪地点</span><span class="info-value">{{ baby.lostAddress || '未知地点' }}</span></div>
+                      <div class="info-item"><span class="info-label">失踪身高</span><span class="info-value">{{ baby.lostHeight || '未知' }}</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="desc-block"><div class="desc-block-label">特征描述</div>{{ baby.feature || '暂无详细描述' }}</div>
+              </template>
+            </section>
+            <div class="source-section">数据来源：宝贝回家公益平台 · 接口由 <a href="https://www.xunjinlu.fun" target="_blank" rel="noopener">寻鲸录</a> 提供</div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div v-if="sharing" class="sharing-mask glisse-backdrop">
+      <div class="sharing-mask-box glisse-dialog" role="status"><span class="glisse-spinner"></span><span>正在生成分享海报…</span></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
+
+    let toastTimer = null;
+    const notify = (message, type = 'info') => {
+      let toast = document.querySelector('.glisse-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'glisse-toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.dataset.type = type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.remove(), 2600);
+    };
+    const MessagePlugin = {
+      success: (message) => notify(message, 'success'),
+      error: (message) => notify(message, 'error'),
+      warning: (message) => notify(message, 'warning')
+    };
+
+    /* ===================== 工具 ===================== */
+    const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400">' +
+      '<rect width="300" height="400" fill="#f2f3f5"/>' +
+      '<text x="50%" y="50%" font-family="sans-serif" font-size="16" fill="#999" ' +
+      'text-anchor="middle" dominant-baseline="middle">暂无照片</text></svg>'
+    );
+
+    const API_URL = 'https://api.xunjinlu.fun/api/babygome/index.php';
+
+    function normalizePhotoUrl(url) {
+      if (!url || typeof url !== 'string') return PLACEHOLDER;
+      let u = url.trim();
+      if (!u) return PLACEHOLDER;
+      if (u.startsWith('//')) u = 'https:' + u;
+      else if (u.startsWith('http://')) u = 'https://' + u.slice(7);
+      else if (!/^https?:\/\//i.test(u) && !u.startsWith('data:')) return PLACEHOLDER;
+      return u;
+    }
+
+    function proxifyImageUrl(url) {
+      if (!url || url.startsWith('data:')) return url;
+      return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&n=-1';
+    }
+
+    function proxifyImageUrlFallback(url) {
+      if (!url || url.startsWith('data:')) return url;
+      return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+    }
+
+    function loadImageWithCors(url) {
+      return new Promise((resolve) => {
+        if (!url) return resolve(null);
+
+        if (url.startsWith('data:')) {
+          const img = new Image();
+          img.onload  = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = url;
+          return;
+        }
+
+        const candidates = [
+          proxifyImageUrl(url),
+          proxifyImageUrlFallback(url)
+        ];
+
+        let idx = 0;
+
+        const tryNext = () => {
+          if (idx >= candidates.length) return resolve(null);
+          const src = candidates[idx++];
+
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.referrerPolicy = 'no-referrer';
+
+          const timer = setTimeout(() => {
+            try { img.src = ''; } catch (e) { /* ignore */ }
+            tryNext();
+          }, 6000);
+
+          img.onload = () => {
+            clearTimeout(timer);
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img);
+            else tryNext();
+          };
+          img.onerror = () => {
+            clearTimeout(timer);
+            tryNext();
+          };
+
+          img.src = src;
+        };
+
+        tryNext();
+      });
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const chars = String(text || '').split('');
+      const lines = [];
+      let line = '';
+      for (const ch of chars) {
+        if (ch === '\n') { lines.push(line); line = ''; continue; }
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines.length ? lines : [''];
+    }
+
+    function ellipsis(ctx, text, maxW) {
+      const s = String(text || '');
+      if (ctx.measureText(s).width <= maxW) return s;
+      let cut = s;
+      while (cut.length > 1 && ctx.measureText(cut + '…').width > maxW) {
+        cut = cut.slice(0, -1);
+      }
+      return cut + '…';
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.arcTo(x + w, y, x + w, y + r, r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+      ctx.lineTo(x + r, y + h);
+      ctx.arcTo(x, y + h, x, y + h - r, r);
+      ctx.lineTo(x, y + r);
+      ctx.arcTo(x, y, x + r, y, r);
+      ctx.closePath();
+    }
+
+    const FONT_SANS = '"PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif';
+
+    /* ===================== Canvas 绘制海报 ===================== */
+    async function drawPoster(baby) {
+      let photo = null;
+      try {
+        photo = await loadImageWithCors(normalizePhotoUrl(baby.photo));
+      } catch (e) {
+        photo = null;
+      }
+
+      const W = 750;
+      const PAD = 48;
+      const CW = W - PAD * 2;
+
+      const measure = document.createElement('canvas').getContext('2d');
+      measure.font = `400 28px ${FONT_SANS}`;
+      const featureLines = wrapText(measure, baby.feature || '暂无详细描述', CW - 48);
+
+      const canvas = document.createElement('canvas');
+      canvas.width  = W;
+      canvas.height = 4000;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, 4000);
+
+      let y = 70;
+
+      /* 顶部品牌 */
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0e5cd9';
+      ctx.font = `700 48px ${FONT_SANS}`;
+      ctx.fillText('宝 贝 回 家', W / 2, y);
+
+      y += 48;
+      ctx.fillStyle = '#888888';
+      ctx.font = `400 26px ${FONT_SANS}`;
+      ctx.fillText('寻 亲 信 息 · 请帮忙扩散', W / 2, y);
+
+      y += 30;
+      ctx.strokeStyle = '#0e5cd9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(PAD, y);
+      ctx.lineTo(W - PAD, y);
+      ctx.stroke();
+
+      /* 照片 */
+      y += 32;
+      if (photo) {
+        const photoH = 480;
+        const photoW = photoH * 0.75;
+        const px = (W - photoW) / 2;
+        ctx.save();
+        roundRect(ctx, px, y, photoW, photoH, 16);
+        ctx.clip();
+        ctx.drawImage(photo, px, y, photoW, photoH);
+        ctx.restore();
+        y += photoH + 32;
+      } else {
+        const boxH = 160;
+        ctx.fillStyle = '#f2f3f5';
+        roundRect(ctx, PAD, y, CW, boxH, 12);
+        ctx.fill();
+        ctx.fillStyle = '#999999';
+        ctx.font = `400 26px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('照片加载失败，请前往原帖查看', W / 2, y + boxH / 2);
+        ctx.textBaseline = 'alphabetic';
+        y += boxH + 32;
+      }
+
+      /* 姓名 + 标签 */
+      y += 60;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1a1a1a';
+      ctx.font = `700 44px ${FONT_SANS}`;
+      const nameText = baby.name || '未知';
+      ctx.fillText(nameText, PAD, y);
+
+      const nameW = ctx.measureText(nameText).width;
+      let tagX = PAD + nameW + 24;
+      const tagH = 44;
+      const tagY = y - 34;
+      const tagFont = `500 22px ${FONT_SANS}`;
+      ctx.font = tagFont;
+
+      const drawTag = (x, text, bg, fg) => {
+        const w = ctx.measureText(text).width + 32;
+        ctx.fillStyle = bg;
+        roundRect(ctx, x, tagY, w, tagH, tagH / 2);
+        ctx.fill();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x + 16, tagY + tagH / 2);
+        ctx.textBaseline = 'alphabetic';
+        return w;
+      };
+
+      if (baby.sex) {
+        const w = drawTag(tagX, baby.sex, '#e6f2ff', '#0e5cd9');
+        tagX += w + 12;
+      }
+      if (baby.category) {
+        ctx.font = tagFont;
+        const cat = ellipsis(ctx, baby.category, 200);
+        drawTag(tagX, cat, '#fff7e6', '#fa8c16');
+      }
+
+      y += 30;
+
+      /* 信息块 */
+      y += 8;
+      const infoBlockY = y;
+      const infoItemH = 64;
+      const infoBlockH = infoItemH * 4 + 40;
+
+      ctx.fillStyle = '#f7f8fa';
+      roundRect(ctx, PAD, infoBlockY, CW, infoBlockH, 12);
+      ctx.fill();
+
+      const items = [
+        ['出生日期',   baby.birthDay],
+        ['失踪时间',   baby.lostDay],
+        ['失踪地点',   baby.lostAddress],
+        ['失踪时身高', baby.lostHeight]
+      ];
+      let iy = infoBlockY + 20;
+      items.forEach(([label, value]) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#8a8a8a';
+        ctx.font = `400 24px ${FONT_SANS}`;
+        ctx.fillText(label, PAD + 24, iy + 34);
+
+        ctx.fillStyle = '#1a1a1a';
+        ctx.font = `500 26px ${FONT_SANS}`;
+        ctx.textAlign = 'right';
+        const v = ellipsis(ctx, value || '未知', CW - 160);
+        ctx.fillText(v, W - PAD - 24, iy + 34);
+        iy += infoItemH;
+      });
+      y = infoBlockY + infoBlockH + 24;
+
+      /* 特征描述块 */
+      const featureBlockY = y;
+      const featurePadTop  = 26;
+      const featureLabelH  = 32;
+      const featureGap     = 14;
+      const lineH          = 40;
+      const featurePadBot  = 26;
+      const featureBlockH  = featurePadTop + featureLabelH + featureGap +
+                             featureLines.length * lineH + featurePadBot;
+
+      ctx.fillStyle = '#f7f8fa';
+      roundRect(ctx, PAD, featureBlockY, CW, featureBlockH, 12);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8a8a8a';
+      ctx.font = `500 24px ${FONT_SANS}`;
+      ctx.fillText('特征描述', PAD + 24, featureBlockY + featurePadTop + 24);
+
+      let fy = featureBlockY + featurePadTop + featureLabelH + featureGap;
+      ctx.fillStyle = '#333333';
+      ctx.font = `400 28px ${FONT_SANS}`;
+      featureLines.forEach(line => {
+        fy += lineH;
+        ctx.fillText(line, PAD + 24, fy - 8);
+      });
+
+      y = featureBlockY + featureBlockH + 40;
+
+      /* 页脚 */
+      ctx.strokeStyle = '#e5e5e5';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(PAD, y);
+      ctx.lineTo(W - PAD, y);
+      ctx.stroke();
+
+      y += 44;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0e5cd9';
+      ctx.font = `600 30px ${FONT_SANS}`;
+      ctx.fillText('请帮忙扩散，让亲人早日回家', W / 2, y);
+
+      y += 44;
+      ctx.fillStyle = '#999999';
+      ctx.font = `400 24px ${FONT_SANS}`;
+      ctx.fillText('数据来源：宝贝回家公益平台 · baobeihuijia.com', W / 2, y);
+
+      y += 34;
+      ctx.fillText('接口支持：寻鲸录 · xunjinlu.fun', W / 2, y);
+
+      /* 裁剪导出 */
+      const finalH = Math.ceil(y + 48);
+      const out = document.createElement('canvas');
+      out.width  = W;
+      out.height = finalH;
+      out.getContext('2d').drawImage(canvas, 0, 0, W, finalH, 0, 0, W, finalH);
+
+      const blob = await new Promise((resolve, reject) => {
+        out.toBlob(b => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png');
+      });
+
+      return blob;
+    }
+
+    /* ===================== Vue 应用 ===================== */
+    const app = createApp({
+      setup() {
+        const initialLoading = ref(true);
+        const loading        = ref(false);
+        const sharing        = ref(false);
+
+        const baby = reactive({
+          name: '', sex: '', birthDay: '', lostDay: '',
+          lostAddress: '', lostHeight: '', feature: '',
+          photo: PLACEHOLDER, url: '', category: ''
+        });
+
+        /* 主题 */
+        const themeKey  = 'baobei_theme';
+        const themeMode = ref(localStorage.getItem(themeKey) || 'auto');
+        const isDark    = ref(false);
+
+        const applyTheme = () => {
+          let dark;
+          if (themeMode.value === 'auto') {
+            dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          } else {
+            dark = themeMode.value === 'dark';
+          }
+          isDark.value = dark;
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        };
+
+        const toggleTheme = () => {
+          themeMode.value = isDark.value ? 'light' : 'dark';
+          localStorage.setItem(themeKey, themeMode.value);
+          applyTheme();
+        };
+
+        applyTheme();
+
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSystemThemeChange = () => {
+          if (themeMode.value === 'auto') applyTheme();
+        };
+
+        /* 数据拉取 */
+        const fetchBabyInfo = async () => {
+          if (loading.value) return;
+          loading.value = true;
+          try {
+            const res = await fetch(
+              API_URL + '?type=json&t=' + Date.now(),
+              { headers: { 'Accept': 'application/json' } }
+            );
+            const data = await res.json();
+
+            if (data.code === 200 && data.data) {
+              const d = data.data;
+              baby.name        = d.name        || '未知';
+              baby.sex         = d.sex         || '未知';
+              baby.birthDay    = d.birthDay    || '未知';
+              baby.lostDay     = d.lostDay     || '未知';
+              baby.lostAddress = d.lostAddress || '未知地点';
+              baby.lostHeight  = d.lostHeight  || '未知';
+              baby.feature     = d.feature     || '暂无详细描述';
+              baby.photo       = normalizePhotoUrl(d.photoUrl);
+              baby.url         = d.detailUrl   || '';
+              baby.category    = d.categoryName || '';
+            } else {
+              MessagePlugin.warning(
+                (data && data.msg) ? data.msg : '未获取到有效数据，请重试'
+              );
+            }
+          } catch (err) {
+            console.error(err);
+            MessagePlugin.error('网络请求失败，请检查网络设置');
+          } finally {
+            loading.value = false;
+            initialLoading.value = false;
+          }
+        };
+
+        const onImgError = (e) => {
+          if (e && e.target) e.target.src = PLACEHOLDER;
+        };
+
+        const openOriginal = () => {
+          if (!baby.url) {
+            MessagePlugin.warning('该条记录暂无原帖链接');
+            return;
+          }
+          window.open(baby.url, '_blank', 'noopener');
+        };
+
+        /* 分享 */
+        const handleShare = async () => {
+          if (sharing.value || initialLoading.value) return;
+          sharing.value = true;
+          try {
+            const blob = await drawPoster(baby);
+            const fileName = '宝贝回家_' + (baby.name || '寻亲') + '.png';
+            const file = new File([blob], fileName, { type: 'image/png' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({
+                  title: '宝贝回家 · 寻亲信息',
+                  text: '请帮忙扩散，让亲人早日回家！',
+                  files: [file]
+                });
+                return;
+              } catch (shareErr) {
+                if (shareErr && shareErr.name === 'AbortError') return;
+              }
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            MessagePlugin.success('海报已保存到下载目录');
+          } catch (err) {
+            console.error(err);
+            MessagePlugin.error('生成海报失败：' + (err.message || '请重试'));
+          } finally {
+            sharing.value = false;
+          }
+        };
+
+        onMounted(() => {
+          fetchBabyInfo();
+          if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', onSystemThemeChange);
+          else if (mediaQuery.addListener) mediaQuery.addListener(onSystemThemeChange);
+        });
+        onUnmounted(() => {
+          if (mediaQuery.removeEventListener) mediaQuery.removeEventListener('change', onSystemThemeChange);
+          else if (mediaQuery.removeListener) mediaQuery.removeListener(onSystemThemeChange);
+        });
+
+        return {
+          initialLoading, loading, sharing, baby, isDark, toggleTheme,
+          fetchBabyInfo, onImgError, openOriginal, handleShare
+        };
+      }
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>

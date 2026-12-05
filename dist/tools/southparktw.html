@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《南方公园》台配版</title>
+  <link rel="preconnect" href="https://player.dogecloud.com" />
+  <style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{color:var(--lg-foreground);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;background-color:#0000;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Hiragino Sans GB,Microsoft YaHei,sans-serif;transition:background-color .25s,color .25s;overflow:hidden}#app{height:100%}.layout{flex-direction:column;height:100dvh;display:flex;overflow:hidden}.header{background-color:var(--lg-glass);border-bottom:1px solid var(--lg-separator);z-index:10;flex:none;justify-content:space-between;align-items:center;gap:12px;height:56px;padding:0 16px;transition:background-color .25s,border-color .25s;display:flex;overflow:visible}.header-left{align-items:center;gap:8px;min-width:0;display:flex}.logo{white-space:nowrap;text-overflow:ellipsis;font-size:16px;font-weight:600;overflow:hidden}.header-right{z-index:11;flex-shrink:0;align-items:center;gap:10px;display:flex;position:relative}.header-right>*{flex:none}.mode-text{color:var(--lg-muted);white-space:nowrap;font-size:13px;line-height:1}.icon-btn{width:32px;height:32px;color:var(--lg-foreground);cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent;background:0 0;border:none;border-radius:6px;flex:none;justify-content:center;align-items:center;transition:background-color .2s;display:inline-flex;position:relative}.icon-btn:hover{background-color:var(--lg-hover)}.theme-wrap,.menu-wrap{flex:none;align-items:center;display:inline-flex;position:relative}.menu-wrap{z-index:12}.body-row{flex:auto;min-height:0;display:flex}.sider{background-color:var(--lg-glass);border-right:1px solid var(--lg-separator);flex:0 0 232px;width:232px;padding:8px;transition:background-color .25s,border-color .25s;overflow-y:auto}.sider-title{letter-spacing:1px;color:var(--lg-muted);padding:8px 12px;font-size:12px}.nav{flex-direction:column;gap:4px;display:flex}.nav-item{width:100%;color:var(--lg-foreground);text-align:left;cursor:pointer;background:0 0;border:none;border-radius:6px;align-items:center;gap:8px;padding:10px 12px;font-family:inherit;font-size:14px;transition:background-color .2s,color .2s;display:flex}.nav-item:hover{background-color:var(--lg-hover)}.nav-item.active{background-color:var(--lg-hover);color:var(--lg-fill);font-weight:600}.nav-icon{opacity:.55;flex-shrink:0;width:16px;height:16px;transition:opacity .2s}.nav-item:hover .nav-icon{opacity:.8}.nav-item.active .nav-icon{opacity:1}.main{flex:auto;min-width:0;overflow-y:auto}.page{padding:20px 24px 32px}.page-header{flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px;display:flex}.page-title{margin:0;font-size:20px;font-weight:600;line-height:1.4}.player-wrap,.player-panel{width:100%}.player-box{aspect-ratio:16/9;background:#000;border-radius:10px;width:100%;position:relative;overflow:hidden;box-shadow:0 4px 14px #00000026}.player-box>*{box-sizing:border-box;max-width:100%!important}.player-box video,.player-box iframe{object-fit:contain;display:block;width:100%!important;max-width:100%!important;height:100%!important}.status-layer{color:#9a9a9a;z-index:1;text-align:center;background:#2c2c2c;flex-direction:column;justify-content:center;align-items:center;padding:12px;font-size:14px;display:flex;position:absolute;inset:0}.status-layer a{color:#4a9eff;cursor:pointer;margin-top:10px;font-size:13px;text-decoration:none}.loading-spinner{border:2px solid #ffffff40;border-top-color:#fff;border-radius:50%;width:24px;height:24px;animation:.8s linear infinite spin}@keyframes spin{to{transform:rotate(360deg)}}.drawer-body{padding:8px}.qr-container{justify-content:space-around;gap:12px;margin-top:12px;display:flex}.qr-box{text-align:center;flex:1 1 0;min-width:0}.qr-box img{object-fit:contain;background:#fff;border-radius:8px;width:100%;max-width:130px;height:200px;margin:0 auto 8px;display:block}.qr-box span{color:var(--lg-muted);font-size:12px}.reward-tip{margin-bottom:4px;font-size:14px;line-height:1.6}.about-text{text-align:center;font-size:14px;line-height:1.7}.about-version{color:var(--lg-muted);text-align:right;margin-top:16px;font-size:12px}.mystery-player-wrap{width:100%}.mystery-player-wrap .player-box{border-radius:8px}@media (width<=767px){.page{padding:14px 14px 24px}.page-title{font-size:18px}.mode-text{display:none}.header{padding:0 12px}.header-right{gap:8px}.app-dialog{max-width:92vw;width:92vw!important}.qr-box img{max-width:110px;height:170px}}.header.glisse-nav,.sider.glisse-card{border-radius:0}.menu-trigger{list-style:none}.menu-trigger::-webkit-details-marker{display:none}.menu-popover{z-index:100;position:absolute;top:calc(100% + 10px);right:0}.dialog-backdrop{z-index:1000;justify-content:center;align-items:center;padding:20px;display:flex;position:fixed;inset:0}.app-dialog{width:min(92vw,400px)}.app-dialog.mystery-dialog{width:min(94vw,680px)}.dialog-title{margin:0;font-size:17px}.drawer-backdrop{z-index:1000;position:fixed;inset:0}.mobile-drawer{border-radius:0 26px 26px 0;width:min(82vw,250px);max-width:none;max-height:none;position:absolute;inset:0 auto 0 0;overflow-y:auto}.menu-popover.glisse-menu{position:absolute}.mobile-drawer.glisse-dialog{max-width:none;max-height:none;position:absolute}.app-dialog.mystery-dialog{max-width:min(94vw,680px)}.mobile-drawer .glisse-dialog-header{padding:12px 16px}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+
+<div id="app">
+  <div class="layout">
+
+    <!-- ===== 顶栏 ===== -->
+    <header class="header glisse-nav">
+      <div class="header-left">
+        <button v-if="isMobile" class="icon-btn glisse-icon-button" @click="drawerVisible = true" aria-label="打开导航">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <span class="logo">《南方公园》台配版</span>
+      </div>
+
+      <div class="header-right">
+        <span class="mode-text">
+          {{ isDark ? '暗色模式' : '亮色模式' }}{{ manual ? '' : ' · 跟随系统' }}
+        </span>
+
+        <!-- 暗色模式切换：图标按钮 -->
+        <span class="theme-wrap">
+          <button
+            class="icon-btn glisse-icon-button"
+            :title="isDark ? '切换到亮色模式' : '切换到暗色模式'"
+            :aria-label="isDark ? '切换到亮色模式' : '切换到暗色模式'"
+            @click="toggleTheme"
+          >
+            <svg v-if="isDark" viewBox="0 0 24 24" width="20" height="20"
+                 fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4.2" />
+              <path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" width="20" height="20"
+                 fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </span>
+
+        <!-- 右上角菜单 -->
+        <details class="menu-wrap">
+          <summary class="icon-btn glisse-icon-button menu-trigger" aria-label="更多菜单" title="更多">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+          </summary>
+          <div class="menu-popover glisse-menu">
+            <button v-for="option in menuOptions" :key="option.value" type="button" @click="onMenuClick(option); $event.currentTarget.closest('details').open = false">{{ option.content }}</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <!-- ===== 主体 ===== -->
+    <div class="body-row">
+
+      <!-- 桌面端侧边栏 -->
+      <aside v-if="!isMobile" class="sider glisse-card">
+        <div class="sider-title">季度</div>
+        <nav class="nav">
+          <button
+            v-for="(s, i) in seasons"
+            :key="s.vcode"
+            class="nav-item glisse-chip"
+            :class="{ active: activeIndex === i }"
+            @click="selectSeason(i)"
+          >
+            <!-- 统一播放图标 -->
+            <svg class="nav-icon" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M10.2 8.4l5.4 3.6-5.4 3.6z" />
+            </svg>
+            <span>{{ s.label }}</span>
+          </button>
+        </nav>
+      </aside>
+
+      <!-- 内容区 -->
+      <main class="main">
+        <div class="page">
+          <div class="page-header">
+            <h2 class="page-title">{{ currentSeason.label }}</h2>
+            <span class="glisse-chip" style="min-height:28px;padding:0 12px;font-size:12px;">台配版</span>
+          </div>
+
+          <div class="player-wrap">
+            <div
+              v-for="(s, i) in seasons"
+              :key="s.vcode"
+              v-show="activeIndex === i"
+              class="player-panel"
+            >
+              <div :id="'player_' + s.vcode" class="player-box"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== 移动端抽屉 ===== -->
+  <div v-if="drawerVisible" class="drawer-backdrop glisse-backdrop" @click.self="drawerVisible = false">
+    <aside class="mobile-drawer glisse-dialog">
+      <div class="glisse-dialog-header"><strong>选择季度</strong><button class="glisse-icon-button" type="button" aria-label="关闭" @click="drawerVisible = false">×</button></div>
+      <div class="drawer-body">
+        <div class="sider-title">季度</div>
+        <nav class="nav">
+          <button v-for="(s, i) in seasons" :key="s.vcode" class="nav-item glisse-chip" :class="{ active: activeIndex === i }" @click="selectSeason(i)">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M10.2 8.4l5.4 3.6-5.4 3.6z" /></svg><span>{{ s.label }}</span>
+          </button>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== 海外版弹窗 ===== -->
+  <div v-if="mysteryVisible" class="dialog-backdrop glisse-backdrop" @click.self="mysteryVisible = false">
+    <section class="app-dialog mystery-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="海外版">
+      <div class="glisse-dialog-header"><h2 class="dialog-title">海外版</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="mysteryVisible = false">×</button></div>
+      <div class="glisse-dialog-body"><div class="mystery-player-wrap"><div id="player_mystery" class="player-box"></div></div></div>
+    </section>
+  </div>
+
+  <!-- ===== 赞赏弹窗 ===== -->
+  <div v-if="rewardVisible" class="dialog-backdrop glisse-backdrop" @click.self="rewardVisible = false">
+    <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="感谢支持">
+      <div class="glisse-dialog-header"><h2 class="dialog-title">感谢支持</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="rewardVisible = false">×</button></div>
+      <div class="glisse-dialog-body">
+        <div class="reward-tip">如果觉得好用，可以请开发者喝瓶可乐 🥤</div>
+        <div class="qr-container"><div class="qr-box"><img src="https://cnbj3-fusion.fds.api.xiaomi.com/chatbot-prod/multimedia/1282071161/1773685818977-38c40bec7f8076faf51d8fe761601d82.jpg?GalaxyAccessKeyId=AKDFVGPIRVU2J5L22P&Expires=1805229314506&Signature=6F91HwCXuLMMUnA9PO5yRk1Vc3o=" alt="支付宝"><span>支付宝</span></div><div class="qr-box"><img src="https://cnbj3-fusion.fds.api.xiaomi.com/chatbot-prod/multimedia/1282071161/mm_facetoface_collect_qrcode_1773685779442-4e222ae57be02fd6c650b2ef4ce6be25.png?GalaxyAccessKeyId=AKDFVGPIRVU2J5L22P&Expires=1805229318739&Signature=r/UwZCOyXg0b16tOyrCq2EXcwS0=" alt="微信"><span>微信</span></div></div>
+      </div>
+      <div class="glisse-dialog-footer"><button class="glisse-button" type="button" @click="rewardVisible = false">关闭</button><button class="glisse-button is-primary" type="button" @click="openAlipay">支付宝跳转</button></div>
+    </section>
+  </div>
+
+  <!-- ===== 关于弹窗 ===== -->
+  <div v-if="aboutVisible" class="dialog-backdrop glisse-backdrop" @click.self="aboutVisible = false">
+    <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="关于">
+      <div class="glisse-dialog-header"><h2 class="dialog-title">关于</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="aboutVisible = false">×</button></div>
+      <div class="glisse-dialog-body"><p class="about-text">本视频资源来源于互联网，仅用于非商业用途，如有侵权，请联系删除。</p><p class="about-version">版本号 3.6.0</p></div>
+      <div class="glisse-dialog-footer"><button class="glisse-button is-primary" type="button" @click="aboutVisible = false">知道了</button></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+  const { createApp, ref, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
+
+  const notify = (message, type = 'info', duration = 2600) => {
+    const toast = document.createElement('div');
+    toast.className = 'glisse-toast';
+    toast.dataset.type = type;
+    toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    let timer = null;
+    const close = () => {
+      if (timer) clearTimeout(timer);
+      toast.remove();
+    };
+    timer = setTimeout(close, duration);
+    return { close };
+  };
+  const MessagePlugin = { success: (message) => notify(message, 'success') };
+
+  /* ==================== 数据与配置 ==================== */
+  const SEASONS = [
+    { label: '第一季', vcode: '2ef9dd48909dc300', plcode: '6b09b6b8d06b902c' },
+    { label: '第二季', vcode: 'bde20bed5c4aa872', plcode: '5ba17ace5a57ed42' },
+    { label: '第三季', vcode: '07d05786e3db978e', plcode: '40fe8b96f8965f0f' },
+    { label: '第四季', vcode: 'ddd2b7071f4b3b03', plcode: 'b76cab0adfdc26bb' },
+    { label: '第五季', vcode: '79c9a63b4fbf60a7', plcode: '550f2e215412ee10' },
+    { label: '第六季', vcode: 'eca2d87f979e91f2', plcode: '885ef3811ba6486c' },
+    { label: '第七季', vcode: '7d60bf04640c45db', plcode: '1770679e3968fe04' }
+  ];
+
+  const MYSTERY_CONFIG = {
+    vcode: '42c630916350e060',
+    plcode: '5ff442f6b90f4761',
+    userId: 14140,
+    autoPlay: false,
+    plsort: 'name'
+  };
+
+  /* ==================== 播放历史 ==================== */
+  const HistoryMgr = {
+    save: (vcode, time) => localStorage.setItem(`sp_history_${vcode}`, time),
+    get: (vcode) => parseFloat(localStorage.getItem(`sp_history_${vcode}`)) || 0
+  };
+
+  const app = createApp({
+    setup() {
+      /* ---------- 季度状态 ---------- */
+      const seasons = SEASONS;
+      const activeIndex = ref(0);
+      const currentSeason = computed(() => seasons[activeIndex.value]);
+
+      /* ---------- 播放器实例（非响应式） ---------- */
+      const players = {};
+      let sdkLoaded = false;
+      let sdkPromise = null;
+
+      /* ---------- 主题 ---------- */
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const isDark = ref(media.matches);
+      const manual = ref(false);
+
+      const applyTheme = (dark) => {
+        const root = document.documentElement;
+        if (dark) root.setAttribute('data-theme', 'dark');
+        else root.setAttribute('data-theme', 'light');
+      };
+      applyTheme(isDark.value);
+      watch(isDark, (val) => applyTheme(val));
+
+      const toggleTheme = () => {
+        isDark.value = !isDark.value;
+        manual.value = true;
+      };
+
+      const onSystemChange = (e) => {
+        if (!manual.value) isDark.value = e.matches;
+      };
+
+      /* ---------- 响应式：移动端抽屉 ---------- */
+      const isMobile = ref(window.innerWidth < 768);
+      const drawerVisible = ref(false);
+      const onResize = () => {
+        isMobile.value = window.innerWidth < 768;
+        if (!isMobile.value) drawerVisible.value = false;
+      };
+
+      /* ---------- 弹窗状态 ---------- */
+      const mysteryVisible = ref(false);
+      const rewardVisible = ref(false);
+      const aboutVisible = ref(false);
+
+      /* ---------- 菜单 ---------- */
+      const menuOptions = [
+        { content: '刷新播放', value: 'refresh' },
+        { content: '海外版', value: 'mystery' },
+        { content: '赞赏支持', value: 'reward' },
+        { content: '关于', value: 'about' }
+      ];
+
+      /* ---------- SDK 加载 ---------- */
+      const loadSdk = () => {
+        if (sdkLoaded) return Promise.resolve();
+        if (sdkPromise) return sdkPromise;
+        sdkPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = `https://player.dogecloud.com/js/loader?${Date.now()}`;
+          script.onload = () => { sdkLoaded = true; resolve(); };
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        return sdkPromise;
+      };
+
+      /* ---------- 普通季度播放器 ---------- */
+      const initPlayer = async (index) => {
+        const s = seasons[index];
+        const divId = `player_${s.vcode}`;
+        const container = document.getElementById(divId);
+        if (!container || players[divId]) return;
+
+        if (!navigator.onLine) {
+          container.innerHTML = `<div class="status-layer"><p>等待网络恢复...</p></div>`;
+          return;
+        }
+
+        container.innerHTML = `<div class="status-layer"><div class="loading-spinner"></div><p style="margin-top:10px">加载中...</p></div>`;
+
+        try {
+          await loadSdk();
+          if (typeof DogePlayer === 'undefined') throw new Error('SDK Error');
+
+          const player = new DogePlayer({
+            container: container,
+            userId: 14140,
+            vcode: s.vcode,
+            plcode: s.plcode,
+            autoPlay: false,
+            plsort: 'name'
+          });
+
+          players[divId] = player;
+
+          player.on('ready', () => {
+            const saved = HistoryMgr.get(s.vcode);
+            if (saved > 2) player.seek(saved);
+          });
+
+          player.on('timeupdate', () => {
+            const t = player.currentTime || (player.video && player.video.currentTime) || 0;
+            if (t > 0) HistoryMgr.save(s.vcode, t);
+          });
+
+          player.on('fullscreenchange', (f) => {
+            try {
+              f ? screen.orientation.lock('landscape') : screen.orientation.unlock();
+            } catch (e) { /* 忽略 */ }
+          });
+        } catch (e) {
+          container.innerHTML = `<div class="status-layer"><p>加载失败</p><a onclick="window.initPlayer(${index})">点击重试</a></div>`;
+        }
+      };
+
+      /* ---------- 海外版播放器 ---------- */
+      let mysteryPlayer = null;
+
+      const initMysteryPlayer = async () => {
+        const container = document.getElementById('player_mystery');
+        if (!container || mysteryPlayer) return;
+
+        if (!navigator.onLine) {
+          container.innerHTML = `<div class="status-layer"><p>等待网络恢复...</p></div>`;
+          return;
+        }
+
+        container.innerHTML = `<div class="status-layer"><div class="loading-spinner"></div><p style="margin-top:10px">加载中...</p></div>`;
+
+        try {
+          await loadSdk();
+          if (typeof DogePlayer === 'undefined') throw new Error('SDK Error');
+
+          const player = new DogePlayer({
+            container: container,
+            userId: MYSTERY_CONFIG.userId,
+            vcode: MYSTERY_CONFIG.vcode,
+            plcode: MYSTERY_CONFIG.plcode,
+            autoPlay: MYSTERY_CONFIG.autoPlay,
+            plsort: MYSTERY_CONFIG.plsort
+          });
+
+          mysteryPlayer = player;
+
+          player.on('ready', () => {
+            const saved = HistoryMgr.get(MYSTERY_CONFIG.vcode);
+            if (saved > 2) player.seek(saved);
+          });
+
+          player.on('timeupdate', () => {
+            const t = player.currentTime || (player.video && player.video.currentTime) || 0;
+            if (t > 0) HistoryMgr.save(MYSTERY_CONFIG.vcode, t);
+          });
+
+          player.on('fullscreenchange', (f) => {
+            try {
+              f ? screen.orientation.lock('landscape') : screen.orientation.unlock();
+            } catch (e) { /* 忽略 */ }
+          });
+        } catch (e) {
+          container.innerHTML = `<div class="status-layer"><p>加载失败</p><a onclick="window.initMysteryPlayer()">点击重试</a></div>`;
+        }
+      };
+
+      const destroyMysteryPlayer = () => {
+        if (mysteryPlayer) {
+          try { mysteryPlayer.destroy(); } catch (e) { /* 忽略 */ }
+          mysteryPlayer = null;
+        }
+        const container = document.getElementById('player_mystery');
+        if (container) {
+          container.innerHTML = `<div class="status-layer"><p>点击打开后加载...</p></div>`;
+        }
+      };
+
+      watch(mysteryVisible, async (val) => {
+        if (val) {
+          await nextTick();
+          setTimeout(() => initMysteryPlayer(), 300);
+        } else {
+          destroyMysteryPlayer();
+        }
+      });
+
+      /* ---------- 网络状态提示（断网/恢复均自动消失） ---------- */
+      let offlineNotice = null;
+      let onlineNotice = null;
+      let onlineTimer = null;
+
+      const closeOfflineNotice = () => {
+        if (offlineNotice) {
+          try { offlineNotice.close(); } catch (e) { /* 忽略 */ }
+          offlineNotice = null;
+        }
+      };
+
+      const showOfflineNotice = () => {
+        if (offlineNotice) return;
+        offlineNotice = notify('网络连接已断开 · 请检查网络后重试', 'warning', 3000);
+        setTimeout(() => { offlineNotice = null; }, 3200);
+      };
+
+      const showOnlineNotice = () => {
+        closeOfflineNotice();
+
+        if (onlineTimer) {
+          clearTimeout(onlineTimer);
+          onlineTimer = null;
+        }
+        if (onlineNotice) {
+          try { onlineNotice.close(); } catch (e) { /* 忽略 */ }
+          onlineNotice = null;
+        }
+
+        onlineNotice = notify('网络连接已恢复 · 播放将自动继续', 'success', 3000);
+
+        onlineTimer = setTimeout(() => {
+          if (onlineNotice) {
+            try { onlineNotice.close(); } catch (e) { /* 忽略 */ }
+            onlineNotice = null;
+          }
+          onlineTimer = null;
+        }, 3100);
+      };
+
+      const onOnline = () => {
+        showOnlineNotice();
+        initPlayer(activeIndex.value);
+        if (mysteryVisible.value && !mysteryPlayer) {
+          initMysteryPlayer();
+        }
+      };
+
+      /* ---------- 交互 ---------- */
+      const selectSeason = (i) => {
+        activeIndex.value = i;
+        if (isMobile.value) drawerVisible.value = false;
+        nextTick(() => initPlayer(i));
+      };
+
+      const refreshPlayer = () => {
+        const s = seasons[activeIndex.value];
+        const divId = `player_${s.vcode}`;
+        if (players[divId]) {
+          try { players[divId].destroy(); } catch (e) { /* 忽略 */ }
+          delete players[divId];
+        }
+        const container = document.getElementById(divId);
+        if (container) container.innerHTML = '';
+        setTimeout(() => initPlayer(activeIndex.value), 200);
+        MessagePlugin.success('已刷新');
+      };
+
+      const onMenuClick = (data) => {
+        const val = data.value;
+        if (val === 'refresh') refreshPlayer();
+        else if (val === 'mystery') mysteryVisible.value = true;
+        else if (val === 'reward') rewardVisible.value = true;
+        else if (val === 'about') aboutVisible.value = true;
+      };
+
+      const openAlipay = () => {
+        window.open('https://qr.alipay.com/tsx19575tdn3azsb7jedp8f', '_blank');
+      };
+
+      /* ---------- 生命周期 ---------- */
+      onMounted(() => {
+        window.initPlayer = initPlayer;
+        window.initMysteryPlayer = initMysteryPlayer;
+
+        nextTick(() => initPlayer(0));
+        window.addEventListener('resize', onResize);
+        window.addEventListener('offline', showOfflineNotice);
+        window.addEventListener('online', onOnline);
+        media.addEventListener('change', onSystemChange);
+
+        if (!navigator.onLine) showOfflineNotice();
+      });
+
+      onUnmounted(() => {
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('offline', showOfflineNotice);
+        window.removeEventListener('online', onOnline);
+        media.removeEventListener('change', onSystemChange);
+        if (onlineTimer) clearTimeout(onlineTimer);
+      });
+
+      return {
+        seasons,
+        activeIndex,
+        currentSeason,
+        isDark,
+        manual,
+        toggleTheme,
+        isMobile,
+        drawerVisible,
+        mysteryVisible,
+        rewardVisible,
+        aboutVisible,
+        menuOptions,
+        onMenuClick,
+        selectSeason,
+        openAlipay
+      };
+    }
+  });
+
+  app.mount('#app');
+</script>
+</body>
+</html>

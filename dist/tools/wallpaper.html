@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>每日壁纸</title>
+    <script>
+        (function() {
+            const media = window.matchMedia('(prefers-color-scheme: dark)');
+            const apply = () => document.documentElement.setAttribute('data-theme', media.matches ? 'dark' : 'light');
+            apply();
+            media.addEventListener('change', apply);
+        })();
+    </script>
+    <style>*,:before,:after{box-sizing:border-box}body{padding:calc(18px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));justify-content:center;margin:0;display:flex}button,input{font:inherit}.page{width:100%;max-width:620px;margin:0 auto}.glisse-segmented.mode-tabs{top:calc(10px + env(safe-area-inset-top));z-index:10;border:.5px solid var(--lg-edge);width:100%;box-shadow:0 8px 24px var(--lg-shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);grid-template-columns:1fr 1fr;padding:4px;display:grid;position:sticky}.mode-tabs .glisse-segmented-item{width:100%;min-height:40px}.page__hd{text-align:center;padding:28px 8px 20px}.page__title{color:var(--lg-foreground);margin:0 0 6px;font-size:27px;font-weight:700}.page__desc{color:var(--lg-muted);margin:0;font-size:14px}.preview-card{overflow:hidden}.panel-header{border-bottom:1px solid var(--lg-separator);justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;font-size:14px;font-weight:600;display:flex}.live-time{border:.5px solid var(--lg-edge);max-width:72%;color:var(--lg-fill);background:var(--lg-field-glass);white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:500;overflow:hidden}.preview-wrapper{text-align:center;padding:16px;position:relative}#preview-img{background:var(--lg-field-glass);max-width:100%;max-height:55vh;box-shadow:0 10px 28px var(--lg-shadow);border-radius:16px;margin:0 auto;transition:opacity .2s;display:block}.img-loading{opacity:.45}.error-overlay{color:var(--lg-destructive);justify-content:center;align-items:center;gap:10px;margin-top:12px;font-size:14px;display:flex}.retry-link{min-height:30px;color:var(--lg-destructive);padding:0 8px}.panel-footer{border-top:1px solid var(--lg-separator);color:var(--lg-muted);text-align:center;padding:12px 16px 15px;font-size:13px}.section-title{color:var(--lg-muted);margin:20px 6px 9px;font-size:13px;font-weight:600}.resolution-list{overflow:hidden}.resolution-option{cursor:pointer;justify-content:space-between;align-items:center;gap:14px;min-height:62px;padding:12px 16px;display:flex}.resolution-option:not(:last-child){border-bottom:1px solid var(--lg-separator)}.resolution-option:hover{background:var(--lg-hover)}.resolution-name{color:var(--lg-foreground);font-size:15px}.resolution-desc{color:var(--lg-muted);margin-left:6px;font-size:12px}.resolution-option input{width:19px;height:19px;accent-color:var(--lg-fill);flex:none;margin:0}.resolution-option:has(input:checked){background:color-mix(in srgb, var(--lg-fill) 8%, transparent)}.btn-area{padding:24px 0 8px}#actionBtn{width:100%}.btn-area p{color:var(--lg-muted);text-align:center;margin:12px 0 0;font-size:12px;line-height:1.5}.hidden{display:none!important}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+    <main class="page">
+        <div class="glisse-segmented mode-tabs" role="tablist" aria-label="壁纸模式">
+            <button type="button" class="glisse-segmented-item active" id="tab-daily" role="tab" aria-selected="true">每日壁纸</button>
+            <button type="button" class="glisse-segmented-item" id="tab-random" role="tab" aria-selected="false">随机壁纸</button>
+        </div>
+
+        <header class="page__hd" id="page-header">
+            <h1 class="page__title" id="header-title">每日壁纸</h1>
+            <p class="page__desc" id="header-desc">Bing 官方摄影 · 每日更新</p>
+        </header>
+
+        <section class="glisse-card preview-card">
+            <div class="panel-header"><span>实时预览</span><span id="panel-time" class="live-time"></span></div>
+            <div class="preview-wrapper">
+                <img id="preview-img" src="https://bing.img.run/uhd.php" alt="壁纸预览" onload="onImageLoadSuccess()" onerror="onImageLoadError()">
+                <div id="error-tip" class="error-overlay" style="display:none;">
+                    <span>加载失败</span><button type="button" class="glisse-button is-plain retry-link" id="retryBtn">重试</button>
+                </div>
+            </div>
+            <div class="panel-footer" id="panel-footer">Bing 官方摄影 · 每日更新</div>
+        </section>
+
+        <h2 id="res-title" class="section-title">选择清晰度</h2>
+        <section id="res-group" class="glisse-card resolution-list">
+            <label class="resolution-option" for="uhd"><span><span class="resolution-name">超高清原图 (UHD)</span><span class="resolution-desc">最高质量</span></span><input type="radio" name="resolution" id="uhd" value="uhd" checked></label>
+            <label class="resolution-option" for="fhd"><span><span class="resolution-name">1080P 高清</span><span class="resolution-desc">1920x1080</span></span><input type="radio" name="resolution" id="fhd" value="fhd"></label>
+            <label class="resolution-option" for="hd"><span><span class="resolution-name">普清</span><span class="resolution-desc">1366x768</span></span><input type="radio" name="resolution" id="hd" value="hd"></label>
+            <label class="resolution-option" for="mobile"><span><span class="resolution-name">手机版 1080P</span><span class="resolution-desc">竖屏适配</span></span><input type="radio" name="resolution" id="mobile" value="mobile"></label>
+        </section>
+
+        <div class="btn-area">
+            <button type="button" class="glisse-button is-primary" id="actionBtn">一键下载当前壁纸</button>
+            <p>点击即保存原图 · 若弹出新标签请右键另存</p>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            const API = {
+                daily: {
+                    uhd: 'https://bing.img.run/uhd.php',
+                    fhd: 'https://bing.img.run/1920x1080.php',
+                    hd: 'https://bing.img.run/1366x768.php',
+                    mobile: 'https://bing.img.run/m.php',
+                    name: '每日壁纸', desc: 'Bing 官方摄影 · 每日更新'
+                },
+                random: {
+                    uhd: 'https://bing.img.run/rand_uhd.php',
+                    fhd: 'https://bing.img.run/rand.php',
+                    hd: 'https://bing.img.run/rand_1366x768.php',
+                    mobile: 'https://bing.img.run/rand_m.php',
+                    name: '随机壁纸', desc: 'Bing 历史精选 · 每次刷新不同'
+                }
+            };
+
+            const previewImg = document.getElementById('preview-img');
+            const radioInputs = document.querySelectorAll('input[name="resolution"]');
+            const actionBtn = document.getElementById('actionBtn');
+            const errorTip = document.getElementById('error-tip');
+            const retryBtn = document.getElementById('retryBtn');
+            const headerTitle = document.getElementById('header-title');
+            const headerDesc = document.getElementById('header-desc');
+            const panelFooter = document.getElementById('panel-footer');
+            const tabDaily = document.getElementById('tab-daily');
+            const tabRandom = document.getElementById('tab-random');
+            const resTitle = document.getElementById('res-title');
+            const resGroup = document.getElementById('res-group');
+            const panelTime = document.getElementById('panel-time');
+
+            let currentMode = 'daily';
+            let currentRes = 'uhd';
+            let dailyRes = 'uhd';
+            let timeInterval = null;
+
+            function getBaseImageUrl(mode, res) { return API[mode][res]; }
+
+            function loadImage() {
+                const baseUrl = getBaseImageUrl(currentMode, currentRes);
+                const separator = baseUrl.indexOf('?') === -1 ? '?' : '&';
+                const urlWithTs = baseUrl + separator + '_t=' + Date.now();
+                previewImg.classList.add('img-loading');
+                errorTip.style.display = 'none';
+                previewImg.src = urlWithTs;
+            }
+
+            function updateHeader() {
+                headerTitle.innerText = API[currentMode].name;
+                headerDesc.innerText = API[currentMode].desc;
+                panelFooter.innerText = API[currentMode].desc;
+            }
+
+            function updateButton() {
+                if (currentMode === 'daily') {
+                    actionBtn.innerText = '一键下载当前壁纸';
+                    document.querySelector('.btn-area p').innerText = '点击即保存原图 · 若弹出新标签请右键另存';
+                } else {
+                    actionBtn.innerText = '刷新壁纸';
+                    document.querySelector('.btn-area p').innerText = '点击刷新按钮获取全新随机壁纸';
+                }
+            }
+
+            function toggleUIPanels() {
+                const isDaily = currentMode === 'daily';
+                resTitle.classList.toggle('hidden', !isDaily);
+                resGroup.classList.toggle('hidden', !isDaily);
+                panelTime.classList.toggle('hidden', !isDaily);
+            }
+
+            function switchMode(mode) {
+                if (mode === currentMode) return;
+                if (currentMode === 'daily') dailyRes = currentRes;
+                currentMode = mode;
+                const isDaily = mode === 'daily';
+                tabDaily.classList.toggle('active', isDaily);
+                tabRandom.classList.toggle('active', !isDaily);
+                tabDaily.setAttribute('aria-selected', String(isDaily));
+                tabRandom.setAttribute('aria-selected', String(!isDaily));
+                if (isDaily) {
+                    currentRes = dailyRes;
+                    document.getElementById(currentRes).checked = true;
+                } else currentRes = 'uhd';
+                updateHeader();
+                updateButton();
+                toggleUIPanels();
+                loadImage();
+            }
+
+            function startLiveTime() {
+                if (timeInterval) clearInterval(timeInterval);
+                timeInterval = setInterval(() => {
+                    if (currentMode === 'daily') {
+                        const now = new Date();
+                        const year = now.getFullYear();
+                        const month = String(now.getMonth() + 1).padStart(2, '0');
+                        const day = String(now.getDate()).padStart(2, '0');
+                        const hours = String(now.getHours()).padStart(2, '0');
+                        const minutes = String(now.getMinutes()).padStart(2, '0');
+                        const seconds = String(now.getSeconds()).padStart(2, '0');
+                        panelTime.innerText = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                    } else panelTime.innerText = '';
+                }, 500);
+            }
+
+            tabDaily.addEventListener('click', () => switchMode('daily'));
+            tabRandom.addEventListener('click', () => switchMode('random'));
+            radioInputs.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    if (this.checked) {
+                        currentRes = this.value;
+                        if (currentMode === 'daily') dailyRes = currentRes;
+                        loadImage();
+                    }
+                });
+            });
+            retryBtn.addEventListener('click', loadImage);
+
+            window.onImageLoadSuccess = function() {
+                previewImg.classList.remove('img-loading');
+                errorTip.style.display = 'none';
+            };
+            window.onImageLoadError = function() {
+                previewImg.classList.remove('img-loading');
+                errorTip.style.display = 'flex';
+            };
+
+            actionBtn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                if (currentMode === 'random') { loadImage(); return; }
+                const imageUrl = previewImg.src;
+                if (!imageUrl || previewImg.classList.contains('img-loading')) {
+                    alert('图片尚未加载完成，请稍后');
+                    return;
+                }
+                let fileName = 'bing_daily';
+                if (currentRes === 'uhd') fileName += '_uhd';
+                else if (currentRes === 'fhd') fileName += '_1080p';
+                else if (currentRes === 'hd') fileName += '_768p';
+                else if (currentRes === 'mobile') fileName += '_mobile';
+                fileName += '.jpg';
+
+                const originalText = actionBtn.innerText;
+                actionBtn.innerText = '准备下载...';
+                actionBtn.disabled = true;
+                try {
+                    const response = await fetch(imageUrl, { cache: 'no-cache' });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const blob = await response.blob();
+                    if (!blob.type.startsWith('image/')) throw new Error('非图片内容');
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = blobUrl;
+                    link.download = fileName;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    window.URL.revokeObjectURL(blobUrl);
+                    actionBtn.innerText = '下载已触发';
+                    setTimeout(() => { actionBtn.innerText = originalText; actionBtn.disabled = false; }, 1500);
+                } catch (error) {
+                    console.warn('fetch下载失败，使用备选', error);
+                    setTimeout(() => {
+                        const newWin = window.open('_blank');
+                        if (newWin) {
+                            newWin.location.href = imageUrl;
+                            actionBtn.innerText = '已打开图片';
+                        } else {
+                            alert('浏览器阻止了弹窗，您可以长按预览图保存，或手动复制链接：\n' + imageUrl);
+                            actionBtn.innerText = '请手动保存';
+                        }
+                        setTimeout(() => { actionBtn.innerText = originalText; actionBtn.disabled = false; }, 2500);
+                    }, 50);
+                }
+            });
+
+            document.getElementById('uhd').checked = true;
+            currentRes = 'uhd';
+            dailyRes = 'uhd';
+            toggleUIPanels();
+            loadImage();
+            updateHeader();
+            updateButton();
+            startLiveTime();
+            window.addEventListener('beforeunload', function() { if (timeInterval) clearInterval(timeInterval); });
+        })();
+    </script>
+</body>
+</html>

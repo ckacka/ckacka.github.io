@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f5f7">
+    <title>树洞天气助手</title>
+    <script>
+        document.documentElement.setAttribute('data-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>:root{--primary-blue:var(--lg-fill);--hero-gradient:linear-gradient(150deg, #087ff5 0%, #66a8ff 100%);--border-color:var(--lg-separator)}html[data-theme=dark]{--hero-gradient:linear-gradient(150deg, #164d99 0%, #0878d8 100%)}*,:before,:after{box-sizing:border-box}body{max-width:860px;padding-bottom:env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent;margin:0 auto}button,input{font:inherit}.search-container{z-index:100;padding:calc(10px + env(safe-area-inset-top)) 12px 0;position:sticky;top:0}.search-bar{position:relative}.search-form{align-items:center;gap:5px;display:flex}.search-field{min-width:0;box-shadow:0 8px 26px var(--lg-shadow);border-radius:999px;flex:1}.search-field>i{color:var(--lg-muted);flex:none}.search-clear{width:28px;height:28px;color:var(--lg-muted);background:var(--lg-highlight);cursor:pointer;border:0;border-radius:50%;place-items:center;padding:0;display:none}.search-clear.visible{display:grid}.search-cancel{white-space:nowrap;min-height:38px;padding:0 8px;display:none}.search-bar.is-focused .search-cancel{display:inline-flex}.location-cell{margin:10px 0 0;display:none;overflow:hidden}.location-cell.active{animation:fadeInDown .25s var(--lg-ease);display:block}.location-button{width:100%;min-height:56px;color:var(--lg-foreground);text-align:left;cursor:pointer;background:0 0;border:0;align-items:center;gap:12px;padding:12px 16px;display:flex}.location-button:hover{background:var(--lg-hover)}.location-button>i{color:var(--primary-blue)}.location-button .location-label{flex:1;font-size:15px}#gpsStatus{color:var(--lg-muted);font-size:12px}#initialLoading{height:75vh;color:var(--lg-muted);flex-direction:column;justify-content:center;align-items:center;gap:16px;display:flex}#initialLoading .glisse-spinner{width:32px;height:32px}#initialLoading p{margin:0;font-size:14px}#mainContent{padding-top:4px}.glisse-card.weather-hero{color:#fff;background:var(--hero-gradient);text-align:center;text-shadow:0 1px 2px #0000001f;margin:14px 16px 20px;padding:42px 20px 32px;box-shadow:0 16px 36px #006fdd3d}.hero-city{letter-spacing:1px;font-size:28px;font-weight:700}.hero-date{opacity:.85;margin-top:6px;margin-bottom:25px;font-size:14px;font-weight:500}.hero-main{justify-content:center;align-items:center;gap:15px;margin-bottom:15px;display:flex}.hero-temp{letter-spacing:-2px;font-size:76px;font-weight:200;line-height:1}.hero-icon{color:#fff;font-size:52px}.update-badge{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#ffffff2e;border:.5px solid #ffffff40;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;position:absolute;top:15px;right:15px}.hero-status{font-size:20px;font-weight:500}.hero-range{opacity:.9;margin-top:5px}.weather-notice{background:#0000001a;border:.5px solid #ffffff29;border-radius:14px;margin-top:20px;padding:8px 15px;font-size:13px;display:inline-block}.custom-grids{grid-template-columns:repeat(3,1fr);margin:0 16px 20px;display:grid;position:relative;overflow:hidden}.grid-item{text-align:center;padding:24px 4px;position:relative}.grid-item:after{content:"";background:var(--border-color);width:1px;height:60%;position:absolute;top:20%;right:0}.grid-item:nth-child(3n):after{display:none}.grid-item:before{content:"";background:var(--border-color);width:80%;height:1px;position:absolute;bottom:0;left:10%}.grid-item:nth-last-child(-n+3):before{display:none}.grid-icon i{color:var(--primary-blue);filter:drop-shadow(0 4px 6px #2c80ff33);margin-bottom:10px;font-size:22px}.grid-label{color:var(--lg-muted);margin-bottom:3px;font-size:12px}.grid-value{color:var(--lg-foreground);font-size:16px;font-weight:600}.section-title{color:var(--lg-foreground);padding:10px 20px 14px;font-size:16px;font-weight:700}.forecast-scroll-container{scrollbar-width:none;gap:12px;padding:0 16px 20px;display:flex;overflow-x:auto}.forecast-scroll-container::-webkit-scrollbar{display:none}.forecast-item{text-align:center;flex:0 0 98px;padding:20px 10px}.f-day{color:var(--lg-foreground);font-size:14px;font-weight:600}.f-date{color:var(--lg-muted);margin-top:4px;font-size:11px}.f-icon{color:var(--primary-blue);margin:15px 0;font-size:26px}.f-temp{color:var(--lg-foreground);font-size:16px;font-weight:600}.f-low{color:var(--lg-muted);margin-top:4px;font-size:12px}.yesterday-card{margin:0 16px 32px;overflow:hidden}.yesterday-header{border-bottom:1px solid var(--lg-separator);justify-content:space-between;align-items:center;gap:12px;padding:16px;display:flex}.yesterday-header .preview-value{font-size:16px;font-weight:600}.yesterday-body{padding:4px 16px}.preview-row{justify-content:space-between;align-items:center;gap:16px;min-height:44px;display:flex}.preview-row+.preview-row{border-top:1px solid var(--lg-separator)}.preview-label{color:var(--lg-muted);font-size:13px}.preview-value{color:var(--lg-foreground);text-align:right;font-size:14px;font-weight:500}.app-footer{color:var(--lg-muted);text-align:center;padding:4px 20px 30px;font-size:12px;line-height:1.8}.app-footer p{margin:0}.app-footer .footer-name{color:var(--lg-fill);font-size:13px}#topTips{color:var(--lg-destructive);display:none}#loadingToast{align-items:center;gap:10px;display:none}#loadingToast .glisse-spinner{width:18px;height:18px}@keyframes fadeInDown{0%{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}@media (width<=420px){.glisse-card.weather-hero{margin-inline:12px;padding-inline:14px}.custom-grids,.yesterday-card{margin-inline:12px}.hero-temp{font-size:66px}.hero-icon{font-size:44px}}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+    <div class="glisse-toast" id="topTips" role="alert">错误提示</div>
+
+    <div class="search-container">
+        <div class="search-bar" id="searchBar">
+            <form class="search-form" id="searchForm">
+                <div class="glisse-field search-field">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="searchInput" placeholder="搜索城市名称" required>
+                    <button type="button" class="search-clear" id="searchClear" aria-label="清空搜索"><i class="fas fa-xmark"></i></button>
+                </div>
+                <button type="button" class="glisse-button is-plain search-cancel" id="searchCancel">取消</button>
+            </form>
+        </div>
+        <div class="glisse-card location-cell" id="locationCell">
+            <button type="button" class="location-button" id="locationBtn">
+                <i class="fas fa-location-arrow"></i><span class="location-label">获取当前位置天气</span><span id="gpsStatus">自动定位</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="initialLoading"><span class="glisse-spinner"></span><p>正在连接树洞天气...</p></div>
+
+    <main id="mainContent" style="display:none; opacity:0; transition:opacity .6s ease-out;">
+        <section class="glisse-card weather-hero">
+            <div class="update-badge">更新于 <span id="updateTime">--:--</span></div>
+            <div class="hero-city" id="uiCity">--</div>
+            <div class="hero-date" id="uiDate">--</div>
+            <div class="hero-main"><div class="hero-icon" id="weatherIcon"><i class="fas fa-sun"></i></div><div class="hero-temp" id="uiTemp">--°</div></div>
+            <div class="hero-status" id="uiWea">--</div>
+            <div class="hero-range"><span id="uiLowTemp">--</span> ~ <span id="uiHighTemp">--</span></div>
+            <div class="weather-notice" id="weatherNotice">--</div>
+        </section>
+
+        <section class="glisse-card custom-grids" id="currentDetails"></section>
+        <h2 class="section-title">未来天气预报</h2>
+        <div class="forecast-scroll-container" id="forecastContainer"></div>
+        <h2 class="section-title">昨日回顾</h2>
+        <section class="glisse-card yesterday-card">
+            <div class="yesterday-header"><span class="preview-label">昨日日期</span><span class="preview-value" id="yesterdayDate">--</span></div>
+            <div class="yesterday-body" id="yesterdayBody"></div>
+        </section>
+        <footer class="app-footer"><p class="footer-name">树洞天气助手</p><p>天气数据由第三方提供·定位信息来自你的网络IP</p></footer>
+    </main>
+
+    <div class="glisse-toast" id="loadingToast" role="status"><span class="glisse-spinner"></span><span>查询中</span></div>
+
+    <script>
+        const API_KEY = 'Nub0tYQ9brRDfSOfUXvA6xgoxb';
+        const WEATHER_URL = 'https://api.hewoyi.com/api/weather/v1';
+        const IP_URL = 'https://api.hewoyi.com/api/ipjwd/get';
+        let currentCity = '';
+        let tipsTimer;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initSearchUI();
+            getWeatherByIP();
+        });
+
+        function initTheme() {
+            const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+            const apply = (e) => {
+                const theme = e.matches ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', theme);
+                document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#111114' : '#f5f5f7');
+            };
+            apply(themeMedia);
+            themeMedia.addEventListener('change', apply);
+        }
+
+        function initSearchUI() {
+            const searchBar = document.getElementById('searchBar');
+            const searchInput = document.getElementById('searchInput');
+            const searchClear = document.getElementById('searchClear');
+            const searchCancel = document.getElementById('searchCancel');
+            const locationCell = document.getElementById('locationCell');
+
+            searchInput.addEventListener('focus', () => {
+                searchBar.classList.add('is-focused');
+                locationCell.classList.add('active');
+            });
+            searchInput.addEventListener('input', () => searchClear.classList.toggle('visible', !!searchInput.value));
+            searchCancel.addEventListener('click', () => {
+                searchBar.classList.remove('is-focused');
+                locationCell.classList.remove('active');
+                searchInput.blur();
+            });
+            searchClear.addEventListener('click', () => {
+                searchInput.value = '';
+                searchClear.classList.remove('visible');
+                searchInput.focus();
+            });
+            document.getElementById('searchForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const city = searchInput.value.trim();
+                if(city) {
+                    searchInput.blur();
+                    searchBar.classList.remove('is-focused');
+                    locationCell.classList.remove('active');
+                    getWeatherByCity(city);
+                }
+            });
+            document.getElementById('locationBtn').addEventListener('click', getWeatherByIP);
+        }
+
+        async function getWeatherByIP() {
+            toggleToast(true);
+            const status = document.getElementById('gpsStatus');
+            status.innerText = '正在定位...';
+            try {
+                const res = await fetch(`${IP_URL}?key=${API_KEY}`);
+                const data = await res.json();
+                if (data.code === 200 && data.data?.info?.city) {
+                    const city = data.data.info.city.replace(/市$/, '');
+                    status.innerText = '当前: ' + city;
+                    getWeatherByCity(city);
+                } else throw new Error('定位失败');
+            } catch (err) {
+                status.innerText = '定位失败';
+                getWeatherByCity(currentCity || '北京');
+                showTips('定位失败，已切换至默认城市');
+            }
+        }
+
+        async function getWeatherByCity(city) {
+            toggleToast(true);
+            try {
+                const res = await fetch(`${WEATHER_URL}?key=${API_KEY}&city=${encodeURIComponent(city)}`);
+                const data = await res.json();
+                toggleToast(false);
+                if (data.code === 200) {
+                    currentCity = city;
+                    renderUI(data.data, city);
+                } else showTips(data.msg || '未找到该城市');
+            } catch (err) {
+                toggleToast(false);
+                showTips('网络异常，请稍后重试');
+            }
+        }
+
+        function renderUI(data, city) {
+            document.getElementById('uiCity').textContent = city;
+            document.getElementById('uiTemp').textContent = (data.wendu || '0') + '°';
+            document.getElementById('updateTime').textContent = new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+            const today = new Date();
+            const weekNames = ['周日','周一','周二','周三','周四','周五','周六'];
+            document.getElementById('uiDate').textContent = `${today.getMonth()+1}月${today.getDate()}日 ${weekNames[today.getDay()]}`;
+
+            if(data.forecast?.[0]) {
+                const f0 = data.forecast[0];
+                document.getElementById('uiWea').textContent = f0.type;
+                document.getElementById('uiHighTemp').textContent = f0.high.replace('高温 ','');
+                document.getElementById('uiLowTemp').textContent = f0.low.replace('低温 ','');
+                document.getElementById('weatherNotice').textContent = f0.notice || '今日天气晴好，祝心情愉快';
+                document.getElementById('weatherIcon').innerHTML = getIcon(f0.type);
+            }
+
+            const grids = [
+                { l: '湿度', v: data.shidu, i: 'fa-droplet' },
+                { l: '空气质量', v: data.quality, i: 'fa-leaf' },
+                { l: 'PM2.5', v: data.pm25, i: 'fa-mask' },
+                { l: '风向', v: data.forecast[0]?.fx, i: 'fa-compass' },
+                { l: '风力', v: data.forecast[0]?.fl, i: 'fa-wind' },
+                { l: 'PM10', v: data.pm10, i: 'fa-smog' }
+            ];
+            document.getElementById('currentDetails').innerHTML = grids.map(g => `
+                <div class="grid-item"><div class="grid-icon"><i class="fas ${g.i}"></i></div><div class="grid-label">${g.l}</div><div class="grid-value">${g.v || '--'}</div></div>
+            `).join('');
+
+            document.getElementById('forecastContainer').innerHTML = data.forecast.map(f => `
+                <div class="glisse-card forecast-item"><div class="f-day">${f.week.replace('星期','周')}</div><div class="f-date">${f.date.split('日')[0]}日</div><div class="f-icon">${getIcon(f.type)}</div><div class="f-temp">${f.high.replace('高温 ','')}</div><div class="f-low">${f.low.replace('低温 ','')}</div></div>
+            `).join('');
+
+            if(data.yesterday) {
+                const y = data.yesterday;
+                document.getElementById('yesterdayDate').innerText = `${y.ymd} ${y.week}`;
+                document.getElementById('yesterdayBody').innerHTML = `
+                    <div class="preview-row"><span class="preview-label">天气状况</span><span class="preview-value">${y.type}</span></div>
+                    <div class="preview-row"><span class="preview-label">气温跨度</span><span class="preview-value">${y.low.replace('低温 ','')} / ${y.high.replace('高温 ','')}</span></div>
+                    <div class="preview-row"><span class="preview-label">风力指数</span><span class="preview-value">${y.fx} ${y.fl}</span></div>
+                `;
+            }
+
+            document.getElementById('initialLoading').style.display = 'none';
+            const main = document.getElementById('mainContent');
+            main.style.display = 'block';
+            setTimeout(() => main.style.opacity = '1', 50);
+        }
+
+        function getIcon(type) {
+            let icon = 'fa-cloud';
+            if (type.includes('晴')) icon = 'fa-sun';
+            else if (type.includes('云')) icon = 'fa-cloud-sun';
+            else if (type.includes('阴')) icon = 'fa-cloud';
+            else if (type.includes('雨')) icon = type.includes('雷') ? 'fa-cloud-bolt' : 'fa-cloud-showers-heavy';
+            else if (type.includes('雪')) icon = 'fa-snowflake';
+            else if (type.includes('雾') || type.includes('霾')) icon = 'fa-smog';
+            return `<i class="fas ${icon}"></i>`;
+        }
+
+        function toggleToast(show) {
+            document.getElementById('loadingToast').style.display = show ? 'flex' : 'none';
+        }
+
+        function showTips(msg) {
+            clearTimeout(tipsTimer);
+            const tips = document.getElementById('topTips');
+            tips.innerText = msg;
+            tips.style.display = 'block';
+            tipsTimer = setTimeout(() => tips.style.display = 'none', 3000);
+        }
+    </script>
+</body>
+</html>

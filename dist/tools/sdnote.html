@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>树洞便签</title>
+    <script>
+        document.documentElement.setAttribute('data-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <style>*,:before,:after{box-sizing:border-box}body,html{-webkit-tap-highlight-color:transparent;height:100%;margin:0;overflow:hidden}button{font:inherit}.page{flex-direction:column;animation:.2s forwards fadeIn;display:none;position:absolute;inset:0}.page.show{display:flex}.page__hd{width:min(100%,840px);padding:calc(24px + env(safe-area-inset-top)) 20px 16px;justify-content:space-between;align-items:center;margin:0 auto;display:flex}.page__title{color:var(--lg-foreground);margin:0;font-size:26px;font-weight:700}.header-action{min-height:36px;padding:0 10px;font-size:15px}.search-shell{align-items:center;gap:6px;width:min(100%,840px);margin:0 auto;padding:0 16px 12px;display:flex}.search-form{flex:1;min-width:0}.search-field{border-radius:16px}.search-field svg{width:18px;height:18px;color:var(--lg-muted);flex:none}.search-clear{width:28px;height:28px;color:var(--lg-muted);background:var(--lg-highlight);cursor:pointer;border:0;border-radius:50%;padding:0}#search_cancel{white-space:nowrap;min-height:38px;padding:0 8px;display:none}.search-shell.is-searching #search_cancel{display:inline-flex}.page__bd{-webkit-overflow-scrolling:touch;flex:1;padding:0 12px 110px;overflow-y:auto}#note-list-container{width:min(100%,800px);margin:0 auto}.note-list{overflow:hidden}.note-item{width:100%;min-height:76px;color:var(--lg-foreground);text-align:left;cursor:pointer;background:0 0;border:0;align-items:center;gap:12px;padding:15px 16px;display:flex}.note-item:not(:last-child){border-bottom:1px solid var(--lg-separator)}.note-item:hover{background:var(--lg-hover)}.note-main{flex:1;min-width:0}.note-text{color:var(--lg-foreground);white-space:nowrap;text-overflow:ellipsis;align-items:center;margin:0;font-size:16px;display:flex;overflow:hidden}.note-date{color:var(--lg-muted);margin-top:6px;font-size:13px}.note-chevron{color:var(--lg-muted);font-size:24px}.note-check{width:20px;height:20px;accent-color:var(--lg-fill);flex:none}.tag-pinned{border:1px solid var(--lg-destructive);color:var(--lg-destructive);border-radius:6px;margin-right:7px;padding:1px 5px;font-size:10px;line-height:1.2;display:inline-block}.glisse-surface.bottom-bar{z-index:100;width:min(100% - 28px,600px);padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));border-radius:24px;gap:10px;display:flex;position:absolute;bottom:14px;left:50%;transform:translate(-50%)}.bottom-bar .glisse-button{flex:1;margin:0}.edit-card{width:min(100%,800px);margin:4px auto 16px;padding:16px}.glisse-input.note-editor{resize:vertical;border-radius:14px;min-height:260px;font-size:16px;line-height:1.65}.char-counter{color:var(--lg-muted);text-align:right;margin-top:8px;font-size:12px}.pin-card{justify-content:space-between;align-items:center;width:min(100%,800px);margin:0 auto;padding:15px 16px;display:flex}.empty-state{color:var(--lg-muted);text-align:center;padding:70px 20px}.empty-icon{border:1px solid var(--lg-separator);width:46px;height:46px;color:var(--lg-muted);border-radius:16px;place-items:center;margin:0 auto 16px;font-size:24px;display:grid}dialog.glisse-dialog{position:fixed}.confirm-dialog{text-align:center;width:min(90vw,360px)}.confirm-dialog h2{margin:0 0 12px;font-size:19px}.confirm-dialog p{color:var(--lg-muted);margin:0}.confirm-dialog .glisse-dialog-footer>*{flex:1}#noteToast{display:none}@keyframes fadeIn{0%{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+    <section class="page show" id="page-list">
+        <header class="page__hd">
+            <h1 class="page__title">树洞便签</h1>
+            <button type="button" class="glisse-button is-plain header-action" id="btn-toggle-manage" onclick="toggleManageMode()">管理</button>
+        </header>
+
+        <div class="search-shell" id="search_bar">
+            <form class="search-form" id="search_form">
+                <div class="glisse-field search-field">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <input type="search" id="search_input" placeholder="搜索便签内容" required>
+                    <button type="button" class="search-clear" id="search_clear" aria-label="清空搜索">×</button>
+                </div>
+            </form>
+            <button type="button" class="glisse-button is-plain" id="search_cancel">取消</button>
+        </div>
+
+        <div class="page__bd"><div id="note-list-container"></div></div>
+
+        <div class="glisse-surface bottom-bar" id="bar-normal">
+            <button type="button" class="glisse-button is-primary" onclick="openAdd()">新建便签</button>
+        </div>
+        <div class="glisse-surface bottom-bar" id="bar-manage" style="display:none;">
+            <button type="button" class="glisse-button" onclick="toggleManageMode()">取消</button>
+            <button type="button" class="glisse-button is-destructive" id="btn-batch-delete" onclick="batchDelete()" disabled>删除(0)</button>
+        </div>
+    </section>
+
+    <section class="page" id="page-edit">
+        <header class="page__hd"><h1 class="page__title" id="edit-title">新建便签</h1></header>
+        <div class="page__bd">
+            <div class="glisse-card edit-card">
+                <label class="glisse-label" for="note-content">便签内容</label>
+                <textarea class="glisse-input note-editor" id="note-content" placeholder="在这里输入你的便签内容..." rows="10" maxlength="200"></textarea>
+                <div class="char-counter"><span id="char-count">0</span>/200</div>
+            </div>
+            <div class="glisse-card pin-card">
+                <span>设为置顶</span>
+                <input class="glisse-switch" type="checkbox" id="note-pinned">
+            </div>
+        </div>
+        <div class="glisse-surface bottom-bar">
+            <button type="button" class="glisse-button" onclick="showPage('page-list')">返回</button>
+            <button type="button" class="glisse-button is-primary" onclick="saveNote()">保存</button>
+        </div>
+    </section>
+
+    <dialog class="glisse-dialog confirm-dialog" id="confirmDialog">
+        <div class="glisse-dialog-body"><h2>删除便签</h2><p id="confirmMessage"></p></div>
+        <div class="glisse-dialog-footer">
+            <button type="button" class="glisse-button" id="confirmCancel">取消</button>
+            <button type="button" class="glisse-button is-destructive" id="confirmOk">删除</button>
+        </div>
+    </dialog>
+    <div class="glisse-toast" id="noteToast" role="status"></div>
+
+    <script>
+        const STORAGE_KEY = 'glisse_notes_v2';
+        const LEGACY_STORAGE_KEY = 'we' + 'ui_notes_v2';
+        let notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY) || '[]');
+        let currentEditId = null;
+        let isManageMode = false;
+        let selectedIds = new Set();
+        let searchQuery = '';
+        let toastTimer;
+
+        function updateTheme() {
+            const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        }
+        updateTheme();
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateTheme);
+
+        window.onload = function() {
+            initSearchBar();
+            renderList();
+        };
+
+        const elContent = document.getElementById('note-content');
+        elContent.addEventListener('input', function() {
+            let len = this.value.length;
+            if(len > 200) { this.value = this.value.substring(0, 200); len = 200; }
+            document.getElementById('char-count').textContent = len;
+        });
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('show'));
+            document.getElementById(pageId).classList.add('show');
+            if(pageId === 'page-list') renderList();
+        }
+
+        function initSearchBar() {
+            const searchBar = document.getElementById('search_bar');
+            const searchInput = document.getElementById('search_input');
+            const searchClear = document.getElementById('search_clear');
+            const searchCancel = document.getElementById('search_cancel');
+
+            document.getElementById('search_form').addEventListener('submit', e => e.preventDefault());
+            function hideSearchResult() {
+                searchInput.value = '';
+                searchQuery = '';
+                renderList();
+            }
+            function cancelSearch() {
+                hideSearchResult();
+                searchBar.classList.remove('is-searching');
+                searchInput.blur();
+            }
+            searchInput.addEventListener('focus', () => searchBar.classList.add('is-searching'));
+            searchInput.addEventListener('input', function() { searchQuery = this.value.trim(); renderList(); });
+            searchClear.addEventListener('click', () => { hideSearchResult(); searchInput.focus(); });
+            searchCancel.addEventListener('click', cancelSearch);
+        }
+
+        function renderList() {
+            const container = document.getElementById('note-list-container');
+            let displayNotes = notes.filter(n => n.text.toLowerCase().includes(searchQuery.toLowerCase()));
+            displayNotes.sort((a, b) => {
+                if (a.isPinned && !b.isPinned) return -1;
+                if (!a.isPinned && b.isPinned) return 1;
+                return b.time - a.time;
+            });
+
+            if (displayNotes.length === 0) {
+                container.innerHTML = `<div class="glisse-card empty-state"><div class="empty-icon">○</div><p>${searchQuery ? '没有找到相关便签' : '暂无便签数据'}</p></div>`;
+                return;
+            }
+
+            let html = '<div class="glisse-card note-list">';
+            displayNotes.forEach(note => {
+                let snippet = escapeHtml(note.text.replace(/\n/g, ' '));
+                if (snippet.length > 30) snippet = snippet.substring(0, 30) + '...';
+                const dateStr = new Date(note.time).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute:'2-digit' });
+                const pinTag = note.isPinned ? '<span class="tag-pinned">置顶</span>' : '';
+                const isChecked = selectedIds.has(note.id) ? 'checked' : '';
+                const content = `<div class="note-main"><p class="note-text">${pinTag}${snippet}</p><div class="note-date">${dateStr}</div></div>`;
+
+                if (isManageMode) {
+                    html += `<label class="note-item" for="s${note.id}"><input type="checkbox" class="note-check" id="s${note.id}" onchange="toggleSelect(${note.id})" ${isChecked}>${content}</label>`;
+                } else {
+                    html += `<button type="button" class="note-item" onclick="openEdit(${note.id})">${content}<span class="note-chevron">›</span></button>`;
+                }
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function toggleManageMode() {
+            if (notes.length === 0 && !isManageMode) { showToast('当前没有可管理的便签'); return; }
+            isManageMode = !isManageMode;
+            selectedIds.clear();
+            document.getElementById('btn-toggle-manage').textContent = isManageMode ? '完成' : '管理';
+            document.getElementById('bar-normal').style.display = isManageMode ? 'none' : 'flex';
+            document.getElementById('bar-manage').style.display = isManageMode ? 'flex' : 'none';
+            document.getElementById('search_bar').style.display = isManageMode ? 'none' : 'flex';
+            updateDeleteBtn();
+            renderList();
+        }
+
+        function toggleSelect(id) {
+            if (selectedIds.has(id)) selectedIds.delete(id);
+            else selectedIds.add(id);
+            updateDeleteBtn();
+        }
+
+        function updateDeleteBtn() {
+            const btn = document.getElementById('btn-batch-delete');
+            btn.textContent = `删除(${selectedIds.size})`;
+            btn.disabled = selectedIds.size === 0;
+        }
+
+        function batchDelete() {
+            if (selectedIds.size === 0) return;
+            document.getElementById('confirmMessage').textContent = `确认删除选中的 ${selectedIds.size} 项便签吗？`;
+            document.getElementById('confirmDialog').showModal();
+        }
+
+        document.getElementById('confirmCancel').addEventListener('click', () => document.getElementById('confirmDialog').close());
+        document.getElementById('confirmOk').addEventListener('click', () => {
+            notes = notes.filter(n => !selectedIds.has(n.id));
+            saveData();
+            document.getElementById('confirmDialog').close();
+            showToast('删除成功');
+            toggleManageMode();
+        });
+
+        function openAdd() {
+            currentEditId = null;
+            document.getElementById('edit-title').textContent = '新建便签';
+            elContent.value = '';
+            document.getElementById('char-count').textContent = '0';
+            document.getElementById('note-pinned').checked = false;
+            showPage('page-edit');
+        }
+
+        function openEdit(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+            currentEditId = id;
+            document.getElementById('edit-title').textContent = '编辑便签';
+            elContent.value = note.text;
+            document.getElementById('char-count').textContent = note.text.length;
+            document.getElementById('note-pinned').checked = !!note.isPinned;
+            showPage('page-edit');
+        }
+
+        function saveNote() {
+            const text = elContent.value.trim();
+            const isPinned = document.getElementById('note-pinned').checked;
+            if (!text) { showToast('便签内容不能为空'); return; }
+            if (currentEditId) {
+                const note = notes.find(n => n.id === currentEditId);
+                if (note) { note.text = text; note.isPinned = isPinned; note.time = Date.now(); }
+            } else {
+                notes.push({ id: Date.now(), text: text, isPinned: isPinned, time: Date.now() });
+            }
+            saveData();
+            showToast('已保存', 1000);
+            setTimeout(() => showPage('page-list'), 300);
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+        }
+
+        function showToast(message, duration = 1800) {
+            clearTimeout(toastTimer);
+            const toast = document.getElementById('noteToast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            toastTimer = setTimeout(() => toast.style.display = 'none', duration);
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>

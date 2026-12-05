@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>视频播放器</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.15/hls.min.js"></script>
+  <style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}body{color:var(--lg-foreground);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;background:0 0;font-family:-apple-system,BlinkMacSystemFont,SF Pro Text,PingFang SC,system-ui,sans-serif;transition:background-color .3s,color .3s}#app{flex-direction:column;height:100dvh;display:flex;overflow:hidden}.app-header{border-bottom:1px solid var(--lg-separator);background:var(--lg-glass);z-index:10;flex-shrink:0;justify-content:space-between;align-items:center;height:56px;padding:0 24px;transition:background-color .3s,border-color .3s;display:flex}.header-left,.header-right{align-items:center;gap:8px;display:flex}.app-header h3{margin:0;font-size:18px;font-weight:500}.app-layout{flex-direction:row;flex:1;min-height:0;overflow:hidden;display:flex!important}.app-aside{border-right:1px solid var(--lg-separator);background:var(--lg-glass);flex-direction:column;height:100%;transition:background-color .3s,border-color .3s;display:flex;overflow:hidden;flex-shrink:0!important}.aside-header{border-bottom:1px solid var(--lg-separator);flex-shrink:0;justify-content:space-between;align-items:center;height:56px;padding:0 12px 0 20px;display:flex}.aside-header .aside-title{color:var(--lg-foreground);white-space:nowrap;font-size:14px;font-weight:500}.aside-menu-wrap{flex:1 1 0;min-height:0;overflow:hidden auto}.side-nav{flex-direction:column;gap:8px;padding:12px;display:flex}.side-nav .nav-item{border-radius:14px;justify-content:flex-start;width:100%}.side-nav .nav-item.active{color:#fff;background:var(--lg-fill)}.nav-icon{text-align:center;width:20px}.app-content-outer{flex-direction:column;flex:1;min-width:0;display:flex;overflow:hidden;padding:0!important}.app-content-inner{-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding:24px;overflow:hidden auto}.app-content-inner.fill{flex-direction:column;padding:0;display:flex;overflow:hidden}.video-stage{aspect-ratio:16/9;background:#000;border-radius:8px;width:100%;position:relative;overflow:hidden}.video-element{object-fit:contain;width:100%;height:100%;display:block}.video-setting-card{margin-top:12px;padding:16px}.card-title{margin:0 0 12px;font-size:16px}.confirm-button{margin-top:12px}.diag-wrap{background:var(--lg-glass);flex:1;width:100%;min-height:0;display:flex;position:relative;overflow:hidden}.diag-frame{border:none;flex:1;width:100%;height:100%;display:block}.diag-loading{z-index:2;background:0 0;justify-content:center;align-items:center;display:flex;position:absolute;inset:0}@media (width<=767px){.app-header{padding:0 16px}.app-header h3{font-size:16px}.app-content-inner{padding:16px}.app-content-inner.fill{padding:0}.video-setting-card{padding:14px}}.app-header.glisse-nav,.app-aside.glisse-card{border-radius:0}.app-aside{width:220px}.video-stage{border-radius:16px}.loading-state{color:var(--lg-muted);align-items:center;gap:10px;display:flex}.drawer-backdrop{z-index:1000;position:fixed;inset:0}.mobile-drawer{border-radius:0 26px 26px 0;flex-direction:column;width:min(84vw,270px);max-width:none;max-height:none;display:flex;position:absolute;inset:0 auto 0 0;overflow:hidden}.mobile-drawer .aside-header{padding:0 20px}.mobile-drawer.glisse-dialog{max-width:none;max-height:none;position:absolute;overflow:hidden}.mobile-drawer .aside-menu-wrap{padding-bottom:12px}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+
+<body>
+<div id="app">
+
+  <!-- ===== 顶栏 ===== -->
+  <header class="app-header glisse-nav">
+    <div class="header-left">
+      <button v-if="isMobile" class="glisse-icon-button" type="button" aria-label="打开菜单" @click="drawerVisible = true">☰</button>
+      <h3>视频播放器</h3>
+    </div>
+    <div class="header-right"><button v-if="activeMenu === 'player'" class="glisse-button" type="button" style="color:var(--lg-destructive);" @click="handleReset">↻ 重置播放器</button></div>
+  </header>
+
+  <div class="app-layout">
+    <aside v-if="!isMobile" class="app-aside glisse-card">
+      <div class="aside-header">
+        <span class="aside-title">导航菜单</span>
+        <button class="glisse-icon-button" type="button" :title="isDark ? '切换为浅色模式' : '切换为深色模式'" :aria-label="isDark ? '切换为浅色模式' : '切换为深色模式'" @click="toggleTheme">{{ isDark ? '☀' : '☾' }}</button>
+      </div>
+      <div class="aside-menu-wrap">
+        <nav class="side-nav">
+          <button v-for="item in menus" :key="item.value" class="glisse-chip nav-item" :class="{ active: activeMenu === item.value }" type="button" @click="activeMenu = item.value"><span class="nav-icon">{{ item.icon }}</span>{{ item.label }}</button>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-content-outer">
+      <div class="app-content-inner" :class="{ fill: activeMenu === 'diagnostic' }">
+        <template v-if="activeMenu === 'player'">
+          <div class="video-stage">
+            <video ref="videoRef" class="video-element" controls playsinline webkit-playsinline x5-video-player-type="h5-page" preload="metadata"></video>
+          </div>
+          <section class="video-setting-card glisse-card">
+            <h2 class="card-title">视频源设置</h2>
+            <div class="glisse-field"><input v-model="urlInput" placeholder="请输入 MP4 / M3U8 视频地址" aria-label="视频地址" @keyup.enter="loadVideo"></div>
+            <button class="glisse-button is-primary confirm-button" type="button" style="width:100%;" :disabled="loading" @click="loadVideo"><span v-if="loading" class="glisse-spinner" style="width:16px;height:16px;"></span><span v-else>▶</span>确定并播放</button>
+          </section>
+        </template>
+        <template v-else>
+          <div class="diag-wrap">
+            <div v-if="diagLoading" class="diag-loading"><div class="loading-state"><span class="glisse-spinner"></span><span>加载诊断工具...</span></div></div>
+            <iframe ref="diagFrameRef" class="diag-frame" :src="diagSrc" @load="onDiagLoad" title="视频疑难诊断" allowfullscreen></iframe>
+          </div>
+        </template>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== 移动端抽屉 ===== -->
+  <div v-if="drawerVisible" class="drawer-backdrop glisse-backdrop" @click.self="drawerVisible = false">
+    <aside class="mobile-drawer glisse-dialog">
+      <div class="aside-header"><span class="aside-title">导航菜单</span><button class="glisse-icon-button" type="button" :aria-label="isDark ? '切换为浅色模式' : '切换为深色模式'" @click="toggleTheme">{{ isDark ? '☀' : '☾' }}</button></div>
+      <div class="aside-menu-wrap"><nav class="side-nav"><button v-for="item in menus" :key="item.value" class="glisse-chip nav-item" :class="{ active: activeMenu === item.value }" type="button" @click="activeMenu = item.value"><span class="nav-icon">{{ item.icon }}</span>{{ item.label }}</button></nav></div>
+      <div class="glisse-dialog-footer"><button class="glisse-button" type="button" @click="drawerVisible = false">关闭</button></div>
+    </aside>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+<script>
+  const { createApp, ref, computed, nextTick, watch, onMounted, onUnmounted } = Vue;
+
+  let toastTimer = null;
+  const notify = (message, type = 'info') => {
+    let toast = document.querySelector('.glisse-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'glisse-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.dataset.type = type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.remove(), 2600);
+  };
+  const MessagePlugin = {
+    success: (message) => notify(message, 'success'),
+    warning: (message) => notify(message, 'warning')
+  };
+
+  const app = createApp({
+    setup() {
+      const screenWidth = ref(window.innerWidth);
+      const isMobile = computed(() => screenWidth.value < 768);
+      const drawerVisible = ref(false);
+      const activeMenu = ref('player');
+
+      /* 暗色模式 */
+      let savedTheme = 'auto';
+      try { savedTheme = localStorage.getItem('theme-mode') || 'auto'; } catch (e) {}
+      if (!['auto', 'light', 'dark'].includes(savedTheme)) savedTheme = 'auto';
+
+      const systemDark = ref(!!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+      const themeMode = ref(savedTheme);
+
+      const isDark = computed({
+        get() {
+          return themeMode.value === 'auto' ? systemDark.value : themeMode.value === 'dark';
+        },
+        set(v) { themeMode.value = v ? 'dark' : 'light'; }
+      });
+
+      const applyTheme = () => {
+        const dark = isDark.value;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#151515' : '#ffffff');
+      };
+
+      watch([themeMode, systemDark], () => {
+        try { localStorage.setItem('theme-mode', themeMode.value); } catch (e) {}
+        applyTheme();
+      }, { immediate: true });
+
+      const toggleTheme = () => { isDark.value = !isDark.value; };
+
+      let darkMq = null;
+      const onSystemThemeChange = (e) => { systemDark.value = e.matches; };
+
+      /* 播放器 */
+      const DEFAULT_VIDEO = 'https://ckacka.github.io/djs.mp4';
+      const DIAG_URL = 'https://video.aliyuncs.com/player-detection/index.html?';
+
+      const videoRef = ref(null);
+      const urlInput = ref('');
+      const loading = ref(false);
+      let hlsInstance = null;
+
+      const diagFrameRef = ref(null);
+      const diagSrc = ref('about:blank');
+      const diagLoaded = ref(false);
+      const diagLoading = ref(false);
+
+      const menus = [
+        { value: 'player', label: '播放器主页', icon: '▶' },
+        { value: 'diagnostic', label: '疑难诊断', icon: 'ⓘ' }
+      ];
+
+      const loadVideo = async () => {
+        const url = urlInput.value.trim();
+        if (!url) { MessagePlugin.warning('请输入视频地址'); return; }
+        if (!/^https?:\/\/.+/i.test(url)) { MessagePlugin.warning('请输入以 http:// 或 https:// 开头的有效地址'); return; }
+
+        loading.value = true;
+        try {
+          const video = videoRef.value;
+          if (!video) throw new Error('Video element not found');
+          if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+          video.pause(); video.removeAttribute('src'); video.load();
+
+          const isHls = url.toLowerCase().includes('.m3u8');
+          if (isHls) {
+            if (video.canPlayType('application/vnd.apple.mpegurl')) {
+              video.src = url;
+              await video.play();
+              MessagePlugin.success('开始播放 (原生 HLS)');
+            } else if (window.Hls && Hls.isSupported()) {
+              hlsInstance = new Hls();
+              hlsInstance.loadSource(url);
+              hlsInstance.attachMedia(video);
+              hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); });
+              hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                if (!data.fatal) return;
+                switch (data.type) {
+                  case Hls.ErrorTypes.NETWORK_ERROR: hlsInstance.startLoad(); break;
+                  case Hls.ErrorTypes.MEDIA_ERROR: hlsInstance.recoverMediaError(); break;
+                  default: hlsInstance.destroy(); hlsInstance = null; break;
+                }
+              });
+              MessagePlugin.success('开始播放 (hls.js)');
+            } else {
+              throw new Error('当前浏览器不支持播放 M3U8 视频');
+            }
+          } else {
+            video.src = url;
+            await video.play();
+            MessagePlugin.success('开始播放');
+          }
+        } catch (error) {
+          console.error('视频加载失败：', error);
+          window.alert('无法播放，请检查：\n1. 视频地址是否有效；\n2. 视频格式是否为 MP4 / M3U8；\n3. 网络访问权限（部分 M3U8 流需要 CORS 支持）。');
+        } finally { loading.value = false; }
+      };
+
+      const handleReset = async () => {
+        if (!window.confirm('确定恢复到默认演示视频？')) return;
+        const video = videoRef.value;
+        if (video) {
+          video.pause();
+          if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+          video.removeAttribute('src'); video.load();
+        }
+        urlInput.value = '';
+        await nextTick();
+        if (videoRef.value) { videoRef.value.src = DEFAULT_VIDEO; videoRef.value.load(); }
+        MessagePlugin.success('已重置');
+      };
+
+      const onDiagLoad = () => { diagLoading.value = false; };
+
+      watch(activeMenu, (value) => {
+        if (isMobile.value) drawerVisible.value = false;
+        if (value === 'diagnostic' && !diagLoaded.value) {
+          diagLoaded.value = true;
+          diagLoading.value = true;
+          diagSrc.value = DIAG_URL;
+        }
+      });
+
+      const onResize = () => {
+        screenWidth.value = window.innerWidth;
+        if (!isMobile.value) drawerVisible.value = false;
+      };
+
+      onMounted(() => {
+        darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (darkMq.addEventListener) darkMq.addEventListener('change', onSystemThemeChange);
+        else if (darkMq.addListener) darkMq.addListener(onSystemThemeChange);
+        window.addEventListener('resize', onResize);
+        if (videoRef.value) videoRef.value.src = DEFAULT_VIDEO;
+      });
+
+      onUnmounted(() => {
+        if (darkMq) {
+          if (darkMq.removeEventListener) darkMq.removeEventListener('change', onSystemThemeChange);
+          else if (darkMq.removeListener) darkMq.removeListener(onSystemThemeChange);
+        }
+        window.removeEventListener('resize', onResize);
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      });
+
+      return {
+        isMobile, drawerVisible, activeMenu, menus,
+        isDark, themeMode, toggleTheme,
+        videoRef, urlInput, loading, loadVideo, handleReset,
+        diagFrameRef, diagSrc, diagLoading, onDiagLoad
+      };
+    }
+  });
+
+  app.mount('#app');
+</script>
+</body>
+</html>

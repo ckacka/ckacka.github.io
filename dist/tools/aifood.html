@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>树洞AI大厨</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('shudong_ai_theme') || 'auto';
+        var dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+  <style>*{box-sizing:border-box}html,body,#app{height:100%;margin:0}body{overflow:hidden}.app-shell{flex-direction:column;height:100%;display:flex}.app-header{border-radius:22px;flex:none;justify-content:space-between;align-items:center;gap:12px;margin:12px 12px 0;padding:10px 14px;display:flex}.header-left,.header-actions,.card-actions{align-items:center;gap:8px;display:flex}.app-title{white-space:nowrap;font-size:17px;font-weight:650}.app-body{flex:1;gap:12px;min-height:0;padding:12px;display:flex}.app-aside{flex:0 0 208px;width:208px;padding:12px;overflow-y:auto}.side-menu{flex-direction:column;gap:8px;display:flex}.nav-item{border-radius:14px;justify-content:flex-start;width:100%}.nav-item.active{color:#fff;background:var(--lg-fill)}.nav-icon{text-align:center;width:20px;font-size:17px}.app-content{flex:1;min-width:0;overflow-y:auto}.content-wrap{max-width:960px;margin:0 auto;padding-bottom:20px}.panel{margin-bottom:16px;padding:20px}.panel-header{justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;display:flex}.panel-title{margin:0;font-size:18px;font-weight:650}.form-field{margin-bottom:16px}.form-actions{gap:10px;display:flex}.form-actions .primary-action{flex:1}.result-body{max-height:65vh;overflow-y:auto}.md-body{color:var(--lg-foreground);word-break:break-word;font-size:14px;line-height:1.8}.md-body h1{margin:0 0 12px;font-size:20px;font-weight:600}.md-body h2{margin:18px 0 8px;font-size:15px;font-weight:600}.md-body h3{margin:14px 0 6px;font-size:14px;font-weight:600}.md-body p{margin:0 0 8px}.md-body ul,.md-body ol{margin:0 0 8px;padding-left:20px}.md-body li{margin-bottom:4px}.md-body code{background:var(--lg-hover);border-radius:6px;padding:1px 6px;font-size:12.5px}.md-body strong{font-weight:600}.md-body input[type=checkbox]{vertical-align:middle;margin-right:6px}.md-body ul li.task{margin-left:-18px;list-style:none}.history-search{margin-bottom:12px}.history-list{flex-direction:column;gap:8px;display:flex}.his-item{cursor:pointer;transition:background .18s var(--glisse-ease);border-radius:14px;align-items:center;gap:12px;padding:14px;display:flex}.his-item:hover{background:var(--lg-hover)}.his-content{flex:1;min-width:0}.his-title{font-weight:600}.his-meta{color:var(--lg-muted);margin-top:4px;font-size:12px}.his-snippet{color:var(--lg-muted);-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:4px;font-size:12px;line-height:18px;display:-webkit-box;overflow:hidden}.his-actions{flex:none;gap:6px;display:flex}.about-section+.about-section{margin-top:20px}.about-title{margin-bottom:8px;font-weight:650}.about-list{flex-direction:column;gap:5px;line-height:1.65;display:flex}.muted{color:var(--lg-muted);font-size:12px;line-height:1.7}.loading-line{color:var(--lg-muted);align-items:center;gap:8px;margin-top:12px;font-size:12px;display:flex}.drawer-backdrop{z-index:1000;position:fixed;inset:0}.drawer.glisse-dialog{border-radius:0;flex-direction:column;width:min(88vw,560px);max-width:none;max-height:none;display:flex;position:absolute;top:0;bottom:0;overflow:hidden}.drawer.left{border-radius:0 26px 26px 0;width:min(82vw,250px);left:0}.drawer.right{border-radius:26px 0 0 26px;right:0}.drawer-content{flex:1;min-height:0;padding:20px;overflow-y:auto}.drawer-content.nav-content{padding:12px}.drawer .glisse-dialog-header{flex:none}.drawer .glisse-dialog-footer{flex-wrap:wrap;flex:none}@media (width<=767px){.app-header{margin:8px 8px 0;padding:8px 10px}.app-body{padding:8px}.panel{padding:16px}.form-actions{flex-wrap:wrap}.form-actions .primary-action{flex-basis:100%}.panel-header{align-items:flex-start}.card-actions{flex-wrap:wrap;justify-content:flex-end}.his-item{align-items:flex-start;padding:12px 8px}}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+  <div id="app">
+    <div class="app-shell">
+      <header class="app-header glisse-nav">
+        <div class="header-left">
+          <button v-if="isMobile" class="glisse-icon-button" type="button" title="打开菜单" aria-label="打开菜单" @click="drawerVisible = true">☰</button>
+          <span class="app-title">树洞AI大厨</span>
+        </div>
+        <div class="header-actions">
+          <button class="glisse-icon-button" type="button" :title="isDark ? '切换到浅色模式' : '切换到深色模式'" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" @click="toggleTheme">{{ isDark ? '☀' : '☾' }}</button>
+        </div>
+      </header>
+
+      <div class="app-body">
+        <aside v-if="!isMobile" class="app-aside glisse-card">
+          <nav class="side-menu" aria-label="主导航">
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'cook' }" type="button" @click="activeMenu = 'cook'"><span class="nav-icon">▦</span>智能配菜</button>
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'history' }" type="button" @click="activeMenu = 'history'"><span class="nav-icon">▣</span>保存的菜谱</button>
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'about' }" type="button" @click="activeMenu = 'about'"><span class="nav-icon">ⓘ</span>使用说明</button>
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'setting' }" type="button" @click="activeMenu = 'setting'"><span class="nav-icon">⚙</span>设置</button>
+          </nav>
+        </aside>
+
+        <main ref="contentRef" class="app-content">
+          <div class="content-wrap">
+            <section v-show="activeMenu === 'cook'" class="panel glisse-card">
+              <div class="form-field">
+                <label class="glisse-label" for="ingredients">食材（必填）</label>
+                <div class="glisse-field">
+                  <textarea id="ingredients" v-model="form.ingredients" rows="3" maxlength="200" placeholder="例如：西红柿、鸡蛋、青椒、五花肉"></textarea>
+                </div>
+                <div class="muted" style="text-align:right;margin-top:4px;">{{ form.ingredients.length }}/200</div>
+              </div>
+              <div class="form-field">
+                <label class="glisse-label" for="taste">口味偏好（选填）</label>
+                <div class="glisse-field"><input id="taste" v-model="form.taste" maxlength="30" placeholder="例如：微辣、清淡少油、酸甜"></div>
+              </div>
+              <div class="form-field">
+                <label class="glisse-label" for="dish-style">菜品风格</label>
+                <div class="glisse-field">
+                  <select id="dish-style" v-model="form.style">
+                    <option v-for="option in styleOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="glisse-button is-primary primary-action" type="button" :disabled="loading" @click="generate">
+                  <span v-if="loading" class="glisse-spinner" style="width:16px;height:16px;"></span><span v-else>➤</span>{{ loading ? '生成中…' : '生成菜谱' }}
+                </button>
+                <button v-if="loading" class="glisse-button" type="button" @click="stopGenerate">■ 停止</button>
+                <button class="glisse-button" type="button" :disabled="loading" @click="resetAll">↻ 重置</button>
+              </div>
+            </section>
+
+            <section v-if="result || loading" v-show="activeMenu === 'cook'" class="panel glisse-card">
+              <div class="panel-header">
+                <h2 class="panel-title">你的菜谱</h2>
+                <div class="card-actions">
+                  <button class="glisse-button is-plain" type="button" :disabled="!result || loading" @click="saveRecipe">＋ 保存</button>
+                  <button class="glisse-button is-plain" type="button" :disabled="!result || loading" @click="exportRecipe">⇩ 导出</button>
+                  <button class="glisse-button is-plain" type="button" :disabled="!result || loading" @click="copyResult">⧉ 复制</button>
+                </div>
+              </div>
+              <div ref="resultBox" class="md-body result-body" v-html="renderedHtml"></div>
+              <div v-if="loading" class="loading-line"><span class="glisse-spinner" style="width:14px;height:14px;"></span>正在生成营养估算与购物清单…</div>
+            </section>
+
+            <section v-show="activeMenu === 'history'" class="panel glisse-card">
+              <div class="panel-header">
+                <h2 class="panel-title">保存的菜谱</h2>
+                <button v-if="history.length" class="glisse-button is-plain" type="button" style="color:var(--lg-destructive);" @click="clearHistory">⌫ 清空</button>
+              </div>
+              <div class="glisse-field history-search"><span aria-hidden="true">⌕</span><input v-model="searchKeyword" placeholder="搜索菜名或菜谱内容" aria-label="搜索菜名或菜谱内容"></div>
+              <div v-if="filteredHistory.length" class="history-list">
+                <div v-for="item in filteredHistory" :key="item.id" class="his-item" role="button" tabindex="0" @click="openDetail(item)" @keydown.enter="openDetail(item)">
+                  <div class="his-content">
+                    <div class="his-title">{{ item.title }}</div>
+                    <div class="his-meta">{{ formatTime(item.createdAt) }}</div>
+                    <div class="his-snippet">{{ snippet(item.content) }}</div>
+                  </div>
+                  <div class="his-actions" @click.stop>
+                    <button class="glisse-icon-button" type="button" title="导出" aria-label="导出" @click.stop="exportHistory(item)">⇩</button>
+                    <button class="glisse-icon-button" type="button" title="删除" aria-label="删除" style="color:var(--lg-destructive);" @click.stop="removeHistory(item)">⌫</button>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="glisse-empty">{{ history.length ? '没有匹配的菜谱，换个关键词试试' : '暂无保存的菜谱，生成菜谱后点击「保存」即可存到这里' }}</div>
+            </section>
+
+            <section v-show="activeMenu === 'about'" class="panel glisse-card">
+              <div class="panel-header"><h2 class="panel-title">使用说明</h2></div>
+              <div class="about-section">
+                <div class="about-title">它能做什么</div>
+                <div class="about-list">
+                  <span>· 根据食材与口味偏好生成定制菜谱</span>
+                  <span>· 支持 9 种菜品风格：日常家常、川菜、粤菜、江浙菜、东北菜、西式简餐、日式家常、快手小炒、汤羹炖煮</span>
+                  <span>· 自动估算热量营养（每份热量、蛋白质、脂肪、碳水）</span>
+                  <span>· 自动生成购物清单，只列出需要额外采购的食材</span>
+                  <span>· 保存菜谱，支持搜索、查看详情，并导出为 Markdown 文件</span>
+                </div>
+              </div>
+              <div class="about-section">
+                <div class="about-title">它不做什么</div>
+                <div class="about-list"><span>· 不生成图片</span><span>· 营养数据为估算值，仅供参考</span></div>
+              </div>
+              <div class="about-section">
+                <div class="about-title">关于 API Key</div>
+                <span>菜谱由 DeepSeek 实时生成，需要填写你自己的 API Key。Key 只保存在本机 localStorage 中，不会上传到第三方服务器。可前往左侧「设置」中填写。</span>
+              </div>
+            </section>
+
+            <section v-show="activeMenu === 'setting'" class="panel glisse-card">
+              <div class="panel-header"><h2 class="panel-title">设置</h2></div>
+              <div class="form-field">
+                <label class="glisse-label" for="api-key">DeepSeek API Key</label>
+                <div class="glisse-field"><input id="api-key" v-model="form.apiKey" type="password" placeholder="sk-..." autocomplete="off"></div>
+              </div>
+              <button class="glisse-button is-primary" type="button" :disabled="savingKey" @click="saveApiKey"><span v-if="savingKey" class="glisse-spinner" style="width:16px;height:16px;"></span><span v-else>✓</span>保存 API Key</button>
+              <div class="muted" style="margin-top:14px;">Key 仅保存在本机 localStorage 中，不会上传到任何服务器。填写后可直接回到「智能配菜」生成菜谱。</div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div v-if="drawerVisible" class="drawer-backdrop glisse-backdrop" @click.self="drawerVisible = false">
+      <aside class="drawer left glisse-dialog" aria-label="树洞AI大厨导航">
+        <div class="glisse-dialog-header"><strong>树洞AI大厨</strong><button class="glisse-icon-button" type="button" aria-label="关闭" @click="drawerVisible = false">×</button></div>
+        <div class="drawer-content nav-content">
+          <nav class="side-menu">
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'cook' }" type="button" @click="activeMenu = 'cook'"><span class="nav-icon">▦</span>智能配菜</button>
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'history' }" type="button" @click="activeMenu = 'history'"><span class="nav-icon">▣</span>保存的菜谱</button>
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'about' }" type="button" @click="activeMenu = 'about'"><span class="nav-icon">ⓘ</span>使用说明</button>
+            <button class="glisse-chip nav-item" :class="{ active: activeMenu === 'setting' }" type="button" @click="activeMenu = 'setting'"><span class="nav-icon">⚙</span>设置</button>
+          </nav>
+        </div>
+      </aside>
+    </div>
+
+    <div v-if="detailItem && detailVisible" class="drawer-backdrop glisse-backdrop" @click.self="detailVisible = false">
+      <aside class="drawer right glisse-dialog" aria-label="菜谱详情">
+        <div class="glisse-dialog-header"><strong>{{ detailItem.title }}</strong><button class="glisse-icon-button" type="button" aria-label="关闭" @click="detailVisible = false">×</button></div>
+        <div class="drawer-content"><div class="md-body" v-html="detailHtml"></div></div>
+        <div class="glisse-dialog-footer">
+          <button class="glisse-button" type="button" @click="exportHistory(detailItem)">⇩ 导出 Markdown</button>
+          <button class="glisse-button is-primary" type="button" @click="useHistoryInCook(detailItem)">▦ 在配菜页查看</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+  <script>
+    const { createApp, ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
+
+    let toastTimer = null;
+    const notify = (message, type = 'info') => {
+      let toast = document.querySelector('.glisse-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'glisse-toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.dataset.type = type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.remove(), 2600);
+    };
+    const MessagePlugin = {
+      success: (message) => notify(message, 'success'),
+      error: (message) => notify(message, 'error'),
+      warning: (message) => notify(message, 'warning'),
+      info: (message) => notify(message, 'info')
+    };
+
+    /* ===================== 系统提示词 ===================== */
+    const SYSTEM_PROMPT = `你现在扮演【树洞AI大厨】菜谱生成器。
+
+输入参数：
+1. 食材【必填】：用户手里现有的食材
+2. 口味偏好【可选】：用户想要的风味要求，留空则不限制
+3. 菜品风格：默认【日常家常】，按选定风格生成菜谱
+
+规则：
+1. 菜谱必须优先使用用户提供的食材，尽量减少额外采购
+2. 输出结构清晰，严格使用 Markdown 格式，不要使用代码块包裹
+3. 贴合选定菜品风格，匹配口味偏好
+4. 语言通俗易懂，适合家庭下厨
+5. 热量营养为估算值（每份），仅供参考
+6. 购物清单只列出用户现有食材清单里没有的；如果现有食材已足够，写「无需额外采购」
+
+输出结构（严格按以下 Markdown 格式）：
+# 菜名
+
+## 用料
+- 主料：...
+- 辅料：...
+- 调料：...
+
+## 步骤
+1. ...
+2. ...
+
+## 小贴士
+- ...
+- ...
+
+## 热量营养估算（每份）
+- 热量：约 xxx 千卡
+- 蛋白质：约 xxx g
+- 脂肪：约 xxx g
+- 碳水化合物：约 xxx g
+
+## 购物清单
+- [ ] 食材 x 数量
+- [ ] 食材 x 数量`;
+
+    const API_URL   = 'https://api.deepseek.com/chat/completions';
+    const MODEL     = 'deepseek-flash';
+    const KEY_STORE = 'shudong_ai_deepseek_key';
+    const HIS_STORE = 'shudong_ai_history';
+    const THEME_KEY = 'shudong_ai_theme';
+    const MAX_HIS   = 50;
+
+    const app = createApp({
+      setup() {
+        /* ---------- 基础状态 ---------- */
+        const isMobile      = ref(window.innerWidth < 768);
+        const drawerVisible = ref(false);
+        const activeMenu    = ref('cook');
+        const loading       = ref(false);
+        const savingKey     = ref(false);
+        const result        = ref('');
+        const resultBox     = ref(null);
+        const contentRef    = ref(null);
+        let controller      = null;
+
+        const form = reactive({
+          apiKey: localStorage.getItem(KEY_STORE) || '',
+          ingredients: '',
+          taste: '',
+          style: '日常家常'
+        });
+
+        const history = ref(loadHistory());
+
+        /* ===================== 主题 ===================== */
+        const themeMode = ref(localStorage.getItem(THEME_KEY) || 'auto');
+        const isDark    = ref(false);
+
+        const applyTheme = () => {
+          let dark;
+          if (themeMode.value === 'auto') {
+            dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          } else {
+            dark = themeMode.value === 'dark';
+          }
+          isDark.value = dark;
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        };
+
+        const toggleTheme = () => {
+          themeMode.value = isDark.value ? 'light' : 'dark';
+          localStorage.setItem(THEME_KEY, themeMode.value);
+          applyTheme();
+        };
+
+        applyTheme();
+
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSystemThemeChange = () => {
+          if (themeMode.value === 'auto') applyTheme();
+        };
+
+        /* ---------- 搜索 ---------- */
+        const searchKeyword = ref('');
+
+        const filteredHistory = computed(() => {
+          const kw = searchKeyword.value.trim().toLowerCase();
+          if (!kw) return history.value;
+          return history.value.filter(h => {
+            const title = (h.title || '').toLowerCase();
+            const body  = (h.content || '').toLowerCase();
+            return title.includes(kw) || body.includes(kw);
+          });
+        });
+
+        /* ---------- 详情抽屉 ---------- */
+        const detailVisible = ref(false);
+        const detailItem    = ref(null);
+
+        const detailHtml = computed(() => {
+          return detailItem.value ? renderMd(detailItem.value.content) : '';
+        });
+
+        const openDetail = (item) => {
+          detailItem.value = item;
+          detailVisible.value = true;
+        };
+
+        const styleOptions = [
+          { label: '日常家常', value: '日常家常' },
+          { label: '川菜',     value: '川菜' },
+          { label: '粤菜',     value: '粤菜' },
+          { label: '江浙菜',   value: '江浙菜' },
+          { label: '东北菜',   value: '东北菜' },
+          { label: '西式简餐', value: '西式简餐' },
+          { label: '日式家常', value: '日式家常' },
+          { label: '快手小炒', value: '快手小炒' },
+          { label: '汤羹炖煮', value: '汤羹炖煮' }
+        ];
+
+        /* ---------- Markdown 渲染 ---------- */
+        function renderMd(md) {
+          if (!md) return '';
+          try {
+            const html = marked.parse(md, { breaks: true, gfm: true });
+            return html.replace(/<input([^>]*?)>/g, '<input$1 disabled>');
+          } catch (e) {
+            return String(md).replace(/\n/g, '<br>');
+          }
+        }
+
+        const renderedHtml = computed(() => renderMd(result.value));
+
+        /* ---------- 保存的菜谱：本地存取 ---------- */
+        function loadHistory() {
+          try {
+            const arr = JSON.parse(localStorage.getItem(HIS_STORE) || '[]');
+            return Array.isArray(arr) ? arr : [];
+          } catch (e) { return []; }
+        }
+        function persistHistory() {
+          localStorage.setItem(HIS_STORE, JSON.stringify(history.value.slice(0, MAX_HIS)));
+        }
+
+        const extractTitle = (md) => {
+          const m = md.match(/^#\s+(.+)$/m);
+          return m ? m[1].trim() : '未命名菜谱';
+        };
+
+        const formatTime = (ts) => {
+          const d = new Date(ts);
+          const pad = (n) => (n < 10 ? '0' + n : n);
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        };
+
+        const snippet = (md) => {
+          if (!md) return '';
+          const text = md
+            .replace(/```[\s\S]*?```/g, ' ')
+            .replace(/^#{1,6}\s+/gm, '')
+            .replace(/^[\s>*-]*\[[ x]\]\s*/gm, '')
+            .replace(/^\s*[-*+]\s+/gm, '')
+            .replace(/^\s*\d+\.\s+/gm, '')
+            .replace(/[*_`~]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          return text.slice(0, 80);
+        };
+
+        const saveRecipe = () => {
+          if (!result.value.trim()) return;
+          const item = {
+            id: Date.now(),
+            title: extractTitle(result.value),
+            content: result.value,
+            createdAt: Date.now()
+          };
+          history.value.unshift(item);
+          persistHistory();
+          MessagePlugin.success('已保存到菜谱');
+        };
+
+        const useHistoryInCook = (item) => {
+          if (!item) return;
+          detailVisible.value = false;
+          result.value = item.content;
+          activeMenu.value = 'cook';
+          nextTick(() => {
+            if (contentRef.value) contentRef.value.scrollTop = 0;
+          });
+        };
+
+        /* ---------- 删除：二次确认 ---------- */
+        const removeHistory = (item) => {
+          if (!item) return;
+          const doDelete = () => {
+            history.value = history.value.filter(h => h.id !== item.id);
+            persistHistory();
+            if (detailItem.value && detailItem.value.id === item.id) {
+              detailVisible.value = false;
+              detailItem.value = null;
+            }
+            MessagePlugin.success('已删除');
+          };
+
+          if (window.confirm(`确定要删除「${item.title}」吗？删除后无法恢复。`)) doDelete();
+        };
+
+        /* ---------- 清空：二次确认 ---------- */
+        const clearHistory = () => {
+          if (!history.value.length) return;
+
+          const doClear = () => {
+            history.value = [];
+            localStorage.removeItem(HIS_STORE);
+            detailVisible.value = false;
+            detailItem.value = null;
+            MessagePlugin.info('已清空保存的菜谱');
+          };
+
+          if (window.confirm(`确定要清空全部 ${history.value.length} 条菜谱吗？删除后无法恢复。`)) doClear();
+        };
+
+        /* ---------- 导出 Markdown ---------- */
+        const safeFilename = (name) => {
+          return (name || '菜谱').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+        };
+
+        const downloadMd = (content, filename) => {
+          const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+          const url  = URL.createObjectURL(blob);
+          const a    = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        };
+
+        const exportRecipe = () => {
+          if (!result.value.trim()) return;
+          const title = extractTitle(result.value);
+          downloadMd(result.value, safeFilename(title) + '.md');
+          MessagePlugin.success('已导出 Markdown 文件');
+        };
+
+        const exportHistory = (item) => {
+          if (!item) return;
+          downloadMd(item.content, safeFilename(item.title) + '.md');
+          MessagePlugin.success('已导出 Markdown 文件');
+        };
+
+        /* ---------- 保存 API Key ---------- */
+        const saveApiKey = () => {
+          const key = (form.apiKey || '').trim();
+          if (!key) {
+            MessagePlugin.warning('请先填写 API Key');
+            return;
+          }
+          if (!/^sk-/.test(key)) {
+            MessagePlugin.warning('API Key 格式好像不对（应以 sk- 开头）');
+            return;
+          }
+          form.apiKey = key;
+          localStorage.setItem(KEY_STORE, key);
+          savingKey.value = true;
+          setTimeout(() => {
+            savingKey.value = false;
+            MessagePlugin.success('API Key 已保存到本机');
+          }, 300);
+        };
+
+        /* ---------- 流式生成 ---------- */
+        const generate = async () => {
+          if (loading.value) return;
+
+          const key = (form.apiKey || '').trim();
+          if (!key) {
+            MessagePlugin.warning('尚未填写 API Key，请前往「设置」填写');
+            activeMenu.value = 'setting';
+            return;
+          }
+          if (!/^sk-/.test(key)) {
+            MessagePlugin.warning('API Key 格式好像不对（应以 sk- 开头）');
+            activeMenu.value = 'setting';
+            return;
+          }
+          if (!form.ingredients.trim()) {
+            MessagePlugin.warning('请先填写食材');
+            return;
+          }
+
+          result.value  = '';
+          loading.value = true;
+          controller    = new AbortController();
+
+          const userMsg =
+            `食材：${form.ingredients.trim()}\n` +
+            `口味偏好：${form.taste.trim() || '不限'}\n` +
+            `菜品风格：${form.style}`;
+
+          try {
+            const res = await fetch(API_URL, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + key
+              },
+              body: JSON.stringify({
+                model: MODEL,
+                messages: [
+                  { role: 'system', content: SYSTEM_PROMPT },
+                  { role: 'user',   content: userMsg }
+                ],
+                stream: true
+              }),
+              signal: controller.signal
+            });
+
+            if (!res.ok) throw new Error(await parseHttpError(res));
+            if (!res.body) throw new Error('当前浏览器不支持流式响应');
+
+            const reader  = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer    = '';
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop();
+
+              for (const line of lines) {
+                const text = line.trim();
+                if (!text.startsWith('data:')) continue;
+                const payload = text.slice(5).trim();
+                if (!payload || payload === '[DONE]') continue;
+
+                try {
+                  const json = JSON.parse(payload);
+                  if (json.error) throw new Error(json.error.message || '生成出错');
+                  const delta = json.choices && json.choices[0] &&
+                                json.choices[0].delta &&
+                                json.choices[0].delta.content;
+                  if (delta) result.value += delta;
+                } catch (e) {
+                  if (e.message && !/JSON/i.test(e.message)) throw e;
+                }
+              }
+            }
+
+            if (!result.value) {
+              MessagePlugin.error('未获取到菜谱内容，请重试');
+            } else {
+              MessagePlugin.success('菜谱生成完成');
+            }
+          } catch (err) {
+            if (err.name === 'AbortError') {
+              MessagePlugin.info('已停止生成');
+            } else {
+              console.error(err);
+              MessagePlugin.error(err.message || '请求失败，请稍后再试');
+            }
+          } finally {
+            loading.value = false;
+            controller    = null;
+          }
+        };
+
+        /* ---------- 停止生成 ---------- */
+        const stopGenerate = () => {
+          if (controller) controller.abort();
+        };
+
+        /* ---------- HTTP 错误转中文 ---------- */
+        const parseHttpError = async (res) => {
+          let detail = '';
+          try {
+            const data = await res.json();
+            detail = data && data.error && data.error.message ? data.error.message : '';
+          } catch (e) { /* ignore */ }
+
+          switch (res.status) {
+            case 401: return 'API Key 无效或已过期，请重新填写';
+            case 402: return '账户余额不足，请前往 DeepSeek 平台充值';
+            case 429: return '请求过于频繁，请稍后再试';
+            case 400: return detail || '请求参数有误';
+            default:
+              if (res.status >= 500) return 'DeepSeek 服务暂时不可用，请稍后再试';
+              return detail || ('请求失败（' + res.status + '）');
+          }
+        };
+
+        /* ---------- 复制 ---------- */
+        const copyResult = async () => {
+          if (!result.value) return;
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(result.value);
+            } else {
+              const ta = document.createElement('textarea');
+              ta.value = result.value;
+              ta.style.position = 'fixed';
+              ta.style.opacity  = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            }
+            MessagePlugin.success('已复制到剪贴板');
+          } catch (e) {
+            MessagePlugin.error('复制失败，请手动选择文本');
+          }
+        };
+
+        /* ---------- 重置（不清空 Key） ---------- */
+        const resetAll = () => {
+          if (controller) controller.abort();
+          form.ingredients = '';
+          form.taste       = '';
+          form.style       = '日常家常';
+          result.value     = '';
+          MessagePlugin.info('已重置');
+        };
+
+        /* ---------- 流式滚动到底部 ---------- */
+        watch(result, () => {
+          nextTick(() => {
+            if (resultBox.value) {
+              resultBox.value.scrollTop = resultBox.value.scrollHeight;
+            }
+          });
+        });
+
+        /* ---------- 切换菜单 ---------- */
+        watch(activeMenu, (val) => {
+          if (isMobile.value) drawerVisible.value = false;
+          if (val !== 'history') searchKeyword.value = '';
+          nextTick(() => {
+            if (contentRef.value) contentRef.value.scrollTop = 0;
+          });
+        });
+
+        /* ---------- 断点监听 ---------- */
+        const onResize = () => {
+          isMobile.value = window.innerWidth < 768;
+          if (!isMobile.value) drawerVisible.value = false;
+        };
+
+        onMounted(() => {
+          window.addEventListener('resize', onResize);
+          if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener('change', onSystemThemeChange);
+          } else if (mediaQuery.addListener) {
+            mediaQuery.addListener(onSystemThemeChange);
+          }
+        });
+
+        onUnmounted(() => {
+          window.removeEventListener('resize', onResize);
+          if (mediaQuery.removeEventListener) {
+            mediaQuery.removeEventListener('change', onSystemThemeChange);
+          } else if (mediaQuery.removeListener) {
+            mediaQuery.removeListener(onSystemThemeChange);
+          }
+          if (controller) controller.abort();
+        });
+
+        return {
+          isMobile, drawerVisible, activeMenu, loading, savingKey, result,
+          resultBox, contentRef, form, styleOptions, history,
+          renderedHtml,
+          searchKeyword, filteredHistory,
+          detailVisible, detailItem, detailHtml, openDetail,
+          isDark, toggleTheme,
+          generate, stopGenerate, copyResult, resetAll, saveApiKey,
+          saveRecipe, useHistoryInCook, removeHistory, clearHistory,
+          exportRecipe, exportHistory, formatTime, snippet
+        };
+      }
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>

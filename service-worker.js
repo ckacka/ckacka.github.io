@@ -1,12 +1,10 @@
 
-const CACHE_NAME = 'treehole-toolbox-v5-glisse';
+const CACHE_NAME = 'treehole-toolbox-v6-react-glisse';
 
 const CORE_ASSETS = [
     '/',
     '/index.html',
     '/manifest.json',
-    '/assets/vendor/glisse/styles.css',
-    '/assets/css/glisse-theme.css',
     '/images/icon-192.png',
     '/images/icon-512.png'
 ];

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f5f7">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <title>树洞工具箱</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>:root{--transition-standard:.25s var(--glisse-ease)}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}body{background-color:var(--lg-surface);color:var(--lg-foreground);min-height:100vh;padding-bottom:100px;font-family:PingFang SC,system-ui,sans-serif;transition:background-color .3s,color .3s}.material-symbols-rounded{font-variation-settings:"FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;vertical-align:middle;display:inline-block}.material-symbols-rounded.filled{font-variation-settings:"FILL" 1}.container{width:100%;max-width:1200px;margin:0 auto;padding:0 16px}.icon-btn{color:var(--lg-muted);cursor:pointer;background:0 0;border:none;border-radius:50%;justify-content:center;align-items:center;width:40px;height:40px;transition:background-color .2s;display:flex}@media (hover:hover){.icon-btn:hover{color:var(--lg-foreground);background-color:#8080801a}.chip:hover{background-color:#80808014}.tool-card:hover{background-color:var(--lg-glass);transform:translateY(-4px)}}.filters-section{z-index:900;background-color:var(--lg-surface);transition:background-color var(--transition-standard);-webkit-backdrop-filter:blur(20px)saturate(1.55);backdrop-filter:blur(20px)saturate(1.55);border-bottom:1px solid #0000;padding:16px 0 8px;position:sticky;top:0}.filters-section.scrolled{background-color:var(--lg-glass);border-bottom-color:var(--lg-separator)}.search-bar{background-color:var(--lg-field-glass);border-radius:999px;align-items:center;height:56px;margin-bottom:12px;padding:0 16px;display:flex}.search-input{color:var(--lg-foreground);background:0 0;border:none;outline:none;flex:1;height:100%;margin-left:12px;font-size:16px}.search-icon{color:var(--lg-muted)}.category-scroll{scrollbar-width:none;gap:8px;padding-bottom:4px;display:flex;overflow-x:auto}.category-scroll::-webkit-scrollbar{display:none}.chip{border:1px solid var(--lg-muted);color:var(--lg-muted);cursor:pointer;white-space:nowrap;background-color:#0000;border-radius:8px;padding:6px 16px;font-size:14px;font-weight:500;transition:all .2s}.chip.active{background-color:var(--lg-glass-active);color:var(--lg-foreground);border-color:#0000}.section-title{color:var(--lg-foreground);margin:16px 0 12px;padding:0 4px;font-size:20px;font-weight:500}.tools-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;display:grid}@media (width>=600px){.tools-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}}.tool-card{background-color:var(--lg-glass);border-radius:var(--glisse-radius-md);text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none;flex-direction:column;align-items:center;padding:24px 16px;transition:transform .2s,background-color .2s;display:flex;position:relative}.tool-card:active{transform:scale(.98)}.tool-icon{color:var(--lg-fill);background-color:var(--lg-highlight);border-radius:16px;justify-content:center;align-items:center;width:56px;height:56px;margin-bottom:12px;font-size:32px;display:flex}.tool-icon span{color:var(--lg-foreground);font-size:28px}.tool-name{color:var(--lg-foreground);margin-bottom:4px;font-size:16px;font-weight:500}.tool-desc{color:var(--lg-muted);opacity:.8;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px;line-height:1.4;display:-webkit-box;overflow:hidden}.tool-card .favorite-btn{background:var(--lg-glass);border:.5px solid var(--lg-edge);min-height:32px;color:var(--lg-muted);z-index:2;cursor:pointer;border-radius:50%;justify-content:center;align-items:center;width:32px;height:32px;display:flex;position:absolute;top:8px;right:8px}.favorite-btn.favorited{color:var(--lg-destructive)}.favorite-btn.favorited span{font-variation-settings:"FILL" 1}.discover-header{justify-content:space-between;align-items:center;margin-bottom:16px;display:flex}.collapse-card{background-color:var(--lg-glass);border-radius:var(--glisse-radius-md);border:1px solid #0000;margin-bottom:16px;transition:all .2s;overflow:hidden}.collapse-card.expanded{background-color:var(--lg-glass);border-color:var(--lg-separator)}.collapse-card-header{cursor:pointer;-webkit-user-select:none;user-select:none;justify-content:space-between;align-items:center;padding:16px 20px;display:flex}.collapse-card-title{color:var(--lg-foreground);flex:1;align-items:center;gap:12px;font-size:16px;font-weight:500;display:flex}.collapse-actions{align-items:center;gap:4px;display:flex}.collapse-card-content{background-color:var(--lg-surface);padding:0;display:none;position:relative}.collapse-card.expanded .collapse-card-content{height:500px;animation:.3s slideDown;display:block}@keyframes slideDown{0%{opacity:0;height:0}to{opacity:1;height:500px}}.webview-container{background-color:#fff;border:none;width:100%;height:100%}.loading-spinner{color:var(--lg-fill);z-index:0;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}.profile-header{background-color:var(--lg-glass);border-radius:0 0 var(--glisse-radius-lg) var(--glisse-radius-lg);flex-direction:column;align-items:center;margin-top:0;margin-bottom:24px;padding:40px 0 32px;display:flex;position:relative}.profile-avatar{background-color:var(--lg-highlight);width:96px;height:96px;color:var(--lg-foreground);cursor:pointer;border-radius:50%;justify-content:center;align-items:center;margin-bottom:16px;transition:transform .2s;display:flex;position:relative}.profile-avatar:active{transform:scale(.95)}.bottom-nav.glisse-nav{background-color:var(--lg-glass);z-index:1000;height:80px;padding-bottom:env(safe-area-inset-bottom);border-radius:0;justify-content:space-around;align-items:center;display:flex;position:fixed;bottom:0;left:0;right:0}@media (width>=800px){.bottom-nav.glisse-nav{border-radius:999px;max-width:400px;height:72px;padding-bottom:0;bottom:24px;left:50%;transform:translate(-50%);box-shadow:0 4px 20px #00000026}}.nav-item{color:var(--lg-muted);cursor:pointer;flex-direction:column;flex:1;justify-content:center;align-items:center;height:100%;text-decoration:none;display:flex}.nav-icon-container{border-radius:16px;justify-content:center;align-items:center;width:64px;height:32px;margin-bottom:4px;transition:background-color .2s;display:flex}.nav-item.active .nav-icon-container{background-color:var(--lg-glass-active)}.nav-item.active .nav-icon-container span{color:var(--lg-foreground);font-variation-settings:"FILL" 1}.nav-item.active .nav-label{color:var(--lg-foreground);font-weight:700}.nav-label{font-size:12px;font-weight:500}.page-content{animation:.25s ease-out fadeIn;display:none}.page-content.active{display:block}@keyframes fadeIn{0%{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.modal{z-index:2000;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);background-color:#00000080;justify-content:center;align-items:center;width:100%;height:100%;padding:16px;display:none;position:fixed;top:0;left:0}.modal.show{animation:.2s fadeModal;display:flex}@keyframes fadeModal{0%{opacity:0}to{opacity:1}}.modal-content{background-color:var(--lg-glass);border-radius:28px;flex-direction:column;width:100%;max-width:400px;max-height:85vh;display:flex;position:relative;overflow:hidden;box-shadow:0 10px 30px #0003}.modal-header{justify-content:space-between;align-items:center;padding:20px 24px;display:flex}.modal-body{padding:0 24px 24px;overflow-y:auto}.form-input{border:1px solid var(--lg-muted);width:100%;color:var(--lg-foreground);background:0 0;border-radius:8px;margin-bottom:16px;padding:14px 16px;font-family:inherit}.form-input:focus{border-color:var(--lg-fill);box-shadow:0 0 0 3px color-mix(in srgb, var(--lg-fill) 14%, transparent);outline:none}.btn{cursor:pointer;border:none;border-radius:20px;justify-content:center;align-items:center;gap:8px;height:40px;padding:0 24px;font-family:inherit;font-size:14px;font-weight:500;display:inline-flex}.btn-primary{background-color:var(--lg-fill);color:#fff}.btn-text{color:var(--lg-fill);background:0 0}.btn-outline{border:1px solid var(--lg-muted);color:var(--lg-fill);background:0 0}.card-item{background-color:var(--lg-surface);border-radius:12px;align-items:center;margin-bottom:8px;padding:12px;display:flex}.card-item-content{flex:1;padding:0 12px;overflow:hidden}.card-item-title{white-space:nowrap;text-overflow:ellipsis;font-weight:500;overflow:hidden}.card-item-url{opacity:.7;white-space:nowrap;text-overflow:ellipsis;font-size:11px;overflow:hidden}.order-actions{flex-direction:column;display:flex}.mini-btn{color:var(--lg-muted);background:0 0;border:none;padding:2px}.easter-egg-modal .modal-content{max-width:520px;max-height:320px;box-shadow:none;background-color:#0000}.easter-egg-modal .modal-body{background-color:var(--lg-surface);border-radius:16px;padding:0;position:relative;overflow:hidden}.easter-egg-iframe{background-color:#fff;border:none;width:100%;height:250px;display:block}.easter-egg-close-btn{background-color:var(--lg-glass);width:36px;height:36px;color:var(--lg-foreground);-webkit-backdrop-filter:blur(14px)saturate(1.5);backdrop-filter:blur(14px)saturate(1.5);cursor:pointer;z-index:10;border:none;border-radius:50%;justify-content:center;align-items:center;transition:background-color .2s,transform .2s;display:flex;position:absolute;top:12px;right:12px}.easter-egg-close-btn:hover{background-color:var(--lg-glass-active)}.easter-egg-close-btn:active{transform:scale(.9)}.click-counter{background-color:var(--lg-fill);color:#fff;opacity:0;z-index:5;border-radius:50%;justify-content:center;align-items:center;min-width:20px;height:20px;padding:0 4px;font-size:12px;font-weight:700;transition:opacity .3s,transform .2s;display:flex;position:absolute;top:-6px;right:-6px;box-shadow:0 2px 4px #0003}.click-counter.show{opacity:1}.click-counter.hide{opacity:0;transform:scale(.5)}.modal-content.confirm-dialog{max-width:340px}.confirm-dialog .modal-body{padding:24px}.confirm-dialog .button-group{gap:12px;margin-top:24px;display:flex}.confirm-dialog .button-group .btn{flex:1}.confirm-dialog .btn-secondary{background-color:var(--lg-separator);color:var(--lg-foreground)}#confirmDialog,#alertDialog{z-index:3000}.easter-egg-modal .modal-content{z-index:2000}</style>
+  <link rel="stylesheet" crossorigin href="/assets/glisse-theme-CnLTRUAT.css">
+</head>
+<body>
+
+    <div class="page-content active" id="homePage">
+        <div class="filters-section" id="filtersSection">
+            <div class="container">
+                <div class="search-bar glisse-field">
+                    <span class="material-symbols-rounded search-icon">search</span>
+                    <input type="text" class="search-input" id="searchInput" placeholder="搜索工具...">
+                </div>
+                <div class="category-scroll" id="categoryFilters"></div>
+            </div>
+        </div>
+
+        <div class="container">
+            <h2 class="section-title" id="homeTitle">常用工具</h2>
+            <div class="tools-grid" id="toolsGrid"></div>
+        </div>
+    </div>
+
+    <div class="page-content" id="discoverPage">
+        <div class="container" style="padding-top: 16px;">
+            <div class="discover-header">
+                <h2 class="section-title" style="margin: 0;">发现</h2>
+                <button class="btn btn-outline glisse-button" id="discoverSettingsBtn">
+                    <span class="material-symbols-rounded">tune</span>
+                    管理
+                </button>
+            </div>
+            <div id="discoverCards"></div>
+        </div>
+    </div>
+
+    <div class="page-content" id="profilePage">
+        <div class="profile-header glisse-surface">
+            <div class="profile-avatar" id="profileAvatar">
+                <span class="material-symbols-rounded" style="font-size: 48px;">person</span>
+                <div class="click-counter hide" id="clickCounter">0</div>
+            </div>
+            <div class="profile-info">
+                <h2>欢迎使用</h2>
+                <center>版本号：v3.0</center>
+            </div>
+        </div>
+        
+        <div class="container">
+            <h2 class="section-title">我的收藏</h2>
+            <div class="tools-grid" id="favoritesGrid"></div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav glisse-nav">
+        <a href="#" class="nav-item active" data-page="homePage">
+            <div class="nav-icon-container"><span class="material-symbols-rounded">home</span></div>
+            <span class="nav-label">首页</span>
+        </a>
+        <a href="#" class="nav-item" data-page="discoverPage">
+            <div class="nav-icon-container"><span class="material-symbols-rounded">explore</span></div>
+            <span class="nav-label">发现</span>
+        </a>
+        <a href="#" class="nav-item" data-page="profilePage">
+            <div class="nav-icon-container"><span class="material-symbols-rounded">person</span></div>
+            <span class="nav-label">我的</span>
+        </a>
+    </nav>
+
+    <!-- 彩蛋模态框 -->
+    <div class="modal glisse-backdrop easter-egg-modal" id="easterEggModal">
+        <div class="modal-content glisse-dialog">
+            <div class="modal-body">
+                <iframe class="easter-egg-iframe" id="dinosaurGame" src="https://dinosaur.game/zh/dinosaur-game" allow="fullscreen"></iframe>
+                <button class="easter-egg-close-btn" id="closeEasterEgg" aria-label="关闭">
+                    <span class="material-symbols-rounded" style="font-size: 20px;">close</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div class="modal glisse-backdrop" id="confirmDialog">
+        <div class="modal-content glisse-dialog confirm-dialog">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirmTitle">确认操作</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">确定执行此操作吗？</p>
+                <div class="button-group">
+                    <button class="btn btn-secondary glisse-button" id="confirmCancel">取消</button>
+                    <button class="btn btn-primary glisse-button is-primary" id="confirmOk">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示对话框 -->
+    <div class="modal glisse-backdrop" id="alertDialog">
+        <div class="modal-content glisse-dialog confirm-dialog">
+            <div class="modal-header">
+                <h3 class="modal-title" id="alertTitle">提示</h3>
+            </div>
+            <div class="modal-body">
+                <p id="alertMessage"></p>
+                <div class="button-group">
+                    <button class="btn btn-primary glisse-button is-primary" id="alertOk" style="flex: 1;">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal glisse-backdrop" id="settingsModal">
+        <div class="modal-content glisse-dialog">
+            <div class="modal-header">
+                <h3 class="modal-title">卡片管理</h3>
+                <button class="icon-btn glisse-icon-button" id="closeSettings"><span class="material-symbols-rounded">close</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="glisse-segmented" style="display:flex; border-bottom: 1px solid var(--lg-separator); margin-bottom: 20px;">
+                    <button class="btn btn-text glisse-button is-plain" id="tabAdd" style="flex:1; border-bottom: 2px solid var(--lg-fill); border-radius: 0;">新增</button>
+                    <button class="btn btn-text glisse-button is-plain" id="tabManage" style="flex:1; color: var(--lg-muted); border-radius: 0;">列表</button>
+                </div>
+
+                <div id="viewAdd">
+                    <input type="hidden" id="editCardId">
+                    <label style="display:block; margin-bottom:8px; font-weight:500">标题</label>
+                    <input type="text" class="form-input glisse-input" id="cardTitle" placeholder="例如：每日新闻">
+                    
+                    <label style="display:block; margin-bottom:8px; font-weight:500">链接 URL</label>
+                    <input type="url" class="form-input glisse-input" id="cardUrl" placeholder="https://...">
+                    
+                    <label style="display:block; margin-bottom:8px; font-weight:500">图标 (Material Symbol)</label>
+                    <input type="text" class="form-input glisse-input" id="cardIcon" placeholder="选填，默认显示地球图标 (public)">
+                    
+                    <button class="btn btn-primary glisse-button is-primary" id="saveCardBtn" style="width:100%">保存卡片</button>
+                    <button class="btn btn-text glisse-button is-plain" id="cancelEditBtn" style="width:100%; display:none; margin-top:8px;">取消编辑</button>
+                </div>
+
+                <div id="viewManage" style="display:none;">
+                    <div id="cardsManagerList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 数据源 ---
+        const toolsData = [
+            { id: 1, name: "妙笔生花", desc: "AI 辅助的文本创作工具", icon: "edit_note", category: "AI", url: "https://ckacka.github.io/tools/mbsh.html" },
+            { id: 2, name: "菜谱助手", desc: "智能菜谱生成与查询", icon: "restaurant_menu", category: "AI", url: "https://ckacka.github.io/tools/aifood.html" },
+            { id: 3, name: "树洞应用市场", desc: "一个万能口袋", icon: "shopping_bag", category: "应用市场", url: "https://ckacka.github.io/appmarket.html" },
+            { id: 4, name: "二维码生成器", desc: "快速生成二维码", icon: "qr_code", category: "二维码", url: "https://ckacka.github.io/tools/qrcode.html" },
+            { id: 5, name: "商务候车区查询", desc: "查询铁路商务候车区", icon: "train", category: "铁路", url: "https://ckacka.github.io/tools/railwayswz.html" },
+            { id: 6, name: "铁路温馨服务", desc: "铁路相关服务查询", icon: "luggage", category: "铁路", url: "https://ckacka.github.io/tools/railwaywxfw.html" },
+            { id: 7, name: "树洞便签", desc: "清爽的记事便签", icon: "note", category: "文字", url: "https://ckacka.github.io/tools/sdnote.html" },
+            { id: 8, name: "随机生词", desc: "随机生成词汇", icon: "sort_by_alpha", category: "文字", url: "https://ckacka.github.io/tools/sjsc.html" },
+            { id: 9, name: "南苑台配", desc: "音视频播放与服务", icon: "live_tv", category: "音视频", url: "https://ckacka.github.io/tools/southparktw.html" },
+            { id: 10, name: "数字电视", desc: "在线数字电视与广播", icon: "tv", category: "音视频", url: "https://ckacka.github.io/tools/tvradio.html" },
+            { id: 11, name: "视频播放器", desc: "在线视频播放", icon: "movie", category: "音视频", url: "https://ckacka.github.io/tools/videoplayer.html" },
+            { id: 12, name: "免费小说王", desc: "免费小说王", icon: "book", category: "小说", url: "https://ckacka.github.io/tools/freebooks.html" },
+            { id: 13, name: "树洞翻译", desc: "让语言不再是沟通的壁垒", icon: "translate", category: "AI", url: "https://ckacka.github.io/tools/translate.html" },
+            { id: 14, name: "树洞短视频", desc: "这里有一些好「康」的～", icon: "auto_awesome_motion", category: "音视频", url: "https://ckacka.github.io/tools/shortvideo.html" },
+            { id: 15, name: "树洞天气助手", desc: "冷暖先知", icon: "thunderstorm", category: "天气", url: "https://ckacka.github.io/tools/weather.html" },
+            { id: 16, name: "复古相机", desc: "复古3GS相机", icon: "photo_camera", category: "相机", url: "https://ckacka.github.io/tools/oldcamera.html" },
+            { id: 17, name: "是女人就扇他一百耳光", desc: "休闲小游戏", icon: "sports_esports", category: "游戏", url: "https://ckacka.github.io/games/guaiwu.html" }
+         ];
+
+        const defaultCards = [
+            { id: 101, title: "计算器", url: "https://tool.browser.qq.com/calculator?addressbar=hide&callfrom=gongjuxiang", icon: "calculate", expanded: false },
+            { id: 102, title: "新闻资讯", url: "https://hot.browser.miui.com/v7/#status=open&cate=%E6%8E%A8%E8%8D%90", icon: "newspaper", expanded: false },
+            { id: 103, title: "每天认识一种文物", url: "https://ysxwyzl.4dage.com/4dwall/index.html", icon: "museum", expanded: false }
+        ];
+
+        // --- 状态与缓存 ---
+        const state = {
+            favorites: JSON.parse(localStorage.getItem('favs') || '[]'),
+            discoverCards: JSON.parse(localStorage.getItem('cards') || JSON.stringify(defaultCards)),
+            filterCategory: '全部',
+            searchText: '',
+            // 彩蛋相关状态
+            easterEggClickCount: 0,
+            easterEggLastClickTime: 0,
+            easterEggTimer: null,
+            // 对话框回调
+            confirmCallback: null,
+            alertCallback: null
+        };
+
+        const dom = {
+            homeTitle: document.getElementById('homeTitle'),
+            toolsGrid: document.getElementById('toolsGrid'),
+            catFilters: document.getElementById('categoryFilters'),
+            discoverCards: document.getElementById('discoverCards'),
+            cardsManagerList: document.getElementById('cardsManagerList'),
+            favoritesGrid: document.getElementById('favoritesGrid'),
+            filtersSection: document.getElementById('filtersSection'),
+            // 彩蛋相关DOM
+            profileAvatar: document.getElementById('profileAvatar'),
+            clickCounter: document.getElementById('clickCounter'),
+            easterEggModal: document.getElementById('easterEggModal'),
+            closeEasterEgg: document.getElementById('closeEasterEgg'),
+            // 对话框相关DOM
+            confirmDialog: document.getElementById('confirmDialog'),
+            confirmTitle: document.getElementById('confirmTitle'),
+            confirmMessage: document.getElementById('confirmMessage'),
+            confirmCancel: document.getElementById('confirmCancel'),
+            confirmOk: document.getElementById('confirmOk'),
+            alertDialog: document.getElementById('alertDialog'),
+            alertTitle: document.getElementById('alertTitle'),
+            alertMessage: document.getElementById('alertMessage'),
+            alertOk: document.getElementById('alertOk'),
+            inputs: {
+                title: document.getElementById('cardTitle'),
+                url: document.getElementById('cardUrl'),
+                icon: document.getElementById('cardIcon'),
+                id: document.getElementById('editCardId')
+            }
+        };
+
+        // --- 对话框工具函数 ---
+        function showConfirm(title, message, callback) {
+            dom.confirmTitle.textContent = title;
+            dom.confirmMessage.textContent = message;
+            state.confirmCallback = callback;
+            dom.confirmDialog.classList.add('show');
+        }
+
+        function showAlert(title, message, callback) {
+            dom.alertTitle.textContent = title;
+            dom.alertMessage.textContent = message;
+            state.alertCallback = callback;
+            dom.alertDialog.classList.add('show');
+        }
+
+        // 初始化对话框事件
+        function initDialogs() {
+            // 确认对话框
+            dom.confirmCancel.addEventListener('click', () => {
+                dom.confirmDialog.classList.remove('show');
+                if (state.confirmCallback) state.confirmCallback(false);
+            });
+            
+            dom.confirmOk.addEventListener('click', () => {
+                dom.confirmDialog.classList.remove('show');
+                if (state.confirmCallback) state.confirmCallback(true);
+            });
+            
+            // 提示对话框
+            dom.alertOk.addEventListener('click', () => {
+                dom.alertDialog.classList.remove('show');
+                if (state.alertCallback) state.alertCallback();
+            });
+            
+            // 点击对话框外部关闭
+            dom.confirmDialog.addEventListener('click', (e) => {
+                if (e.target === dom.confirmDialog) {
+                    dom.confirmDialog.classList.remove('show');
+                    if (state.confirmCallback) state.confirmCallback(false);
+                }
+            });
+            
+            dom.alertDialog.addEventListener('click', (e) => {
+                if (e.target === dom.alertDialog) {
+                    dom.alertDialog.classList.remove('show');
+                    if (state.alertCallback) state.alertCallback();
+                }
+            });
+        }
+
+        // --- 彩蛋功能 ---
+        function initEasterEgg() {
+            // 加载保存的点击次数
+            const savedCount = localStorage.getItem('easterEggClickCount');
+            if (savedCount) {
+                state.easterEggClickCount = parseInt(savedCount);
+                updateClickCounter();
+            }
+            
+            // 添加头像点击事件监听
+            dom.profileAvatar.addEventListener('click', handleAvatarClick);
+            
+            // 关闭彩蛋模态框事件
+            dom.closeEasterEgg.addEventListener('click', () => {
+                dom.easterEggModal.classList.remove('show');
+            });
+            
+            // 点击模态框外部关闭
+            dom.easterEggModal.addEventListener('click', (e) => {
+                if (e.target === dom.easterEggModal) {
+                    dom.easterEggModal.classList.remove('show');
+                }
+            });
+        }
+        
+        function handleAvatarClick() {
+            const currentTime = Date.now();
+            
+            // 如果距离上次点击超过3秒，重置计数
+            if (currentTime - state.easterEggLastClickTime > 3000) {
+                state.easterEggClickCount = 0;
+                dom.clickCounter.classList.add('hide');
+                setTimeout(() => {
+                    updateClickCounter();
+                    dom.clickCounter.classList.remove('hide');
+                }, 50);
+            }
+            
+            // 更新点击次数和时间
+            state.easterEggClickCount++;
+            state.easterEggLastClickTime = currentTime;
+            
+            // 更新点击计数器显示
+            updateClickCounter();
+            
+            // 保存到本地存储
+            localStorage.setItem('easterEggClickCount', state.easterEggClickCount);
+            
+            // 清除之前的计时器
+            if (state.easterEggTimer) {
+                clearTimeout(state.easterEggTimer);
+            }
+            
+            // 设置3秒后重置计数
+            state.easterEggTimer = setTimeout(() => {
+                state.easterEggClickCount = 0;
+                dom.clickCounter.classList.add('hide');
+                setTimeout(() => {
+                    updateClickCounter();
+                    localStorage.setItem('easterEggClickCount', 0);
+                }, 300);
+            }, 3000);
+            
+            // 如果点击次数达到10次，触发彩蛋
+            if (state.easterEggClickCount === 10) {
+                triggerEasterEgg();
+                state.easterEggClickCount = 0;
+                dom.clickCounter.classList.add('hide');
+                setTimeout(() => {
+                    updateClickCounter();
+                    localStorage.setItem('easterEggClickCount', 0);
+                }, 300);
+            }
+        }
+        
+        function updateClickCounter() {
+            if (state.easterEggClickCount > 0) {
+                dom.clickCounter.textContent = state.easterEggClickCount;
+                dom.clickCounter.classList.add('show');
+                dom.clickCounter.classList.remove('hide');
+            } else {
+                dom.clickCounter.textContent = '0';
+                dom.clickCounter.classList.remove('show');
+            }
+        }
+        
+        function triggerEasterEgg() {
+            // 显示彩蛋模态框
+            dom.easterEggModal.classList.add('show');
+            
+            // 添加庆祝动画
+            dom.profileAvatar.style.animation = 'none';
+            setTimeout(() => {
+                dom.profileAvatar.style.animation = 'spin 0.5s linear 3';
+            }, 10);
+            
+            // 确保iframe正确加载
+            const iframe = document.getElementById('dinosaurGame');
+            iframe.src = iframe.src; // 重新加载iframe
+        }
+
+        // --- 核心逻辑 ---
+
+        function saveState() {
+            localStorage.setItem('favs', JSON.stringify(state.favorites));
+            localStorage.setItem('cards', JSON.stringify(state.discoverCards));
+        }
+
+        // 首页渲染
+        function renderHome() {
+            dom.homeTitle.textContent = state.filterCategory === '全部' 
+                ? '所有工具' 
+                : `${state.filterCategory} 工具`;
+
+            const cats = ['全部', ...new Set(toolsData.map(t => t.category))];
+            dom.catFilters.innerHTML = cats.map(c => 
+                `<button class="chip glisse-chip ${state.filterCategory === c ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`
+            ).join('');
+
+            renderTools(dom.toolsGrid, toolsData);
+        }
+
+        function renderTools(targetGrid, sourceData, isFavMode = false) {
+            targetGrid.innerHTML = '';
+            const filtered = sourceData.filter(t => {
+                if (isFavMode) return true;
+                const matchCat = state.filterCategory === '全部' || t.category === state.filterCategory;
+                const matchText = t.name.toLowerCase().includes(state.searchText) || t.desc.toLowerCase().includes(state.searchText);
+                return matchCat && matchText;
+            });
+
+            if (filtered.length === 0) {
+                targetGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--lg-muted);">未找到相关内容</div>`;
+                return;
+            }
+
+            filtered.forEach(tool => {
+                const isFav = state.favorites.includes(tool.id);
+                const el = document.createElement('div');
+                el.className = 'tool-card glisse-card is-interactive';
+                el.innerHTML = `
+                    <button class="favorite-btn glisse-icon-button ${isFav ? 'favorited' : ''}" onclick="toggleFav(event, ${tool.id})">
+                        <span class="material-symbols-rounded">${isFav ? 'favorite' : 'favorite'}</span>
+                    </button>
+                    <div class="tool-icon"><span class="material-symbols-rounded">${tool.icon}</span></div>
+                    <div class="tool-name">${tool.name}</div>
+                    <div class="tool-desc">${tool.desc}</div>
+                `;
+                el.onclick = (e) => { 
+                    if(!e.target.closest('.favorite-btn')) {
+                        if (tool.url) {
+                            window.open(tool.url, '_self');
+                        } else {
+                            showAlert('提示', `工具 ${tool.name} 缺少链接信息。`);
+                        }
+                    }
+                };
+                targetGrid.appendChild(el);
+            });
+        }
+
+        // 发现页渲染
+        function renderDiscover() {
+            dom.discoverCards.innerHTML = '';
+            if(state.discoverCards.length === 0) {
+                if (localStorage.getItem('cards') === null) {
+                    state.discoverCards = defaultCards;
+                    saveState();
+                } else {
+                    dom.discoverCards.innerHTML = '<div style="text-align:center; padding:40px; color:var(--lg-muted);">暂无卡片，请点击右上角管理</div>';
+                    return;
+                }
+            }
+
+            state.discoverCards.forEach(card => {
+                const el = document.createElement('div');
+                el.className = `collapse-card glisse-card ${card.expanded ? 'expanded' : ''}`;
+                
+                el.innerHTML = `
+                    <div class="collapse-card-header">
+                        <div class="collapse-card-title">
+                            <span class="material-symbols-rounded collapse-card-icon" style="color:var(--lg-fill)">${card.icon}</span>
+                            ${card.title}
+                        </div>
+                        <div class="collapse-actions">
+                            <button class="icon-btn glisse-icon-button" onclick="openExternal(event, '${card.url}')" title="在浏览器打开">
+                                <span class="material-symbols-rounded" style="font-size:20px;">open_in_new</span>
+                            </button>
+                            <span class="material-symbols-rounded" style="transition:transform 0.3s; transform: rotate(${card.expanded ? 180 : 0}deg)">expand_more</span>
+                        </div>
+                    </div>
+                    <div class="collapse-card-content">
+                        ${card.expanded ? `
+                            <div class="loading-spinner"><span class="material-symbols-rounded" style="animation:spin 1s linear infinite">progress_activity</span></div>
+                            <iframe class="webview-container" src="${card.url}" onload="this.previousElementSibling.style.display='none'"></iframe>
+                        ` : ''}
+                    </div>
+                `;
+                
+                el.querySelector('.collapse-card-header').onclick = (e) => {
+                    if(e.target.closest('.icon-btn')) return;
+                    card.expanded = !card.expanded;
+                    saveState();
+                    renderDiscover();
+                };
+                dom.discoverCards.appendChild(el);
+            });
+        }
+
+        window.setCategory = (cat) => {
+            state.filterCategory = cat;
+            renderHome();
+        };
+
+        window.toggleFav = (e, id) => {
+            e.stopPropagation();
+            if (state.favorites.includes(id)) {
+                state.favorites = state.favorites.filter(fid => fid !== id);
+            } else {
+                state.favorites.push(id);
+            }
+            saveState();
+            renderHome();
+            renderFavorites();
+        };
+
+        window.openExternal = (e, url) => {
+            e.stopPropagation();
+            window.open(url, '_blank');
+        };
+
+        function renderFavorites() {
+            renderTools(dom.favoritesGrid, toolsData.filter(t => state.favorites.includes(t.id)), true);
+        }
+
+        function renderManagerList() {
+            dom.cardsManagerList.innerHTML = '';
+            state.discoverCards.forEach((card, index) => {
+                const item = document.createElement('div');
+                item.className = 'card-item glisse-card';
+                item.innerHTML = `
+                    <div class="order-actions">
+                        <button class="mini-btn" onclick="moveCard(${index}, -1)" ${index === 0 ? 'disabled style="opacity:0.3"' : ''}>
+                            <span class="material-symbols-rounded">keyboard_arrow_up</span>
+                        </button>
+                        <button class="mini-btn" onclick="moveCard(${index}, 1)" ${index === state.discoverCards.length - 1 ? 'disabled style="opacity:0.3"' : ''}>
+                            <span class="material-symbols-rounded">keyboard_arrow_down</span>
+                        </button>
+                    </div>
+                    <div class="card-item-content">
+                        <div class="card-item-title">${card.title}</div>
+                        <div class="card-item-url">${card.url}</div>
+                    </div>
+                    <div>
+                        <button class="icon-btn glisse-icon-button" onclick="editCard(${card.id})" style="width:32px; height:32px;"><span class="material-symbols-rounded" style="font-size:18px">edit</span></button>
+                        <button class="icon-btn glisse-icon-button" onclick="deleteCard(${card.id})" style="width:32px; height:32px; color:var(--lg-destructive)"><span class="material-symbols-rounded" style="font-size:18px">delete</span></button>
+                    </div>
+                `;
+                dom.cardsManagerList.appendChild(item);
+            });
+        }
+
+        window.moveCard = (index, dir) => {
+            const temp = state.discoverCards[index];
+            state.discoverCards[index] = state.discoverCards[index + dir];
+            state.discoverCards[index + dir] = temp;
+            saveState(); renderManagerList(); renderDiscover();
+        };
+
+        window.deleteCard = (id) => {
+            showConfirm('确认删除', '确定删除此卡片吗？', (confirmed) => {
+                if (confirmed) {
+                    state.discoverCards = state.discoverCards.filter(c => c.id !== id);
+                    saveState(); renderManagerList(); renderDiscover();
+                }
+            });
+        };
+
+        window.editCard = (id) => {
+            const card = state.discoverCards.find(c => c.id === id);
+            if(card) {
+                dom.inputs.title.value = card.title;
+                dom.inputs.url.value = card.url;
+                dom.inputs.icon.value = card.icon;
+                dom.inputs.id.value = card.id;
+                switchTab('add');
+                document.getElementById('saveCardBtn').innerText = "更新卡片";
+                document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+            }
+        };
+
+        function init() {
+            initEasterEgg(); // 初始化彩蛋功能
+            initDialogs(); // 初始化对话框
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+                });
+            }
+            
+            // 保留主题初始化，但不提供切换按钮
+            if(localStorage.getItem('theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+
+            document.getElementById('searchInput').oninput = (e) => {
+                state.searchText = e.target.value.toLowerCase().trim();
+                renderHome();
+            };
+
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.onclick = (e) => {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                    nav.classList.add('active');
+                    document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+                    document.getElementById(nav.dataset.page).classList.add('active');
+                    window.scrollTo(0,0);
+                    if(nav.dataset.page === 'profilePage') renderFavorites();
+                };
+            });
+            
+            // 简单的滚动监听，仅用于给搜索栏增加背景色区分
+            window.addEventListener('scroll', () => {
+                dom.filtersSection.classList.toggle('scrolled', window.scrollY > 0);
+            });
+
+            const toggleModal = (id, show) => document.getElementById(id).classList.toggle('show', show);
+            
+            document.getElementById('discoverSettingsBtn').onclick = () => {
+                toggleModal('settingsModal', true);
+                switchTab('add'); resetForm();
+            };
+            document.getElementById('closeSettings').onclick = () => toggleModal('settingsModal', false);
+            
+            window.onclick = (e) => {
+                if(e.target.classList.contains('modal')) e.target.classList.remove('show');
+            };
+
+            document.getElementById('tabAdd').onclick = () => switchTab('add');
+            document.getElementById('tabManage').onclick = () => switchTab('manage');
+            
+            document.getElementById('saveCardBtn').onclick = () => {
+                const title = dom.inputs.title.value.trim();
+                const url = dom.inputs.url.value.trim();
+                const icon = dom.inputs.icon.value.trim() || 'public';
+                const id = dom.inputs.id.value;
+
+                if(!title || !url) { 
+                    showAlert('提示', '请输入标题和链接');
+                    return; 
+                }
+
+                if(id) {
+                    const idx = state.discoverCards.findIndex(c => c.id == id);
+                    if(idx > -1) state.discoverCards[idx] = { ...state.discoverCards[idx], title, url, icon };
+                } else {
+                    state.discoverCards.push({ id: Date.now(), title, url, icon, expanded: false });
+                }
+                
+                saveState(); renderDiscover(); resetForm();
+                switchTab('manage');
+            };
+            
+            document.getElementById('cancelEditBtn').onclick = resetForm;
+
+            renderHome();
+            renderDiscover();
+        }
+
+        function switchTab(tab) {
+            const isAdd = tab === 'add';
+            document.getElementById('viewAdd').style.display = isAdd ? 'block' : 'none';
+            document.getElementById('viewManage').style.display = isAdd ? 'none' : 'block';
+            
+            const activeStyle = 'border-bottom: 2px solid var(--lg-fill); color: var(--lg-fill);';
+            const inactiveStyle = 'border-bottom: none; color: var(--lg-muted);';
+            
+            document.getElementById('tabAdd').style.cssText = `flex:1; border-radius:0; ${isAdd ? activeStyle : inactiveStyle}`;
+            document.getElementById('tabManage').style.cssText = `flex:1; border-radius:0; ${!isAdd ? activeStyle : inactiveStyle}`;
+            
+            if(!isAdd) renderManagerList();
+        }
+
+        function resetForm() {
+            dom.inputs.title.value = ''; dom.inputs.url.value = ''; dom.inputs.icon.value = ''; dom.inputs.id.value = '';
+            document.getElementById('saveCardBtn').innerText = "保存卡片";
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = "@keyframes spin { 100% { transform:rotate(360deg); } }";
+        document.head.appendChild(styleSheet);
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
