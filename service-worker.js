@@ -1,18 +1,18 @@
 
-const CACHE_NAME = 'treehole-toolbox-v4';
+const CACHE_NAME = 'treehole-toolbox-v5-glisse';
 
 const CORE_ASSETS = [
     '/',
     '/index.html',
     '/manifest.json',
+    '/assets/vendor/glisse/styles.css',
+    '/assets/css/glisse-theme.css',
     '/images/icon-192.png',
-    '/images/icon-512.png',
-    '/images/icon-512-maskable.png'
+    '/images/icon-512.png'
 ];
 
 const FONT_ASSETS = [
-    'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200',
-    'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap'
+    'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200'
 ];
 
 // 安装阶段：缓存核心资源

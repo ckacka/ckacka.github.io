@@ -1,15 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Aunt's call</title>
+    <link rel="stylesheet" href="../../assets/vendor/glisse/styles.css">
     <style>
         :root {
-            --m3-primary: #D0E4FF;
-            --m3-on-primary: #003258;
-            --m3-surface: #1C1B1F;
-            --m3-surface-variant: #49454F;
             --wallpaper: radial-gradient(ellipse at 50% 25%, #1a0a0a 0%, #0d0303 35%, #050101 65%, #000000 100%);
             --clock-color: #e8d5d5;
             --clock-shadow: 0 0 40px rgba(180, 30, 30, 0.6), 0 2px 20px rgba(0, 0, 0, 0.7);
@@ -32,7 +29,7 @@
         }
 
         body {
-            font-family: "Roboto", "Noto Sans SC", sans-serif;
+            font-family: "Noto Sans SC", system-ui, sans-serif;
             background: #000;
             height: 100vh;
             width: 100vw;
@@ -85,8 +82,8 @@
             transform: translateY(140px);
         }
 
-        .android-heads-up {
-            background: #1a1a1a;
+        .android-heads-up.glisse-card {
+            background: var(--lg-glass);
             border-radius: 28px;
             padding: 16px;
             display: flex;
@@ -117,12 +114,12 @@
             font-size: 14px;
             display: block;
             margin-bottom: 2px;
-            color: #e0d0d0;
+            color: var(--lg-foreground);
         }
 
         .notif-body span {
             font-size: 13px;
-            color: #9e8a8a;
+            color: var(--lg-muted);
         }
 
         /* --- 短信通知容器（正常时段） --- */
@@ -139,15 +136,15 @@
             transform: translateY(150px);
         }
 
-        .sms-heads-up {
-            background: #fefefe;
+        .sms-heads-up.glisse-card {
+            background: var(--lg-surface);
             border-radius: 28px;
             padding: 16px;
             display: flex;
             align-items: center;
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.06);
             cursor: pointer;
-            border: 1px solid rgba(0, 0, 0, 0.08);
+            border: 0.5px solid var(--lg-edge);
         }
 
         .sms-notif-app-icon {
@@ -172,20 +169,20 @@
             font-weight: 600;
             display: block;
             margin-bottom: 3px;
-            color: #1a1a1a;
+            color: var(--lg-foreground);
             letter-spacing: 0.5px;
         }
 
         .sms-notif-body .sms-content {
             font-size: 13px;
-            color: #5a5a5a;
+            color: var(--lg-muted);
             letter-spacing: 0.3px;
             line-height: 1.4;
         }
 
         .sms-notif-time {
             font-size: 11px;
-            color: #999;
+            color: var(--lg-muted);
             flex-shrink: 0;
             margin-left: 8px;
             align-self: flex-start;
@@ -217,7 +214,7 @@
             text-align: center;
         }
 
-        .m3-avatar-circle {
+        .call-avatar {
             width: 100px;
             height: 100px;
             background: #2a0a0a;
@@ -261,9 +258,10 @@
             padding: 0 15%;
         }
 
-        .fab {
+        .fab.glisse-icon-button {
             width: 72px;
             height: 72px;
+            min-height: 72px;
             border-radius: 20px;
             border: none;
             display: flex;
@@ -280,13 +278,13 @@
         }
 
         .fab.decline {
-            background: #FFB4AB;
-            color: #690005;
+            background: var(--lg-destructive);
+            color: #fff;
         }
 
         .fab.accept {
-            background: #B4FFB4;
-            color: #00390A;
+            background: var(--lg-on);
+            color: #fff;
         }
 
         #incall-screen {
@@ -367,7 +365,7 @@
 
         .bottom-controls {}
 
-        .m3-grid {
+        .call-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 24px 10px;
@@ -382,13 +380,14 @@
             gap: 8px;
         }
 
-        .icon-btn {
+        .icon-btn.glisse-icon-button {
             width: 64px;
             height: 64px;
+            min-height: 64px;
             border-radius: 50%;
-            border: none;
-            background: rgba(255, 255, 255, 0.08);
-            color: #ccc;
+            border: 0.5px solid var(--lg-edge);
+            background: var(--lg-glass);
+            color: var(--lg-muted);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -398,27 +397,29 @@
         }
 
         .icon-btn:active {
-            background: rgba(255, 255, 255, 0.16);
+            background: var(--lg-glass-active);
             transform: scale(0.93);
         }
 
         .icon-btn.active {
-            background: var(--m3-primary);
-            color: var(--m3-on-primary);
+            background: var(--lg-fill);
+            color: #fff;
         }
 
         .btn-label {
             font-size: 12px;
             opacity: 0.8;
-            color: #bba5a5;
+            color: var(--lg-muted);
         }
 
-        .hangup-fab {
+        .hangup-fab.glisse-icon-button {
             width: 80px;
             height: 80px;
+            min-height: 80px;
             border-radius: 28px;
-            background: #FFB4AB;
-            border: none;
+            background: var(--lg-destructive);
+            color: #fff;
+            border: 0.5px solid var(--lg-edge);
             margin: 0 auto;
             display: flex;
             align-items: center;
@@ -443,7 +444,7 @@
             margin-top: 10px;
             font-size: 13px;
             opacity: 0.65;
-            color: #9e8a8a;
+            color: var(--lg-muted);
         }
 
         #dial-layer {
@@ -452,7 +453,8 @@
             left: 0;
             width: 100%;
             height: 68vh;
-            background: #1a1515;
+            background: var(--lg-glass);
+            color: var(--lg-foreground);
             z-index: 200;
             border-radius: 32px 32px 0 0;
             transition: bottom 0.4s cubic-bezier(0, 0, 0.2, 1);
@@ -463,14 +465,14 @@
             bottom: 0;
         }
 
-        .dial-header {
+        .dial-header.glisse-field {
             display: flex;
             align-items: center;
             margin-bottom: 20px;
-            background: #221c1c;
+            background: var(--lg-field-glass);
             border-radius: 16px;
             padding: 10px 20px;
-            border: 1px solid rgba(100, 10, 10, 0.25);
+            border: 0.5px solid var(--lg-field-outline);
         }
 
         .dial-input-area {
@@ -481,7 +483,7 @@
             scrollbar-width: none;
             font-weight: 300;
             letter-spacing: 3px;
-            color: #d0c0c0;
+            color: var(--lg-foreground);
         }
 
         .dial-input-area::-webkit-scrollbar {
@@ -490,7 +492,7 @@
 
         .del-btn {
             padding: 10px;
-            color: #c08080;
+            color: var(--lg-muted);
             cursor: pointer;
             flex-shrink: 0;
         }
@@ -504,30 +506,30 @@
         .key {
             height: 70px;
             border-radius: 16px;
-            background: #221c1c;
+            background: var(--lg-glass);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 26px;
             cursor: pointer;
             transition: background 0.1s;
-            color: #d0c0c0;
+            color: var(--lg-foreground);
         }
 
         .key:active {
-            background: #382a2a;
+            background: var(--lg-glass-active);
             transform: scale(0.95);
         }
 
-        .toast {
+        .toast.glisse-toast {
             position: fixed;
             bottom: 120px;
             left: 50%;
             transform: translateX(-50%);
-            background: #2a1f1f;
-            color: #d0c0c0;
+            background: var(--lg-surface);
+            color: var(--lg-foreground);
             padding: 10px 22px;
-            border-radius: 10px;
+            border-radius: 999px;
             opacity: 0;
             transition: 0.3s;
             z-index: 1000;
@@ -539,13 +541,14 @@
 
         /* 正常时段toast样式覆盖 */
         .normal-mode .toast {
-            background: #2a3040;
-            color: #d0d8e0;
-            border: 1px solid rgba(100, 130, 180, 0.3);
+            background: var(--lg-surface);
+            color: var(--lg-foreground);
+            border: 0.5px solid var(--lg-edge);
         }
     </style>
+    <link rel="stylesheet" href="../../assets/css/glisse-theme.css">
 </head>
-<body>
+<body class="glisse-immersive">
 
     <!-- 桌面 -->
     <div id="home-screen">
@@ -555,7 +558,7 @@
 
     <!-- 悬浮来电通知（恐怖时段） -->
     <div id="notif-container">
-        <div class="android-heads-up" onclick="acceptFromNotif()">
+        <div class="android-heads-up glisse-card" onclick="acceptFromNotif()">
             <div class="notif-app-icon">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="#ffcccc"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
             </div>
@@ -568,7 +571,7 @@
 
     <!-- 短信通知容器（正常时段） -->
     <div id="sms-notif-container">
-        <div class="sms-heads-up" onclick="dismissSmsNotif()">
+        <div class="sms-heads-up glisse-card" onclick="dismissSmsNotif()">
             <div class="sms-notif-app-icon">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="#ffffff">
                     <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/>
@@ -584,22 +587,22 @@
     </div>
 
     <!-- Toast 提示 -->
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast glisse-toast"></div>
 
     <!-- 来电界面 -->
     <div id="incoming-screen" class="full-screen">
         <div class="incoming-info">
-            <div class="m3-avatar-circle">
+            <div class="call-avatar">
                 <svg viewBox="0 0 24 24" width="50" height="50" fill="#cc8888"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </div>
             <h1 class="incoming-name">阿姨</h1>
             <p class="incoming-subtitle">视频通话</p>
         </div>
         <div class="call-btn-row">
-            <button class="fab decline" onclick="exit()">
+            <button class="fab glisse-icon-button decline" onclick="exit()">
                 <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
             </button>
-            <button class="fab accept" onclick="answer()">
+            <button class="fab glisse-icon-button accept" onclick="answer()">
                 <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
             </button>
         </div>
@@ -617,39 +620,39 @@
             </div>
 
             <div class="bottom-controls">
-                <div class="m3-grid">
+                <div class="call-grid">
                     <div class="grid-item">
-                        <button class="icon-btn" id="btn-mute" onclick="actionMute()">
+                        <button class="icon-btn glisse-icon-button" id="btn-mute" onclick="actionMute()">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
                         </button>
                         <span class="btn-label">静音</span>
                     </div>
                     <div class="grid-item">
-                        <button class="icon-btn" onclick="toggleDial()">
+                        <button class="icon-btn glisse-icon-button" onclick="toggleDial()">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 6h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zm-12 6h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zm-12 6h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4z"/></svg>
                         </button>
                         <span class="btn-label">拨号盘</span>
                     </div>
                     <div class="grid-item">
-                        <button class="icon-btn" id="btn-speaker" onclick="actionSpeaker()">
+                        <button class="icon-btn glisse-icon-button" id="btn-speaker" onclick="actionSpeaker()">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                         </button>
                         <span class="btn-label">免提</span>
                     </div>
                     <div class="grid-item">
-                        <button class="icon-btn" onclick="AudioSys.tick();showToast('无法添加通话')">
+                        <button class="icon-btn glisse-icon-button" onclick="AudioSys.tick();showToast('无法添加通话')">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                         </button>
                         <span class="btn-label">添加</span>
                     </div>
                     <div class="grid-item">
-                        <button class="icon-btn" id="btn-video" onclick="actionVideo()">
+                        <button class="icon-btn glisse-icon-button" id="btn-video" onclick="actionVideo()">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
                         </button>
                         <span class="btn-label">摄像头</span>
                     </div>
                     <div class="grid-item">
-                        <button class="icon-btn" id="btn-record" onclick="actionRecord()">
+                        <button class="icon-btn glisse-icon-button" id="btn-record" onclick="actionRecord()">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/></svg>
                         </button>
                         <span class="btn-label">录音</span>
@@ -657,8 +660,8 @@
                 </div>
 
                 <div style="text-align: center;">
-                    <button id="hangup-btn" class="hangup-fab locked" onclick="hangup()">
-                        <svg viewBox="0 0 24 24" width="32" height="32" fill="#690005"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+                    <button id="hangup-btn" class="hangup-fab glisse-icon-button locked" onclick="hangup()">
+                        <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
                     </button>
                     <p id="hangup-status">15秒后可挂断</p>
                 </div>
@@ -667,29 +670,29 @@
     </div>
 
     <!-- 拨号盘浮层 -->
-    <div id="dial-layer">
+    <div id="dial-layer" class="glisse-surface">
         <div style="text-align: right; margin-bottom: 10px; cursor: pointer;" onclick="toggleDial()">
             <span style="color:#c08080; letter-spacing:1px;">收起</span>
         </div>
-        <div class="dial-header">
+        <div class="dial-header glisse-field">
             <div class="dial-input-area" id="dial-text"></div>
             <div class="del-btn" onclick="dialBack()">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>
             </div>
         </div>
         <div class="dial-keys">
-            <div class="key" onclick="press('1')">1</div>
-            <div class="key" onclick="press('2')">2</div>
-            <div class="key" onclick="press('3')">3</div>
-            <div class="key" onclick="press('4')">4</div>
-            <div class="key" onclick="press('5')">5</div>
-            <div class="key" onclick="press('6')">6</div>
-            <div class="key" onclick="press('7')">7</div>
-            <div class="key" onclick="press('8')">8</div>
-            <div class="key" onclick="press('9')">9</div>
-            <div class="key" onclick="press('*')">*</div>
-            <div class="key" onclick="press('0')">0</div>
-            <div class="key" onclick="press('#')">#</div>
+            <div class="key glisse-button" onclick="press('1')">1</div>
+            <div class="key glisse-button" onclick="press('2')">2</div>
+            <div class="key glisse-button" onclick="press('3')">3</div>
+            <div class="key glisse-button" onclick="press('4')">4</div>
+            <div class="key glisse-button" onclick="press('5')">5</div>
+            <div class="key glisse-button" onclick="press('6')">6</div>
+            <div class="key glisse-button" onclick="press('7')">7</div>
+            <div class="key glisse-button" onclick="press('8')">8</div>
+            <div class="key glisse-button" onclick="press('9')">9</div>
+            <div class="key glisse-button" onclick="press('*')">*</div>
+            <div class="key glisse-button" onclick="press('0')">0</div>
+            <div class="key glisse-button" onclick="press('#')">#</div>
         </div>
     </div>
 

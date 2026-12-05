@@ -5,398 +5,280 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>妙笔生花 · 智能写作</title>
     
-    <!-- TDesign 样式 -->
-    <link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css" />
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css" />
     <!-- WangEditor 样式 -->
     <link href="https://unpkg.com/@wangeditor/editor@latest/dist/css/style.css" rel="stylesheet">
 
     <style>
-        /* ===== 基础样式 - 干净简洁，直角清爽 ===== */
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
-            background-color: #f3f4f6;
-            margin: 0;
-            padding: 0; 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            padding-top: 56px; 
-        }
-
-        /* ----- 顶部导航栏 ----- */
-        .app-top-bar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 56px;
-            background-color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 16px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-            z-index: 1000;
-            transition: left 0.3s ease;
-        }
-        .app-top-title {
-            font-size: 16px;
-            font-weight: 600;
-            color: #333;
-            flex: 1;
-            text-align: center;
-        }
-
-        /* ----- PC侧边栏 (无圆角/渐变) ----- */
-        .pc-sidebar {
-            display: none;
-            flex-direction: column;
-            width: 240px;
-            position: fixed;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            background-color: #fff;
-            border-right: 1px solid #e7e7e7;
-            z-index: 1001;
-        }
-        .sidebar-logo {
-            height: 56px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            font-weight: bold;
-            color: #333;
-            border-bottom: 1px solid #f0f0f0;
-            letter-spacing: 1px;
-        }
+        body { margin: 0; padding: 72px 0 0; }
+        button { font: inherit; }
+        .app-top-bar { position: fixed; top: 8px; left: 8px; right: 8px; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 1000; border-radius: 18px; }
+        .app-top-title { flex: 1; text-align: center; font-size: 16px; font-weight: 650; color: var(--lg-foreground); }
+        .pc-sidebar { display: none; flex-direction: column; width: 240px; position: fixed; top: 0; bottom: 0; left: 0; z-index: 1001; border-radius: 0; padding: 0; }
+        .sidebar-logo { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--lg-foreground); border-bottom: 1px solid var(--lg-separator); letter-spacing: 1px; }
         .sidebar-menu { padding: 16px 12px; flex: 1; }
-        .sidebar-footer { padding: 12px; border-top: 1px solid #f0f0f0; }
-
-        /* 菜单项通用 */
-        .nav-item {
-            display: flex;
-            align-items: center;
-            padding: 12px 16px;
-            font-size: 15px;
-            color: #444;
-            border-radius: 6px;
-            margin-bottom: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .nav-item:hover { background-color: #f9f9f9; }
-        .nav-item:active { background-color: #f0f0f0; }
-        .nav-item.active { 
-            background-color: #e6eefb; 
-            color: #0052d9; 
-            font-weight: bold; 
-        }
-
-        /* ----- 主内容区 ----- */
-        .app-main {
-            transition: margin-left 0.3s ease;
-        }
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 20px 16px;
-            transition: max-width 0.3s ease;
-        }
-
-        /* ----- 编辑器顶部操作区 ----- */
-        .editor-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; align-items: center; }
-        .editor-title-input { margin-bottom: 16px; }
-        .editor-title-input :deep(.t-input__inner) { font-size: 18px; font-weight: bold; color: #333; }
-
-        /* 编辑器外壳 (直角边框) */
-        .editor-wrapper { border: 1px solid #e7e7e7; border-radius: 4px; overflow: hidden; background-color: #fff; margin-bottom: 12px; }
-        #editor-toolbar { border-bottom: 1px solid #e7e7e7; background-color: #fafafa; }
-        #editor-container { height: calc(100vh - 420px); min-height: 250px; overflow-y: hidden; }
+        .sidebar-footer { padding: 12px; border-top: 1px solid var(--lg-separator); }
+        .nav-item { display: flex; align-items: center; width: 100%; justify-content: flex-start; padding: 0 16px; margin-bottom: 8px; border-radius: 14px; font-size: 15px; }
+        .nav-item.active { color: #fff; background: var(--lg-fill); font-weight: 600; }
+        .app-main { transition: margin-left .3s ease; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
+        .panel { padding: 20px; }
+        .form-field { margin-bottom: 16px; }
+        .form-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+        .stack-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+        .full-button { width: 100%; }
+        .editor-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
+        .editor-title-input { margin-bottom: 16px; font-size: 18px; font-weight: 650; }
+        .export-select { width: auto; min-width: 104px; }
+        .editor-wrapper { border: 1px solid var(--lg-edge); border-radius: 16px; overflow: hidden; background: var(--lg-surface); margin-bottom: 12px; }
+        #editor-toolbar { border-bottom: 1px solid var(--lg-separator); background: var(--lg-hover); }
+        #editor-container { height: calc(100vh - 420px); min-height: 250px; overflow-y: hidden; background: var(--lg-surface); color: var(--lg-foreground); }
         .w-e-full-screen-container { z-index: 10001 !important; }
-        
-        .editor-status { display: flex; flex-wrap: wrap; justify-content: space-between; color: #666; font-size: 12px; margin-top: 8px; padding: 0 4px; gap: 8px; }
+        .editor-status { display: flex; flex-wrap: wrap; justify-content: space-between; color: var(--lg-muted); font-size: 12px; margin-top: 12px; padding: 0 4px; gap: 8px; }
+        .editor-status strong { color: var(--lg-foreground); }
+        .saved-state { color: var(--lg-on); }
         .word-progress { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 180px; }
-        .word-progress-bar { flex: 1; height: 6px; background-color: #e9e9e9; border-radius: 3px; overflow: hidden; }
-        .word-progress-fill { height: 100%; background-color: #0052d9; border-radius: 3px; transition: width 0.2s; }
-
-        /* ----- 设置项列表/文库卡片 (无多余装饰) ----- */
-        .setting-list-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 12px; background: #fff; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background-color 0.2s; }
-        .setting-list-item:active { background-color: #f9f9f9; }
-        .setting-list-item:last-child { border-bottom: none; }
-        .setting-list-title { flex: 1; font-size: 15px; color: #333; }
-        .setting-list-arrow { color: #bbb; }
-
-        .library-item { background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-        .library-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .library-title { font-size: 16px; font-weight: 600; color: #333; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 12px; }
-        .library-meta { font-size: 12px; color: #888; margin-bottom: 16px; }
-        .star-icon { cursor: pointer; font-size: 20px; line-height: 1; color: #ffb800; display: inline-flex; align-items: center; }
-
-        /* ----- AI 助手弹窗内部 ----- */
+        .word-progress-bar { flex: 1; height: 6px; background-color: var(--lg-rail); border-radius: 999px; overflow: hidden; }
+        .word-progress-fill { height: 100%; background-color: var(--lg-fill); border-radius: 999px; transition: width .2s; }
+        .setting-card { overflow: hidden; padding: 0; }
+        .setting-list-item { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 58px; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--lg-separator); color: var(--lg-foreground); background: transparent; cursor: pointer; text-align: left; }
+        .setting-list-item:hover { background: var(--lg-hover); }
+        .setting-list-item:last-child { border-bottom: 0; }
+        .setting-list-title { flex: 1; font-size: 15px; }
+        .setting-list-arrow { color: var(--lg-muted); }
+        .danger-text { color: var(--lg-destructive); }
+        .library-item { padding: 16px; margin-bottom: 12px; }
+        .library-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .library-title { font-size: 16px; font-weight: 650; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .library-actions, .library-row-actions { display: flex; align-items: center; gap: 8px; }
+        .library-meta { font-size: 12px; color: var(--lg-muted); margin-bottom: 16px; }
+        .library-row-actions > .glisse-button { flex: 1; }
+        .star-icon { color: #d99a00; font-size: 22px; }
         .ai-action-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
-        .ai-result-box { background-color: #f6f8fb; border: 1px solid #e3e6eb; border-radius: 6px; padding: 12px; font-size: 14px; color: #333; min-height: 100px; max-height: 200px; overflow-y: auto; margin-bottom: 16px; line-height: 1.6; white-space: pre-wrap; }
-        .ai-result-placeholder { color: #999; text-align: center; line-height: 100px; }
-        .ai-loading-placeholder { text-align: center; padding: 20px; color: #999; }
-
-        /* 文库搜索栏 */
+        .ai-result-box { background: var(--lg-hover); border: 1px solid var(--lg-edge); border-radius: 14px; padding: 12px; font-size: 14px; color: var(--lg-foreground); min-height: 100px; max-height: 200px; overflow-y: auto; margin-bottom: 16px; line-height: 1.6; white-space: pre-wrap; }
+        .ai-result-placeholder { color: var(--lg-muted); text-align: center; line-height: 100px; }
+        .ai-loading-placeholder { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 20px; color: var(--lg-muted); }
         .library-search-area { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
-        .library-search-area .t-input { flex: 1; min-width: 200px; }
-        .favorite-toggle { white-space: nowrap; }
-
-        /* ===== 响应式 ===== */
+        .library-search { flex: 1; min-width: 200px; }
+        .favorite-toggle { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--lg-foreground); font-size: 14px; }
+        .dialog-backdrop { position: fixed; inset: 0; z-index: 10002; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .app-dialog { width: min(92vw, 500px); }
+        .dialog-title { margin: 0; font-size: 17px; }
+        .dialog-copy { color: var(--lg-muted); font-size: 13px; line-height: 1.7; }
+        .dialog-center { text-align: center; padding: 12px 0; }
+        .drawer-backdrop { position: fixed; inset: 0; z-index: 10000; }
+        .mobile-drawer { position: absolute; inset: 0 auto 0 0; width: min(82vw, 270px); max-width: none; max-height: none; border-radius: 0 26px 26px 0; display: flex; flex-direction: column; overflow: hidden; }
+        .mobile-drawer .drawer-body { flex: 1; padding: 12px; }
+        .mobile-drawer .drawer-footer { padding: 12px; border-top: 1px solid var(--lg-separator); }
+        .app-top-bar.glisse-nav { position: fixed; }
+        .pc-sidebar.glisse-card { position: fixed; border-radius: 0; }
+        .mobile-drawer.glisse-dialog { position: absolute; max-width: none; max-height: none; overflow: hidden; }
         @media (min-width: 768px) {
+            body { padding-top: 72px; }
             .pc-sidebar { display: flex; }
             .app-main { margin-left: 240px; }
-            .app-top-bar { left: 240px; }
-            .mobile-menu-btn { display: none !important; }
-            .mobile-menu-placeholder { display: none; }
-            .container { max-width: 1200px; padding: 32px; }
+            .app-top-bar { left: 248px; }
+            .mobile-menu-btn, .mobile-menu-placeholder { display: none !important; }
+            .container { max-width: 1200px; padding: 24px 32px 32px; }
+            .form-grid { grid-template-columns: repeat(2, 1fr); }
+            .form-grid .wide-field { grid-column: 1 / -1; }
             #editor-container { height: calc(100vh - 380px); min-height: 400px; }
         }
-        @media (min-width: 1400px) {
-            .container { max-width: 1400px; }
-        }
+        @media (min-width: 1400px) { .container { max-width: 1400px; } }
+        @media (max-width: 520px) { .ai-action-buttons { grid-template-columns: repeat(2, 1fr); } }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css" />
 </head>
 
 <body>
     <div id="app">
         <!-- PC侧边栏 -->
-        <div class="pc-sidebar">
+        <aside class="pc-sidebar glisse-card">
             <div class="sidebar-logo">妙笔生花</div>
-            <div class="sidebar-menu">
-                <div class="nav-item" :class="{ active: currentTab === 'create' }" @click="switchTab('create')">创作中心</div>
-                <div class="nav-item" :class="{ active: currentTab === 'library' }" @click="switchTab('library')">我的文库</div>
-            </div>
-            <div class="sidebar-footer">
-                <div class="nav-item" :class="{ active: currentTab === 'settings' }" @click="switchTab('settings')" style="margin-bottom: 0;">偏好设置</div>
-            </div>
-        </div>
+            <nav class="sidebar-menu">
+                <button class="glisse-chip nav-item" :class="{ active: currentTab === 'create' }" type="button" @click="switchTab('create')">创作中心</button>
+                <button class="glisse-chip nav-item" :class="{ active: currentTab === 'library' }" type="button" @click="switchTab('library')">我的文库</button>
+            </nav>
+            <div class="sidebar-footer"><button class="glisse-chip nav-item" :class="{ active: currentTab === 'settings' }" style="margin-bottom:0;" type="button" @click="switchTab('settings')">偏好设置</button></div>
+        </aside>
 
         <!-- 主内容区域 -->
         <div class="app-main">
-            <!-- 顶部栏 -->
-            <div class="app-top-bar">
-                <t-button class="mobile-menu-btn" variant="text" shape="square" @click="drawerVisible = true" style="color: #333;">
-                    <template #icon>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-                    </template>
-                </t-button>
+            <header class="app-top-bar glisse-nav">
+                <button class="glisse-icon-button mobile-menu-btn" type="button" aria-label="打开菜单" @click="drawerVisible = true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
                 <div class="app-top-title">{{ pageTitle }}</div>
-                <div class="mobile-menu-placeholder" style="width: 32px;"></div>
-            </div>
+                <div class="mobile-menu-placeholder" style="width:42px;"></div>
+            </header>
 
-            <!-- 移动端抽屉导航 -->
-            <t-drawer v-model:visible="drawerVisible" placement="left" size="260px" header="妙笔生花">
-                <div style="padding: 8px 0;">
-                    <div class="nav-item" :class="{ active: currentTab === 'create' }" @click="selectDrawerItem('create')">创作中心</div>
-                    <div class="nav-item" :class="{ active: currentTab === 'library' }" @click="selectDrawerItem('library')">我的文库</div>
-                </div>
-                <template #footer>
-                    <div style="width: 100%; border-top: 1px solid #f0f0f0; padding-top: 12px;">
-                        <div class="nav-item" :class="{ active: currentTab === 'settings' }" @click="selectDrawerItem('settings')" style="margin-bottom: 0;">偏好设置</div>
-                    </div>
-                </template>
-            </t-drawer>
+            <div v-if="drawerVisible" class="drawer-backdrop glisse-backdrop" @click.self="drawerVisible = false">
+                <aside class="mobile-drawer glisse-dialog">
+                    <div class="glisse-dialog-header"><strong>妙笔生花</strong><button class="glisse-icon-button" type="button" aria-label="关闭" @click="drawerVisible = false">×</button></div>
+                    <nav class="drawer-body">
+                        <button class="glisse-chip nav-item" :class="{ active: currentTab === 'create' }" type="button" @click="selectDrawerItem('create')">创作中心</button>
+                        <button class="glisse-chip nav-item" :class="{ active: currentTab === 'library' }" type="button" @click="selectDrawerItem('library')">我的文库</button>
+                    </nav>
+                    <div class="drawer-footer"><button class="glisse-chip nav-item" :class="{ active: currentTab === 'settings' }" style="margin-bottom:0;" type="button" @click="selectDrawerItem('settings')">偏好设置</button></div>
+                </aside>
+            </div>
 
             <!-- 创作中心页 -->
             <div v-show="currentTab === 'create'" class="container">
-                <!-- 配置步骤 -->
                 <div v-show="currentStep === 'config'">
-                    <t-card bordered>
-                        <t-form :data="formData" label-align="top">
-                            <t-form-item label="作文题目或主题" name="topic">
-                                <t-input v-model="formData.topic" placeholder="请输入核心主题..." clearable></t-input>
-                            </t-form-item>
-
-                            <t-row :gutter="16">
-                                <t-col :span="6"><t-form-item label="写作风格"><t-select v-model="formData.tone" :options="toneOptions"></t-select></t-form-item></t-col>
-                                <t-col :span="6"><t-form-item label="文章体裁"><t-select v-model="formData.genre" :options="genreOptions"></t-select></t-form-item></t-col>
-                                <t-col :span="12"><t-form-item label="字数要求"><t-select v-model="formData.wordCount" :options="wordCountOptions"></t-select></t-form-item></t-col>
-                            </t-row>
-                            
-                            <div style="margin-top: 24px;">
-                                <t-button theme="primary" size="large" :loading="isGenerating" :disabled="!formData.topic.trim()" @click="generateEssay" block>
-                                    {{ isGenerating ? '正在生成...' : '生成作文' }}
-                                </t-button>
-                                <t-button variant="text" size="large" block style="margin-top: 12px; color: #666;" @click="skipToEditor">
-                                    跳过，直接打开编辑器
-                                </t-button>
-                            </div>
-                        </t-form>
-                    </t-card>
+                    <section class="panel glisse-card">
+                        <div class="form-field">
+                            <label class="glisse-label" for="essay-topic">作文题目或主题</label>
+                            <div class="glisse-field"><input id="essay-topic" v-model="formData.topic" placeholder="请输入核心主题..."></div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-field"><label class="glisse-label" for="essay-tone">写作风格</label><div class="glisse-field"><select id="essay-tone" v-model="formData.tone"><option v-for="option in toneOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></div></div>
+                            <div class="form-field"><label class="glisse-label" for="essay-genre">文章体裁</label><div class="glisse-field"><select id="essay-genre" v-model="formData.genre"><option v-for="option in genreOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></div></div>
+                            <div class="form-field wide-field"><label class="glisse-label" for="essay-length">字数要求</label><div class="glisse-field"><select id="essay-length" v-model="formData.wordCount"><option v-for="option in wordCountOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></div></div>
+                        </div>
+                        <div class="stack-actions">
+                            <button class="glisse-button is-primary full-button" type="button" :disabled="isGenerating || !formData.topic.trim()" @click="generateEssay"><span v-if="isGenerating" class="glisse-spinner" style="width:16px;height:16px;"></span>{{ isGenerating ? '正在生成...' : '生成作文' }}</button>
+                            <button class="glisse-button is-plain full-button" type="button" @click="skipToEditor">跳过，直接打开编辑器</button>
+                        </div>
+                    </section>
                 </div>
 
-                <!-- 编辑器步骤 -->
                 <div v-show="currentStep === 'editor'">
-                    <t-card bordered>
-                        <t-input class="editor-title-input" v-model="formData.topic" placeholder="请输入文章标题..." size="large"></t-input>
-
-                        <!-- 操作按钮组 -->
+                    <section class="panel glisse-card">
+                        <input class="glisse-input editor-title-input" v-model="formData.topic" placeholder="请输入文章标题..." aria-label="文章标题">
                         <div class="editor-actions">
-                            <t-button theme="default" @click="backToConfig">返回配置</t-button>
-                            <t-button theme="primary" @click="saveToLibrary" :disabled="currentWordCount === 0">
-                                {{ activeEssayId ? '更新至文库' : '保存至文库' }}
-                            </t-button>
-                            <t-button theme="success" variant="outline" @click="openAIAssistant">
-                                AI 助手
-                            </t-button>
-                            <t-button theme="danger" variant="outline" @click="clearEditor" :disabled="currentWordCount === 0 && !formData.topic.trim()">
-                                一键清空
-                            </t-button>
-                            <!-- 导出下拉菜单 (已修复点击无响应问题) -->
-                            <t-dropdown :options="exportOptions" @select="handleExport">
-                                <t-button theme="default" variant="outline">
-                                    导出
-                                    <template #suffix><t-icon name="chevron-down" /></template>
-                                </t-button>
-                            </t-dropdown>
-                        </div>
-
-                        <div class="editor-wrapper">
-                            <div id="editor-toolbar"></div>
-                            <div id="editor-container"></div>
-                        </div>
-                        
-                        <!-- 状态栏 -->
-                        <div class="editor-status">
-                            <span>字数: <strong style="color:#333">{{ currentWordCount }}</strong> 字</span>
-                            <span>预计阅读: <strong style="color:#333">{{ readTime }}</strong> 分钟</span>
-                            <span v-if="lastSaveTime" style="color: #00a870;">已存草稿: {{ lastSaveTime }}</span>
-                            <div v-if="showWordProgress" class="word-progress">
-                                <span>进度:</span>
-                                <div class="word-progress-bar">
-                                    <div class="word-progress-fill" :style="{ width: wordProgressPercent + '%' }"></div>
-                                </div>
-                                <span>{{ wordProgressPercent }}%</span>
+                            <button class="glisse-button" type="button" @click="backToConfig">返回配置</button>
+                            <button class="glisse-button is-primary" type="button" @click="saveToLibrary" :disabled="currentWordCount === 0">{{ activeEssayId ? '更新至文库' : '保存至文库' }}</button>
+                            <button class="glisse-button" type="button" @click="openAIAssistant">AI 助手</button>
+                            <button class="glisse-button" type="button" style="color:var(--lg-destructive);" @click="clearEditor" :disabled="currentWordCount === 0 && !formData.topic.trim()">一键清空</button>
+                            <div class="glisse-field export-select">
+                                <select aria-label="导出文章" @change="handleExport($event.target.value); $event.target.value = ''">
+                                    <option value="" selected>导出</option>
+                                    <option v-for="option in exportOptions" :key="option.value" :value="option.value">{{ option.content }}</option>
+                                </select><span>⌄</span>
                             </div>
                         </div>
-                    </t-card>
+                        <div class="editor-wrapper"><div id="editor-toolbar"></div><div id="editor-container"></div></div>
+                        <div class="editor-status">
+                            <span>字数: <strong>{{ currentWordCount }}</strong> 字</span>
+                            <span>预计阅读: <strong>{{ readTime }}</strong> 分钟</span>
+                            <span v-if="lastSaveTime" class="saved-state">已存草稿: {{ lastSaveTime }}</span>
+                            <div v-if="showWordProgress" class="word-progress"><span>进度:</span><div class="word-progress-bar"><div class="word-progress-fill" :style="{ width: wordProgressPercent + '%' }"></div></div><span>{{ wordProgressPercent }}%</span></div>
+                        </div>
+                    </section>
                 </div>
             </div>
 
             <!-- 我的文库页 -->
             <div v-show="currentTab === 'library'" class="container">
                 <div class="library-search-area">
-                    <t-input v-model="searchQuery" placeholder="搜索作文标题或内容..." clearable></t-input>
-                    <div class="favorite-toggle">
-                        <t-switch v-model="showFavoritesOnly" size="small">
-                            <template #label>仅显示收藏</template>
-                        </t-switch>
-                    </div>
+                    <div class="glisse-field library-search"><span>⌕</span><input v-model="searchQuery" placeholder="搜索作文标题或内容..." aria-label="搜索作文"></div>
+                    <label class="favorite-toggle"><input class="glisse-switch" type="checkbox" v-model="showFavoritesOnly"><span>仅显示收藏</span></label>
                 </div>
-
-                <div v-if="filteredLibrary.length === 0" style="text-align: center; color: #999; margin-top: 60px;">
-                    <div style="margin-bottom: 12px; color: #ccc;">
-                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                    </div>
+                <div v-if="filteredLibrary.length === 0" class="glisse-empty">
+                    <div style="margin-bottom:12px;color:var(--lg-muted);"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg></div>
                     {{ searchQuery || showFavoritesOnly ? '未找到相关作文' : '暂无数据，快去创作一篇吧' }}
                 </div>
                 <div v-else>
-                    <div class="library-item" v-for="item in filteredLibrary" :key="item.id">
+                    <article class="library-item glisse-card" v-for="item in filteredLibrary" :key="item.id">
                         <div class="library-title-row">
                             <div class="library-title">{{ item.title || '未命名作文' }}</div>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <t-button variant="text" size="small" @click.stop="openRenameDialog(item)" style="color: #0052d9; flex-shrink: 0;">编辑标题</t-button>
-                                <span class="star-icon" @click.stop="toggleFavorite(item)">
-                                    <t-icon :name="item.favorite ? 'star-filled' : 'star'" size="20px" />
-                                </span>
+                            <div class="library-actions">
+                                <button class="glisse-button is-plain" type="button" @click.stop="openRenameDialog(item)">编辑标题</button>
+                                <button class="glisse-icon-button star-icon" type="button" :aria-label="item.favorite ? '取消收藏' : '收藏'" @click.stop="toggleFavorite(item)">{{ item.favorite ? '★' : '☆' }}</button>
                             </div>
                         </div>
-                        <div class="library-meta">
-                            {{ item.date }} · {{ item.genre || '不限' }} · {{ item.tone || '不限' }} · {{ item.wordCount }}字
-                        </div>
-                        <t-row :gutter="12">
-                            <t-col :span="6"><t-button theme="primary" variant="outline" size="small" block @click="loadFromLibrary(item)">继续编辑</t-button></t-col>
-                            <t-col :span="6"><t-button theme="danger" variant="light" size="small" block @click="deleteFromLibrary(item)">删除记录</t-button></t-col>
-                        </t-row>
-                    </div>
+                        <div class="library-meta">{{ item.date }} · {{ item.genre || '不限' }} · {{ item.tone || '不限' }} · {{ item.wordCount }}字</div>
+                        <div class="library-row-actions"><button class="glisse-button" type="button" @click="loadFromLibrary(item)">继续编辑</button><button class="glisse-button" type="button" style="color:var(--lg-destructive);" @click="deleteFromLibrary(item)">删除记录</button></div>
+                    </article>
                 </div>
             </div>
 
             <!-- 偏好设置页 -->
             <div v-show="currentTab === 'settings'" class="container">
-                <t-card bordered style="padding: 0;">
-                    <div class="setting-list-item" @click="apiConfigDialog.visible = true">
-                        <span class="setting-list-title">API 密钥配置</span>
-                        <span class="setting-list-arrow">❯</span>
-                    </div>
-                    <div class="setting-list-item" @click="aboutDialog.visible = true">
-                        <span class="setting-list-title">关于应用</span>
-                        <span class="setting-list-arrow">❯</span>
-                    </div>
-                    <div class="setting-list-item" @click="confirmClearAllData">
-                        <span class="setting-list-title" style="color: #d54941;">清除所有数据</span>
-                        <span class="setting-list-arrow">❯</span>
-                    </div>
-                </t-card>
+                <section class="setting-card glisse-card">
+                    <button class="setting-list-item" type="button" @click="apiConfigDialog.visible = true"><span class="setting-list-title">API 密钥配置</span><span class="setting-list-arrow">❯</span></button>
+                    <button class="setting-list-item" type="button" @click="aboutDialog.visible = true"><span class="setting-list-title">关于应用</span><span class="setting-list-arrow">❯</span></button>
+                    <button class="setting-list-item" type="button" @click="confirmClearAllData"><span class="setting-list-title danger-text">清除所有数据</span><span class="setting-list-arrow">❯</span></button>
+                </section>
             </div>
         </div>
 
         <!-- 修改标题对话框 -->
-        <t-dialog v-model:visible="renameDialog.visible" header="修改文章标题" @confirm="confirmRename" :on-close="() => renameDialog.visible = false">
-            <t-input v-model="renameDialog.title" placeholder="请输入新的文章标题" clearable autofocus></t-input>
-        </t-dialog>
+        <div v-if="renameDialog.visible" class="dialog-backdrop glisse-backdrop" @click.self="renameDialog.visible = false">
+            <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="修改文章标题">
+                <div class="glisse-dialog-header"><h2 class="dialog-title">修改文章标题</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="renameDialog.visible = false">×</button></div>
+                <div class="glisse-dialog-body"><div class="glisse-field"><input v-model="renameDialog.title" placeholder="请输入新的文章标题" autofocus @keyup.enter="confirmRename"></div></div>
+                <div class="glisse-dialog-footer"><button class="glisse-button" type="button" @click="renameDialog.visible = false">取消</button><button class="glisse-button is-primary" type="button" @click="confirmRename">确定</button></div>
+            </section>
+        </div>
 
         <!-- API配置对话框 -->
-        <t-dialog v-model:visible="apiConfigDialog.visible" header="API 密钥配置" @confirm="saveApiConfig" :on-close="() => apiConfigDialog.visible = false" confirm-btn="保存配置" cancel-btn="取消">
-            <div style="margin-top: 8px;">
-                <p style="font-size: 13px; color: #666; margin-bottom: 16px;">请输入您的 DeepSeek API 密钥，即可解锁智能创作与润色能力。</p>
-                <t-form label-align="top">
-                    <t-form-item label="DeepSeek API Key">
-                        <t-input type="password" v-model="apiConfigDialog.data.apiKey" placeholder="sk-xxxxxxxxxxxxxx" clearable></t-input>
-                    </t-form-item>
-                </t-form>
-            </div>
-        </t-dialog>
+        <div v-if="apiConfigDialog.visible" class="dialog-backdrop glisse-backdrop" @click.self="apiConfigDialog.visible = false">
+            <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="API 密钥配置">
+                <div class="glisse-dialog-header"><h2 class="dialog-title">API 密钥配置</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="apiConfigDialog.visible = false">×</button></div>
+                <div class="glisse-dialog-body"><p class="dialog-copy">请输入您的 DeepSeek API 密钥，即可解锁智能创作与润色能力。</p><label class="glisse-label" for="mbsh-api-key">DeepSeek API Key</label><div class="glisse-field"><input id="mbsh-api-key" type="password" v-model="apiConfigDialog.data.apiKey" placeholder="sk-xxxxxxxxxxxxxx" autocomplete="off"></div></div>
+                <div class="glisse-dialog-footer"><button class="glisse-button" type="button" @click="apiConfigDialog.visible = false">取消</button><button class="glisse-button is-primary" type="button" @click="saveApiConfig">保存配置</button></div>
+            </section>
+        </div>
 
         <!-- 关于对话框 -->
-        <t-dialog v-model:visible="aboutDialog.visible" header="关于妙笔生花" :footer="false" :on-close="() => aboutDialog.visible = false">
-            <div style="text-align: center; padding: 20px 0;">
-                <div style="margin-bottom: 16px; color: #0052d9;">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-                </div>
-                <h3 style="margin: 0 0 8px 0; color: #333;">妙笔生花 · 智能创作伴侣</h3>
-                <p style="margin: 0; color: #666; font-size: 14px;">版本: v1.6.5</p>
-                <p style="color: #999; font-size: 13px; margin-top: 16px; line-height: 1.6;">
-                    修复导出无响应 & 格式错误
-                </p>
-            </div>
-        </t-dialog>
+        <div v-if="aboutDialog.visible" class="dialog-backdrop glisse-backdrop" @click.self="aboutDialog.visible = false">
+            <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="关于妙笔生花">
+                <div class="glisse-dialog-header"><h2 class="dialog-title">关于妙笔生花</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="aboutDialog.visible = false">×</button></div>
+                <div class="glisse-dialog-body dialog-center"><div style="margin-bottom:16px;color:var(--lg-fill);"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div><h3 style="margin:0 0 8px;">妙笔生花 · 智能创作伴侣</h3><p class="dialog-copy">版本: v1.6.5</p><p class="dialog-copy">修复导出无响应 & 格式错误</p></div>
+            </section>
+        </div>
 
         <!-- AI 助手对话框 -->
-        <t-dialog v-model:visible="aiDialog.visible" header="智能 AI 助手" :footer="false" :width="500">
-            <t-textarea v-model="aiDialog.sourceText" placeholder="请输入或在编辑器中选中一段文字..." :autosize="{ minRows: 3, maxRows: 6 }"></t-textarea>
-            
-            <div class="ai-action-buttons">
-                <t-button theme="primary" :loading="aiDialog.loading && aiDialog.currentAction === '润色'" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('润色')">润色</t-button>
-                <t-button theme="primary" variant="light" :loading="aiDialog.loading && aiDialog.currentAction === '扩写'" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('扩写')">扩写</t-button>
-                <t-button theme="warning" variant="light" :loading="aiDialog.loading && aiDialog.currentAction === '纠错'" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('纠错')">纠错</t-button>
-                <t-button theme="success" variant="light" :loading="aiDialog.loading && aiDialog.currentAction === '摘要'" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('摘要')">摘要</t-button>
-            </div>
-
-            <div class="ai-result-box">
-                <div v-if="aiDialog.loading" class="ai-loading-placeholder">AI 思考中，请稍候...</div>
-                <div v-else-if="!aiDialog.resultText" class="ai-result-placeholder">AI 处理结果将展示在这里...</div>
-                <div v-else>{{ aiDialog.resultText }}</div>
-            </div>
-
-            <t-row :gutter="12" v-show="aiDialog.resultText">
-                <t-col :span="6"><t-button theme="default" block @click="copyAIResult">一键复制</t-button></t-col>
-                <t-col :span="6"><t-button theme="success" block @click="replaceToEditor">替换到原段落</t-button></t-col>
-            </t-row>
-        </t-dialog>
+        <div v-if="aiDialog.visible" class="dialog-backdrop glisse-backdrop" @click.self="aiDialog.visible = false">
+            <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="智能 AI 助手">
+                <div class="glisse-dialog-header"><h2 class="dialog-title">智能 AI 助手</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="aiDialog.visible = false">×</button></div>
+                <div class="glisse-dialog-body">
+                    <div class="glisse-field"><textarea v-model="aiDialog.sourceText" rows="4" placeholder="请输入或在编辑器中选中一段文字..."></textarea></div>
+                    <div class="ai-action-buttons">
+                        <button class="glisse-button is-primary" type="button" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('润色')"><span v-if="aiDialog.loading && aiDialog.currentAction === '润色'" class="glisse-spinner" style="width:14px;height:14px;"></span>润色</button>
+                        <button class="glisse-button" type="button" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('扩写')"><span v-if="aiDialog.loading && aiDialog.currentAction === '扩写'" class="glisse-spinner" style="width:14px;height:14px;"></span>扩写</button>
+                        <button class="glisse-button" type="button" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('纠错')"><span v-if="aiDialog.loading && aiDialog.currentAction === '纠错'" class="glisse-spinner" style="width:14px;height:14px;"></span>纠错</button>
+                        <button class="glisse-button" type="button" :disabled="aiDialog.loading || !aiDialog.sourceText" @click="runAIAssistant('摘要')"><span v-if="aiDialog.loading && aiDialog.currentAction === '摘要'" class="glisse-spinner" style="width:14px;height:14px;"></span>摘要</button>
+                    </div>
+                    <div class="ai-result-box"><div v-if="aiDialog.loading" class="ai-loading-placeholder"><span class="glisse-spinner"></span>AI 思考中，请稍候...</div><div v-else-if="!aiDialog.resultText" class="ai-result-placeholder">AI 处理结果将展示在这里...</div><div v-else>{{ aiDialog.resultText }}</div></div>
+                    <div v-show="aiDialog.resultText" class="library-row-actions"><button class="glisse-button" type="button" @click="copyAIResult">一键复制</button><button class="glisse-button is-primary" type="button" @click="replaceToEditor">替换到原段落</button></div>
+                </div>
+            </section>
+        </div>
     </div>
 
     <!-- 引入外部库 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
     <script src="https://unpkg.com/lodash@4.17.21/lodash.min.js"></script>
     <script src="https://unpkg.com/@wangeditor/editor@latest/dist/index.js"></script>
 
     <script>
         (function() {
             const { createApp, ref, reactive, onMounted, onBeforeUnmount, shallowRef, computed, nextTick } = Vue;
+
+            let toastTimer = null;
+            const notify = (message, type = 'info') => {
+                let toast = document.querySelector('.glisse-toast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.className = 'glisse-toast';
+                    toast.setAttribute('role', 'status');
+                    document.body.appendChild(toast);
+                }
+                toast.textContent = message;
+                toast.dataset.type = type;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.remove(), 2600);
+            };
+            const MessagePlugin = {
+                success: (message) => notify(message, 'success'),
+                error: (message) => notify(message, 'error'),
+                warning: (message) => notify(message, 'warning'),
+                info: (message) => notify(message, 'info')
+            };
 
             const app = createApp({
                 setup() {
@@ -537,7 +419,7 @@
                     const saveApiConfig = () => {
                         localStorage.setItem('ai_api_config_simple', JSON.stringify(apiConfigDialog.data));
                         apiConfigDialog.visible = false;
-                        TDesign.MessagePlugin.success('配置已保存');
+                        MessagePlugin.success('配置已保存');
                     };
 
                     // 初始化编辑器
@@ -578,7 +460,7 @@
 
                     const saveToLibrary = () => {
                         if (!editorRef.value || currentWordCount.value === 0) { 
-                            TDesign.MessagePlugin.warning('内容为空，无法保存'); 
+                            MessagePlugin.warning('内容为空，无法保存');
                             return; 
                         }
                         let existingFavorite = false;
@@ -602,12 +484,12 @@
                             const index = library.value.findIndex(item => item.id === activeEssayId.value);
                             if (index !== -1) { 
                                 library.value[index] = { ...library.value[index], ...essayData }; 
-                                TDesign.MessagePlugin.success('记录已更新'); 
+                                MessagePlugin.success('记录已更新');
                             }
                         } else {
                             library.value.unshift(essayData);
                             activeEssayId.value = essayData.id; 
-                            TDesign.MessagePlugin.success('已保存至文库');
+                            MessagePlugin.success('已保存至文库');
                         }
                         localStorage.setItem('ai_essay_library', JSON.stringify(library.value));
                         localStorage.removeItem('ai_essay_draft');
@@ -628,7 +510,7 @@
                                 updateWordCount();
                             }
                         });
-                        TDesign.MessagePlugin.info('已加载：' + item.title);
+                        MessagePlugin.info('已加载：' + item.title);
                     };
 
                     const openRenameDialog = (item) => { 
@@ -638,7 +520,7 @@
                     };
                     const confirmRename = () => {
                         if (!renameDialog.title.trim()) { 
-                            TDesign.MessagePlugin.warning('标题不能为空'); 
+                            MessagePlugin.warning('标题不能为空');
                             return; 
                         }
                         const index = library.value.findIndex(item => item.id === renameDialog.id);
@@ -646,68 +528,44 @@
                             library.value[index].title = renameDialog.title;
                             localStorage.setItem('ai_essay_library', JSON.stringify(library.value));
                             if (activeEssayId.value === renameDialog.id) formData.topic = renameDialog.title;
-                            TDesign.MessagePlugin.success('标题已更新');
+                            MessagePlugin.success('标题已更新');
                         }
                         renameDialog.visible = false;
                     };
 
                     const deleteFromLibrary = (item) => {
-                        const confirmDialog = TDesign.DialogPlugin.confirm({
-                            header: '确认删除', 
-                            body: `确定要删除《${item.title || '未命名作文'}》吗？删除后无法恢复。`, 
-                            confirmBtn: '删除', 
-                            cancelBtn: '取消',
-                            onConfirm: () => {
-                                library.value = library.value.filter(libItem => libItem.id !== item.id);
-                                localStorage.setItem('ai_essay_library', JSON.stringify(library.value));
-                                if (activeEssayId.value === item.id) activeEssayId.value = null;
-                                TDesign.MessagePlugin.success('删除成功'); 
-                                confirmDialog.destroy();
-                            },
-                            onClose: () => confirmDialog.destroy()
-                        });
+                        if (!window.confirm(`确定要删除《${item.title || '未命名作文'}》吗？删除后无法恢复。`)) return;
+                        library.value = library.value.filter(libItem => libItem.id !== item.id);
+                        localStorage.setItem('ai_essay_library', JSON.stringify(library.value));
+                        if (activeEssayId.value === item.id) activeEssayId.value = null;
+                        MessagePlugin.success('删除成功');
                     };
 
                     const toggleFavorite = (item) => {
                         item.favorite = !item.favorite;
                         localStorage.setItem('ai_essay_library', JSON.stringify(library.value));
-                        TDesign.MessagePlugin.success(item.favorite ? '已收藏' : '已取消收藏');
+                        MessagePlugin.success(item.favorite ? '已收藏' : '已取消收藏');
                     };
 
                     const clearEditor = () => {
-                        const confirmDialog = TDesign.DialogPlugin.confirm({
-                            header: '确认清空',
-                            body: '确定要清空当前正在编辑的标题和正文吗？此操作不可恢复。',
-                            confirmBtn: '清空',
-                            cancelBtn: '取消',
-                            theme: 'danger',
-                            onConfirm: () => {
-                                formData.topic = '';
-                                if (editorRef.value) {
-                                    editorRef.value.setHtml('');
-                                }
-                                activeEssayId.value = null;
-                                localStorage.removeItem('ai_essay_draft');
-                                lastSaveTime.value = '';
-                                currentWordCount.value = 0; 
-                                
-                                TDesign.MessagePlugin.success('已清空内容');
-                                confirmDialog.destroy();
-                            },
-                            onClose: () => {
-                                confirmDialog.destroy();
-                            }
-                        });
+                        if (!window.confirm('确定要清空当前正在编辑的标题和正文吗？此操作不可恢复。')) return;
+                        formData.topic = '';
+                        if (editorRef.value) editorRef.value.setHtml('');
+                        activeEssayId.value = null;
+                        localStorage.removeItem('ai_essay_draft');
+                        lastSaveTime.value = '';
+                        currentWordCount.value = 0;
+                        MessagePlugin.success('已清空内容');
                     };
 
                     // ★★★ 修复导出函数：兼容事件参数，增加错误处理 ★★★
                     const handleExport = (val) => {
                         try {
-                            // 兼容 TDesign Dropdown 可能传递对象或字符串
+                            // 兼容原生下拉框传递对象或字符串
                             const exportType = (val && typeof val === 'object') ? val.value : val;
                             
                             if (!editorRef.value || currentWordCount.value === 0) {
-                                TDesign.MessagePlugin.warning('没有内容可导出');
+                                MessagePlugin.warning('没有内容可导出');
                                 return;
                             }
                             
@@ -727,38 +585,28 @@
                             a.download = `${title}.${extension}`;
                             a.click();
                             URL.revokeObjectURL(url);
-                            TDesign.MessagePlugin.success(`已导出为 ${extension.toUpperCase()}`);
+                            MessagePlugin.success(`已导出为 ${extension.toUpperCase()}`);
                         } catch (error) {
                             console.error('导出失败', error);
-                            TDesign.MessagePlugin.error('导出失败：' + error.message);
+                            MessagePlugin.error('导出失败：' + error.message);
                         }
                     };
 
                     const confirmClearAllData = () => {
-                        const confirmDialog = TDesign.DialogPlugin.confirm({
-                            header: '清除所有数据',
-                            body: '确定要清除所有数据吗？包括文库、草稿、API配置，此操作不可恢复。',
-                            confirmBtn: '清除',
-                            cancelBtn: '取消',
-                            theme: 'danger',
-                            onConfirm: () => {
-                                localStorage.removeItem('ai_essay_library');
-                                localStorage.removeItem('ai_essay_draft');
-                                localStorage.removeItem('ai_api_config_simple');
-                                library.value = [];
-                                activeEssayId.value = null;
-                                formData.topic = '';
-                                if (editorRef.value) editorRef.value.setHtml('');
-                                lastSaveTime.value = '';
-                                currentWordCount.value = 0;
-                                apiConfigDialog.data.apiKey = '';
-                                TDesign.MessagePlugin.success('所有数据已清除');
-                                confirmDialog.destroy();
-                                switchTab('create');
-                                currentStep.value = 'config';
-                            },
-                            onClose: () => confirmDialog.destroy()
-                        });
+                        if (!window.confirm('确定要清除所有数据吗？包括文库、草稿、API配置，此操作不可恢复。')) return;
+                        localStorage.removeItem('ai_essay_library');
+                        localStorage.removeItem('ai_essay_draft');
+                        localStorage.removeItem('ai_api_config_simple');
+                        library.value = [];
+                        activeEssayId.value = null;
+                        formData.topic = '';
+                        if (editorRef.value) editorRef.value.setHtml('');
+                        lastSaveTime.value = '';
+                        currentWordCount.value = 0;
+                        apiConfigDialog.data.apiKey = '';
+                        MessagePlugin.success('所有数据已清除');
+                        switchTab('create');
+                        currentStep.value = 'config';
                     };
 
                     // 调用 DeepSeek API
@@ -798,7 +646,7 @@
                         if (!formData.topic.trim()) return;
                         
                         if (!apiConfigDialog.data.apiKey) {
-                            TDesign.MessagePlugin.warning('请先在左侧/底部菜单的“偏好设置”中配置 API Key');
+                            MessagePlugin.warning('请先在左侧/底部菜单的“偏好设置”中配置 API Key');
                             switchTab('settings');
                             apiConfigDialog.visible = true;
                             return;
@@ -831,9 +679,9 @@
                                 editorRef.value.setHtml(finalHtml);
                                 updateWordCount();
                             }
-                            TDesign.MessagePlugin.success('创作生成完毕！');
+                            MessagePlugin.success('创作生成完毕！');
                         } catch (error) {
-                            TDesign.MessagePlugin.error(error.message);
+                            MessagePlugin.error(error.message);
                             if (editorRef.value) editorRef.value.setHtml(`<p style="color: #d54941;">生成失败：${error.message}</p>`);
                         } finally {
                             isGenerating.value = false;
@@ -851,7 +699,7 @@
 
                     const runAIAssistant = async (action) => {
                         if (!apiConfigDialog.data.apiKey) {
-                            TDesign.MessagePlugin.warning('请先配置 API Key');
+                            MessagePlugin.warning('请先配置 API Key');
                             return;
                         }
 
@@ -876,9 +724,9 @@
                             ], 0.3);
 
                             aiDialog.resultText = content.trim();
-                            TDesign.MessagePlugin.success(`${action}完成`);
+                            MessagePlugin.success(`${action}完成`);
                         } catch (error) {
-                            TDesign.MessagePlugin.error(error.message);
+                            MessagePlugin.error(error.message);
                             aiDialog.resultText = '处理出错：' + error.message;
                         } finally {
                             aiDialog.loading = false;
@@ -888,9 +736,9 @@
                     const copyAIResult = async () => {
                         try { 
                             await navigator.clipboard.writeText(aiDialog.resultText); 
-                            TDesign.MessagePlugin.success('已复制到剪贴板'); 
+                            MessagePlugin.success('已复制到剪贴板');
                         } catch (err) { 
-                            TDesign.MessagePlugin.error('复制失败，请手动选择复制'); 
+                            MessagePlugin.error('复制失败，请手动选择复制');
                         }
                     };
 
@@ -898,7 +746,7 @@
                         if (!editorRef.value || !aiDialog.resultText) return;
                         editorRef.value.insertText(aiDialog.resultText);
                         aiDialog.visible = false;
-                        TDesign.MessagePlugin.success('已成功替换到编辑器中');
+                        MessagePlugin.success('已成功替换到编辑器中');
                     };
 
                     const selectDrawerItem = (tab) => {
@@ -950,7 +798,6 @@
                 }
             });
 
-            app.use(TDesign);
             app.mount('#app');
         })();
     </script>

@@ -7,36 +7,17 @@
     <!-- Material Symbols & 拖拽库 SortableJS -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0,0" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <style>
         :root {
-            --md-sys-color-primary: #0061a4;
-            --md-sys-color-on-primary: #ffffff;
-            --md-sys-color-primary-container: #d1e4ff;
-            --md-sys-color-on-primary-container: #001d36;
-            --md-sys-color-secondary: #535f70;
-            --md-sys-color-surface: #fdfcff;
-            --md-sys-color-on-surface: #1a1c1e;
-            --md-sys-color-surface-container: #f0f4f9;
-            --md-sys-color-surface-container-high: #e9eef6;
-            --md-sys-color-outline: #73777f;
-            --md-sys-color-outline-variant: #c3c7cf;
-            --md-sys-color-error: #ba1a1a;
-            --transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+            --transition: all 0.25s var(--glisse-ease);
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --md-sys-color-primary: #a0c9ff;
-                --md-sys-color-on-primary: #003258;
-                --md-sys-color-primary-container: #00497d;
-                --md-sys-color-on-primary-container: #d1e4ff;
-                --md-sys-color-secondary: #bbc7db;
-                --md-sys-color-surface: #1a1c1e;
-                --md-sys-color-on-surface: #e2e2e6;
-                --md-sys-color-surface-container: #232a31;
-                --md-sys-color-surface-container-high: #2d343c;
-                --md-sys-color-outline: #8d9199;
-                --md-sys-color-outline-variant: #43474e;
+                color-scheme: dark;
+                --glisse-page-background: #111114;
+                --glisse-page-art: radial-gradient(circle at 12% -10%, rgb(0 145 255 / 0.18), transparent 38%), radial-gradient(circle at 92% 8%, rgb(191 90 242 / 0.12), transparent 34%), linear-gradient(180deg, #17171b 0%, #0e0e11 100%);
             }
         }
 
@@ -44,8 +25,8 @@
 
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: var(--md-sys-color-surface);
-            color: var(--md-sys-color-on-surface);
+            background-color: var(--lg-surface);
+            color: var(--lg-foreground);
             line-height: 1.6;
             min-height: 100vh;
             padding: 16px;
@@ -56,13 +37,13 @@
         header { margin-bottom: 24px; padding: 12px 0; }
         header h1 { font-size: 24px; font-weight: 400; display: flex; align-items: center; gap: 12px; }
 
-        .steps-nav {
+        .steps-nav.glisse-segmented {
             display: flex;
-            background: var(--md-sys-color-surface-container);
+            background: var(--lg-glass);
             padding: 4px;
             border-radius: 28px;
             margin-bottom: 32px;
-            border: 1px solid var(--md-sys-color-outline-variant);
+            border: 1px solid var(--lg-separator);
         }
         .step-tab {
             flex: 1;
@@ -74,23 +55,23 @@
             border-radius: 24px;
             font-size: 14px;
             font-weight: 500;
-            color: var(--md-sys-color-secondary);
+            color: var(--lg-muted);
             background: transparent;
             border: none;
             cursor: pointer;
             transition: var(--transition);
         }
         .step-tab.active {
-            background: var(--md-sys-color-primary-container);
-            color: var(--md-sys-color-on-primary-container);
+            background: var(--lg-highlight);
+            color: var(--lg-foreground);
         }
         .step-num {
             width: 20px; height: 20px; border-radius: 50%;
-            background: var(--md-sys-color-outline);
-            color: var(--md-sys-color-surface);
+            background: var(--lg-separator);
+            color: var(--lg-surface);
             font-size: 12px; display: flex; align-items: center; justify-content: center;
         }
-        .step-tab.active .step-num { background: var(--md-sys-color-primary); }
+        .step-tab.active .step-num { background: var(--lg-surface); color: var(--lg-fill); }
 
         .step-panel { display: none; animation: slideUp 0.4s ease-out; }
         .step-panel.active { display: block; }
@@ -98,9 +79,9 @@
 
         #source-input {
             width: 100%; height: 320px;
-            background: var(--md-sys-color-surface-container-high);
-            color: var(--md-sys-color-on-surface);
-            border: 1px solid var(--md-sys-color-outline-variant);
+            background: var(--lg-field-glass);
+            color: var(--lg-foreground);
+            border: 1px solid var(--lg-separator);
             border-radius: 16px; padding: 16px;
             font-family: 'JetBrains Mono', 'Consolas', monospace;
             font-size: 14px; outline: none;
@@ -110,14 +91,14 @@
         .scope-group { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
         .scope-chip {
             padding: 10px 20px; border-radius: 12px;
-            border: 1px solid var(--md-sys-color-outline);
+            border: 1px solid var(--lg-separator);
             cursor: pointer; font-size: 14px; font-weight: 500;
             transition: var(--transition);
         }
         .scope-chip.active {
-            background: var(--md-sys-color-primary);
-            color: var(--md-sys-color-on-primary);
-            border-color: var(--md-sys-color-primary);
+            background: var(--lg-fill);
+            color: #fff;
+            border-color: var(--lg-fill);
         }
 
         .grid {
@@ -140,8 +121,8 @@
         }
         .sortable-ghost {
             opacity: 0.4;
-            background: var(--md-sys-color-primary-container);
-            border: 2px dashed var(--md-sys-color-primary);
+            background: var(--lg-highlight);
+            border: 2px dashed var(--lg-fill);
             border-radius: 24px;
         }
         .sortable-drag {
@@ -151,17 +132,17 @@
         }
 
         .card {
-            background: var(--md-sys-color-surface-container-high);
+            background: var(--lg-field-glass);
             border-radius: 24px; padding: 20px 12px;
             display: flex; flex-direction: column; align-items: center; text-align: center;
             border: 1px solid transparent; height: 100%; transition: var(--transition);
             pointer-events: auto;
         }
-        .card:hover { background: var(--md-sys-color-primary-container); transform: scale(1.02); }
+        .card:hover { background: var(--lg-highlight); transform: scale(1.02); }
         
         .icon-box {
-            width: 56px; height: 56px; border-radius: 16px;
-            background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
+            width: 56px; height: 56px; border-radius: var(--glisse-radius-md);
+            background: var(--lg-fill); color: #fff;
             display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
         }
         .icon-box .material-symbols-rounded {
@@ -176,9 +157,10 @@
         .card b { font-size: 15px; display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .card span { font-size: 12px; opacity: 0.7; margin-top: 4px; }
 
-        .edit-badge {
+        .edit-badge.glisse-icon-button {
             position: absolute; top: -6px; right: -6px;
-            background: var(--md-sys-color-primary); color: white;
+            min-height: 32px;
+            background: var(--lg-fill); color: white;
             width: 32px; height: 32px; border-radius: 50%;
             display: none; align-items: center; justify-content: center;
             box-shadow: 0 4px 8px rgba(0,0,0,0.2); cursor: pointer; z-index: 10;
@@ -191,10 +173,10 @@
             font-size: 14px; font-weight: 500; cursor: pointer; transition: var(--transition);
             background: transparent;
         }
-        .btn-filled { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-        .btn-tonal { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
-        .btn-outline { border: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-primary); }
-        .btn-danger { color: var(--md-sys-color-error); }
+        .btn-filled { background: var(--lg-fill); color: #fff; }
+        .btn-tonal { background: var(--lg-highlight); color: var(--lg-foreground); }
+        .btn-outline { border: 1px solid var(--lg-separator); background: transparent; color: var(--lg-fill); }
+        .btn-danger { color: var(--lg-destructive); }
         .btn:active { transform: scale(0.95); opacity: 0.9; }
 
         .modal-overlay {
@@ -203,16 +185,16 @@
             padding: 16px;
         }
         .modal {
-            background: var(--md-sys-color-surface-container-high);
+            background: var(--lg-field-glass);
             width: 100%; max-width: 400px; border-radius: 28px; padding: 24px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
         }
         .field { margin-bottom: 20px; }
-        .field label { display: block; font-size: 12px; margin: 0 0 6px 12px; color: var(--md-sys-color-primary); }
+        .field label { display: block; font-size: 12px; margin: 0 0 6px 12px; color: var(--lg-fill); }
         .field input {
             width: 100%; padding: 14px 18px; border-radius: 14px;
-            background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline-variant);
-            color: var(--md-sys-color-on-surface); outline: none;
+            background: var(--lg-surface); border: 1px solid var(--lg-separator);
+            color: var(--lg-foreground); outline: none;
         }
 
         /* 图标搜索弹窗 —— 全屏iframe，关闭按钮悬浮 */
@@ -246,13 +228,14 @@
             display: block;
         }
         /* 悬浮关闭按钮 */
-        .close-icon-btn {
+        .close-icon-btn.glisse-icon-button {
             position: absolute;
+            min-height: 48px;
             top: 16px;
             right: 16px;
             z-index: 20;
-            background: var(--md-sys-color-surface-container-high);
-            color: var(--md-sys-color-on-surface);
+            background: var(--lg-field-glass);
+            color: var(--lg-foreground);
             border: none;
             border-radius: 40px;
             width: 48px;
@@ -264,11 +247,11 @@
             cursor: pointer;
             transition: var(--transition);
             backdrop-filter: blur(4px);
-            background: rgba(30, 30, 40, 0.7);
-            color: white;
+            background: var(--lg-glass);
+            color: var(--lg-foreground);
         }
         .close-icon-btn:hover {
-            background: var(--md-sys-color-primary);
+            background: var(--lg-fill);
             transform: scale(1.05);
         }
         .close-icon-btn .material-symbols-rounded {
@@ -284,14 +267,15 @@
             margin: 0 0 16px 8px;
         }
         .badge-count {
-            background: var(--md-sys-color-secondary);
-            color: var(--md-sys-color-on-primary);
+            background: var(--lg-muted);
+            color: #fff;
             font-size: 12px;
             padding: 2px 10px;
             border-radius: 100px;
             opacity: 0.8;
         }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
 <body>
 
@@ -300,7 +284,7 @@
         <h1><span class="material-symbols-rounded">build_circle</span> Ckacka工具箱配置</h1>
     </header>
 
-    <nav class="steps-nav">
+    <nav class="steps-nav glisse-segmented">
         <button class="step-tab active" data-step="1"><span class="step-num">1</span> 数据源</button>
         <button class="step-tab" data-step="2"><span class="step-num">2</span> 视编</button>
         <button class="step-tab" data-step="3"><span class="step-num">3</span> 导出</button>
@@ -308,16 +292,16 @@
 
     <!-- 步骤1 -->
     <section id="step1" class="step-panel active">
-        <div style="background: var(--md-sys-color-surface-container); padding: 24px; border-radius: 24px;">
+        <div class="glisse-card" style="padding: 24px; border-radius: 24px;">
             <h3 style="margin-bottom: 16px;">输入 JSON 数据</h3>
-            <textarea id="source-input" placeholder="// 在此粘贴配置代码..."></textarea>
+            <textarea id="source-input" class="glisse-input" placeholder="// 在此粘贴配置代码..."></textarea>
             <h3 style="margin-bottom: 16px;">编辑范围</h3>
             <div class="scope-group">
-                <div class="scope-chip active" data-scope="all">全部内容</div>
-                <div class="scope-chip" data-scope="tools">仅工具库 (toolsData)</div>
-                <div class="scope-chip" data-scope="cards">仅卡片 (defaultCards)</div>
+                <div class="scope-chip glisse-chip active" data-scope="all">全部内容</div>
+                <div class="scope-chip glisse-chip" data-scope="tools">仅工具库 (toolsData)</div>
+                <div class="scope-chip glisse-chip" data-scope="cards">仅卡片 (defaultCards)</div>
             </div>
-            <button class="btn btn-filled" style="width: 100%; height: 56px;" onclick="loadData()">
+            <button class="btn btn-filled glisse-button is-primary" style="width: 100%; height: 56px;" onclick="loadData()">
                 解析并开始编辑 <span class="material-symbols-rounded">arrow_forward</span>
             </button>
         </div>
@@ -326,11 +310,11 @@
     <!-- 步骤2 -->
     <section id="step2" class="step-panel">
         <div class="action-bar">
-            <div class="btn-group" style="display: flex; gap: 8px; background: var(--md-sys-color-surface-container); padding: 4px; border-radius: 100px;">
-                <button class="btn btn-tonal" id="btn-preview" onclick="setEditMode(false)">预览</button>
-                <button class="btn" id="btn-edit" onclick="setEditMode(true)">编辑</button>
+            <div class="btn-group glisse-segmented" style="display: flex; gap: 8px; padding: 4px; border-radius: 100px;">
+                <button class="btn btn-tonal glisse-button active" id="btn-preview" onclick="setEditMode(false)">预览</button>
+                <button class="btn glisse-button" id="btn-edit" onclick="setEditMode(true)">编辑</button>
             </div>
-            <button class="btn btn-outline" onclick="addItem()">
+            <button class="btn btn-outline glisse-button" onclick="addItem()">
                 <span class="material-symbols-rounded">add</span> 新增
             </button>
         </div>
@@ -353,61 +337,61 @@
         </div>
 
         <div style="margin-top: 40px; display: flex; justify-content: space-between;">
-            <button class="btn btn-outline" onclick="changeStep(1)">返回</button>
-            <button class="btn btn-filled" onclick="changeStep(3)">完成编辑</button>
+            <button class="btn btn-outline glisse-button" onclick="changeStep(1)">返回</button>
+            <button class="btn btn-filled glisse-button is-primary" onclick="changeStep(3)">完成编辑</button>
         </div>
     </section>
 
     <!-- 步骤3 -->
     <section id="step3" class="step-panel">
-        <div style="background: var(--md-sys-color-surface-container); padding: 24px; border-radius: 24px; text-align: center;">
-            <span class="material-symbols-rounded" style="font-size: 48px; color: var(--md-sys-color-primary);">task_alt</span>
+        <div class="glisse-card" style="padding: 24px; border-radius: 24px; text-align: center;">
+            <span class="material-symbols-rounded" style="font-size: 48px; color: var(--lg-fill);">task_alt</span>
             <h2 style="margin: 16px 0;">配置已生成</h2>
             <div style="background: #1e1e2e; color: #cdd6f4; padding: 20px; border-radius: 16px; text-align: left; overflow: auto; max-height: 300px; margin-bottom: 24px;">
                 <pre id="final-code" style="font-size: 12px;"></pre>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                <button class="btn btn-filled" onclick="copyCode()">复制全部代码</button>
-                <button class="btn btn-tonal" onclick="changeStep(2)">回退修改</button>
+                <button class="btn btn-filled glisse-button is-primary" onclick="copyCode()">复制全部代码</button>
+                <button class="btn btn-tonal glisse-button" onclick="changeStep(2)">回退修改</button>
             </div>
         </div>
     </section>
 </div>
 
 <!-- 编辑模态框 -->
-<div class="modal-overlay" id="editor-modal">
-    <div class="modal">
+<div class="modal-overlay glisse-backdrop" id="editor-modal">
+    <div class="modal glisse-dialog">
         <h3 id="modal-title" style="margin-bottom: 20px;">编辑项目</h3>
         <input type="hidden" id="edit-id">
         <input type="hidden" id="edit-type">
-        <div class="field"><label>名称</label><input type="text" id="field-name" placeholder="例如: 计算器"></div>
-        <div class="field" id="desc-wrap"><label>描述</label><input type="text" id="field-desc" placeholder="简要说明"></div>
+        <div class="field"><label class="glisse-label">名称</label><input type="text" class="glisse-input" id="field-name" placeholder="例如: 计算器"></div>
+        <div class="field" id="desc-wrap"><label class="glisse-label">描述</label><input type="text" class="glisse-input" id="field-desc" placeholder="简要说明"></div>
         <div class="field">
-            <label>图标 ID (Material Rounded)</label>
+            <label class="glisse-label">图标 ID (Material Rounded)</label>
             <div style="display: flex; gap: 8px; align-items: center;">
-                <input type="text" id="field-icon" placeholder="settings" style="flex:1;">
-                <button class="btn btn-outline" type="button" onclick="openIconSearch()" style="padding: 0 16px; height: 48px; border-radius: 14px;">
+                <input type="text" class="glisse-input" id="field-icon" placeholder="settings" style="flex:1;">
+                <button class="btn btn-outline glisse-button" type="button" onclick="openIconSearch()" style="padding: 0 16px; height: 48px; border-radius: 14px;">
                     <span class="material-symbols-rounded">search</span> 搜索
                 </button>
             </div>
         </div>
-        <div class="field"><label>链接 (URL)</label><input type="text" id="field-url" placeholder="https://..."></div>
+        <div class="field"><label class="glisse-label">链接 (URL)</label><input type="text" class="glisse-input" id="field-url" placeholder="https://..."></div>
         
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 24px;">
-            <button class="btn btn-filled" onclick="saveData()">确认保存</button>
+            <button class="btn btn-filled glisse-button is-primary" onclick="saveData()">确认保存</button>
             <div style="display: flex; justify-content: space-between;">
-                <button class="btn btn-danger" id="btn-delete" onclick="deleteData()">删除项</button>
-                <button class="btn btn-outline" onclick="closeModal()">取消</button>
+                <button class="btn btn-danger glisse-button is-destructive" id="btn-delete" onclick="deleteData()">删除项</button>
+                <button class="btn btn-outline glisse-button" onclick="closeModal()">取消</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- 图标搜索弹窗 —— 全屏iframe，右上角悬浮关闭按钮 -->
-<div class="modal-overlay" id="icon-search-modal">
-    <div class="modal icon-search-modal">
+<div class="modal-overlay glisse-backdrop" id="icon-search-modal">
+    <div class="modal glisse-dialog icon-search-modal">
         <!-- 悬浮关闭按钮 -->
-        <button class="close-icon-btn" onclick="closeIconSearch()" title="关闭">
+        <button class="close-icon-btn glisse-icon-button" onclick="closeIconSearch()" title="关闭">
             <span class="material-symbols-rounded">close</span>
         </button>
         <!-- iframe 充满整个模态框 -->
@@ -515,8 +499,8 @@ const defaultCards = [
                     const iconName = safeIcon(item.icon);
                     return `
                     <div class="card-wrapper" data-id="${item.id}" data-type="tools">
-                        <div class="edit-badge" onclick="openModal('tools', ${item.id})"><span class="material-symbols-rounded" style="font-size:18px">edit</span></div>
-                        <div class="card">
+                        <div class="edit-badge glisse-icon-button" onclick="openModal('tools', ${item.id})"><span class="material-symbols-rounded" style="font-size:18px">edit</span></div>
+                        <div class="card glisse-card is-interactive">
                             <div class="icon-box"><span class="material-symbols-rounded">${iconName}</span></div>
                             <b>${escapeHtml(item.name) || '未命名'}</b><span>${escapeHtml(item.desc) || ''}</span>
                         </div>
@@ -531,9 +515,9 @@ const defaultCards = [
                     const iconName = safeIcon(item.icon);
                     return `
                     <div class="card-wrapper" data-id="${item.id}" data-type="cards">
-                        <div class="edit-badge" onclick="openModal('cards', ${item.id})"><span class="material-symbols-rounded" style="font-size:18px">edit</span></div>
-                        <div class="card" style="background: var(--md-sys-color-surface-container)">
-                            <div class="icon-box" style="background: var(--md-sys-color-secondary)"><span class="material-symbols-rounded">${iconName}</span></div>
+                        <div class="edit-badge glisse-icon-button" onclick="openModal('cards', ${item.id})"><span class="material-symbols-rounded" style="font-size:18px">edit</span></div>
+                        <div class="card glisse-card is-interactive" style="background: var(--lg-glass)">
+                            <div class="icon-box" style="background: var(--lg-muted)"><span class="material-symbols-rounded">${iconName}</span></div>
                             <b>${escapeHtml(item.title) || '卡片'}</b><span>入口卡片</span>
                         </div>
                     </div>
@@ -597,8 +581,8 @@ const defaultCards = [
             document.body.classList.toggle('edit-mode', bool);
             const previewBtn = document.getElementById('btn-preview');
             const editBtn = document.getElementById('btn-edit');
-            previewBtn.className = bool ? 'btn' : 'btn btn-tonal';
-            editBtn.className = bool ? 'btn btn-tonal' : 'btn';
+            previewBtn.className = bool ? 'btn glisse-button' : 'btn btn-tonal glisse-button active';
+            editBtn.className = bool ? 'btn btn-tonal glisse-button active' : 'btn glisse-button';
             
             if (bool) {
                 destroySortable();

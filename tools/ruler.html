@@ -1,219 +1,187 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
     <title>屏幕尺子 - ckacka工具箱</title>
-    <link rel="stylesheet" href="https://res.wx.qq.com/t/wx_fed/weui-source/res/2.6.25/weui.min.css"/>
+    <script>
+        document.documentElement.setAttribute('data-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <style>
-        :root { --ruler-size: 44px; --brand-color: #07C160; }
+        :root { --ruler-size: 44px; --brand-color: var(--lg-fill); }
+        *, *::before, *::after { box-sizing: border-box; }
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-            background-color: var(--weui-BG-0); color: var(--weui-FG-0);
-            font-family: -apple-system-font, sans-serif; 
             touch-action: none; user-select: none; -webkit-user-select: none;
         }
-
-        /* 尺子位置布局 */
-        .pos-tl .ruler-corner { top: 0; left: 0; border-right: 0.5px solid var(--weui-FG-3); border-bottom: 0.5px solid var(--weui-FG-3); }
-        .pos-tl #ruler-h { top: 0; left: var(--ruler-size); border-bottom: 0.5px solid var(--weui-FG-3); }
-        .pos-tl #ruler-v { top: var(--ruler-size); left: 0; border-right: 0.5px solid var(--weui-FG-3); }
-        .pos-tl .main-content { top: 75px; left: 65px; right: 25px; bottom: 25px; }
-
-        .pos-br .ruler-corner { bottom: 0; right: 0; border-left: 0.5px solid var(--weui-FG-3); border-top: 0.5px solid var(--weui-FG-3); }
-        .pos-br #ruler-h { bottom: 0; right: var(--ruler-size); border-top: 0.5px solid var(--weui-FG-3); }
-        .pos-br #ruler-v { bottom: var(--ruler-size); right: 0; border-left: 0.5px solid var(--weui-FG-3); }
-        .pos-br .main-content { top: 25px; left: 25px; right: 75px; bottom: 75px; }
-
-        .ruler-corner {
-            position: absolute; width: var(--ruler-size); height: var(--ruler-size);
-            background-color: var(--weui-BG-1); display: flex; align-items: center; justify-content: center;
-            font-size: 11px; font-weight: bold; z-index: 110; color: var(--brand-color);
+        button { font: inherit; }
+        .pos-tl .ruler-corner { top: 0; left: 0; border-right: 0.5px solid var(--lg-separator); border-bottom: 0.5px solid var(--lg-separator); }
+        .pos-tl #ruler-h { top: 0; left: var(--ruler-size); border-bottom: 0.5px solid var(--lg-separator); }
+        .pos-tl #ruler-v { top: var(--ruler-size); left: 0; border-right: 0.5px solid var(--lg-separator); }
+        .pos-tl .main-content { top: 65px; left: 60px; right: 20px; bottom: 20px; }
+        .pos-br .ruler-corner { bottom: 0; right: 0; border-left: 0.5px solid var(--lg-separator); border-top: 0.5px solid var(--lg-separator); }
+        .pos-br #ruler-h { bottom: 0; right: var(--ruler-size); border-top: 0.5px solid var(--lg-separator); }
+        .pos-br #ruler-v { bottom: var(--ruler-size); right: 0; border-left: 0.5px solid var(--lg-separator); }
+        .pos-br .main-content { top: 20px; left: 20px; right: 65px; bottom: 65px; }
+        .glisse-card.ruler-corner {
+            position: absolute; width: var(--ruler-size); height: var(--ruler-size); border-radius: 0;
+            display: flex; align-items: center; justify-content: center; z-index: 110;
+            color: var(--brand-color); font-size: 11px; font-weight: 700;
         }
         canvas { position: absolute; z-index: 90; }
         #ruler-h { width: calc(100vw - var(--ruler-size)); height: var(--ruler-size); }
         #ruler-v { width: var(--ruler-size); height: calc(100vh - var(--ruler-size)); }
-
-        .main-content { position: absolute; z-index: 10; pointer-events: auto; touch-action: pan-y; overflow-y: auto; }
-        
+        .main-content { position: absolute; z-index: 10; max-width: 520px; pointer-events: auto; touch-action: pan-y; overflow-y: auto; }
+        .section-title { margin: 0 4px 8px; color: var(--lg-muted); font-size: 13px; font-weight: 600; }
+        .control-card { margin-bottom: 18px; padding: 6px 14px; }
+        .calibration-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+        .input-wrap { position: relative; flex: 1; min-width: 0; }
+        .input-wrap.fake-input-focus { border-color: var(--lg-fill); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-fill) 14%, transparent); }
+        #screen-size-input { font-size: 17px; }
+        .glisse-button.compact { min-height: 34px; padding: 0 14px; font-size: 14px; }
+        .panel-link {
+            width: 100%; min-height: 46px; padding: 10px 0; border: 0; border-top: 1px solid var(--lg-separator);
+            display: flex; align-items: center; justify-content: space-between; color: var(--lg-foreground);
+            background: transparent; text-align: left; font-size: 14px; cursor: pointer;
+        }
+        .panel-link::after { content: '›'; color: var(--lg-muted); font-size: 22px; }
+        .switch-row { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .button-stack { display: grid; gap: 12px; padding-bottom: 12px; }
+        .button-stack .glisse-button { width: 100%; }
         .guide-line { position: absolute; background-color: var(--brand-color); z-index: 80; pointer-events: none; opacity: 0.5; display: none; }
         #guide-h { width: 100vw; height: 1px; }
         #guide-v { width: 1px; height: 100vh; }
-        #measure-badge { position: absolute; z-index: 85; display: none; pointer-events: none; }
-
-        /* --- 输入框样式 --- */
-        .input-wrap { position: relative; display: flex; align-items: center; flex: 1; height: 44px; }
-        #screen-size-input { width: 100%; border: none; background: transparent; color: var(--weui-FG-0); font-size: 17px; outline: none; }
-        .fake-input-focus::after {
-            content: ""; position: absolute; bottom: 8px; left: 0; width: calc(100% - 12px); 
-            height: 2px; background-color: var(--brand-color); border-radius: 2px; z-index: 2;
+        #measure-badge { position: absolute; z-index: 85; display: none; pointer-events: none; min-height: 26px; padding: 0 9px; color: #fff; background: var(--brand-color); font-size: 11px; }
+        .glisse-surface.custom-keyboard {
+            position: fixed; bottom: 0; left: 50%; width: min(100%, 560px); z-index: 3000;
+            padding-bottom: env(safe-area-inset-bottom); border-radius: 22px 22px 0 0;
+            display: flex; flex-direction: column; transform: translate(-50%, 110%); transition: transform 0.28s var(--lg-ease);
         }
-
-        /* 键盘样式 */
-        .custom-keyboard {
-            position: fixed; bottom: -100%; left: 0; width: 100%;
-            background-color: var(--weui-BG-0); z-index: 3000;
-            transition: bottom 0.3s cubic-bezier(0.1, 0, 0.2, 1);
-            padding-bottom: env(safe-area-inset-bottom);
-            box-shadow: 0 -2px 15px rgba(0,0,0,0.1);
-            display: none; flex-direction: column;
-        }
-        .custom-keyboard.show { bottom: 0; display: flex; }
-        .keyboard-header {
-            display: flex; justify-content: flex-end; align-items: center;
-            height: 44px; background-color: var(--weui-BG-1);
-            border-bottom: 0.5px solid var(--weui-FG-3); padding: 0 16px;
-        }
-        .keyboard-header .done-btn { color: var(--brand-color); font-size: 16px; font-weight: bold; cursor: pointer; }
-        .keyboard-row { display: flex; border-bottom: 0.5px solid var(--weui-FG-3); }
+        .custom-keyboard.show { transform: translate(-50%, 0); }
+        .keyboard-header { display: flex; justify-content: flex-end; align-items: center; min-height: 48px; padding: 4px 12px; border-bottom: 1px solid var(--lg-separator); }
+        .keyboard-header .done-btn { min-height: 36px; }
+        .keyboard-row { display: flex; gap: 6px; padding: 6px 8px 0; }
+        .keyboard-row:last-child { padding-bottom: 8px; }
         .keyboard-key {
-            flex: 1; text-align: center; font-size: 26px; padding: 14px 0;
-            color: var(--weui-FG-0); background-color: var(--weui-BG-2);
-            border-right: 0.5px solid var(--weui-FG-3); cursor: pointer;
-            display: flex; justify-content: center; align-items: center;
+            flex: 1; min-width: 0; min-height: 52px; border: 0.5px solid var(--lg-edge); border-radius: 12px;
+            color: var(--lg-foreground); background: var(--lg-glass); display: flex; justify-content: center; align-items: center;
+            font-size: 26px; cursor: pointer;
         }
-        .keyboard-key:last-child { border-right: none; }
-        .keyboard-key:active { background-color: var(--weui-BG-1); }
-        .keyboard-key.action-key { background-color: var(--weui-BG-1); }
-
-        /* 校准遮罩层 */
+        .keyboard-key:active { background: var(--lg-glass-active); transform: scale(0.97); }
+        .keyboard-key.action-key { color: var(--lg-fill); background: var(--lg-field-glass); }
         .card-preview-area {
-            background: rgba(0,0,0,0.9); position: fixed; top:0; left:0; width:100%; height:100%;
-            z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: rgb(0 0 0 / 0.82); position: fixed; inset: 0; z-index: 2000;
+            display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
         }
+        .calibration-panel { width: min(92vw, 480px); max-height: 94vh; padding: 28px 20px 20px; overflow-y: auto; text-align: center; }
         .v-card {
-            background: linear-gradient(135deg, #3a3a3a, #1a1a1a);
-            border: 1.5px solid rgba(255,255,255,0.3); border-radius: 12px; width: 300px; height: 189px;
-            box-shadow: 0 0 30px rgba(0,0,0,0.5); position: relative;
+            background: linear-gradient(135deg, #484850, #17171c); border: 1.5px solid rgb(255 255 255 / 0.3);
+            border-radius: 14px; width: 300px; height: 189px; margin: 0 auto;
+            box-shadow: 0 16px 36px rgb(0 0 0 / 0.4);
         }
-
-        /* 滑块样式修正 */
-        #sliderInner { background-color: #FFFFFF !important; }
-        #sliderValue { color: #FFFFFF !important; font-weight: bold; }
-        
-        /* 针对长文案Toast的微调 */
-        .weui-toast_text-wrap { width: 16em !important; min-height: 8em !important; }
+        .calibration-copy { margin: 28px 0 20px; color: var(--lg-muted); font-size: 15px; }
+        .slider-row { display: flex; align-items: center; gap: 14px; }
+        #sliderInner { flex: 1; min-width: 0; accent-color: var(--lg-fill); }
+        #sliderValue { min-width: 42px; color: var(--lg-foreground); font-weight: 700; font-variant-numeric: tabular-nums; }
+        .calibration-actions { display: grid; gap: 12px; margin-top: 28px; }
+        dialog.glisse-dialog { position: fixed; }
+        .search-dialog { width: min(90vw, 380px); }
+        .search-dialog .glisse-dialog-body { padding-top: 18px; }
+        .search-dialog .glisse-dialog-footer > * { flex: 1; }
+        #rulerToast { display: none; text-align: center; white-space: normal; }
+        #rulerToast[data-type="warn"] { color: var(--lg-destructive); }
+        @media (max-width: 430px) {
+            .pos-tl .main-content { left: 52px; right: 12px; }
+            .pos-br .main-content { left: 12px; right: 52px; }
+            .calibration-row { flex-wrap: wrap; }
+            .calibration-row > label { width: 100%; }
+            .input-wrap { min-width: 150px; }
+        }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
-<body class="pos-tl" data-weui-theme="light">
-
+<body class="pos-tl">
     <div id="ruler-group">
-        <div class="ruler-corner">CM</div>
+        <div class="glisse-card ruler-corner">CM</div>
         <canvas id="ruler-h"></canvas>
         <canvas id="ruler-v"></canvas>
     </div>
 
     <div id="guide-h" class="guide-line"></div>
     <div id="guide-v" class="guide-line"></div>
-    <span id="measure-badge" class="weui-badge" style="background-color: var(--brand-color);">0 mm</span>
+    <span id="measure-badge" class="glisse-chip">0 mm</span>
 
-    <div class="main-content" id="control-panel">
-        
-        <div class="weui-cells__title">手动校准</div>
-        <div class="weui-cells weui-cells_form" style="border-radius: 12px;">
-            <div class="weui-cell weui-cell_active">
-                <div class="weui-cell__hd"><label class="weui-label" style="width: 80px;">屏幕英寸</label></div>
-                <div class="weui-cell__bd input-wrap" id="input-container">
-                    <input id="screen-size-input" class="weui-input" placeholder="例如 6.1" readonly/>
+    <main class="main-content" id="control-panel">
+        <h2 class="section-title">手动校准</h2>
+        <section class="glisse-card control-card">
+            <div class="calibration-row">
+                <label for="screen-size-input">屏幕英寸</label>
+                <div class="glisse-field input-wrap" id="input-container">
+                    <input id="screen-size-input" placeholder="例如 6.1" readonly inputmode="decimal">
                 </div>
-                <div class="weui-cell__ft">
-                    <button class="weui-btn weui-btn_mini weui-btn_primary" id="calibrate-btn">确定</button>
-                </div>
+                <button type="button" class="glisse-button is-primary compact" id="calibrate-btn">确定</button>
             </div>
-            <a class="weui-cell weui-cell_access" href="javascript:;" id="btn-search-mode">
-                <div class="weui-cell__bd" style="font-size: 14px;">不清楚？搜索机型参数</div>
-                <div class="weui-cell__ft"></div>
-            </a>
-            <a class="weui-cell weui-cell_access" href="javascript:;" id="btn-card-mode">
-                <div class="weui-cell__bd" style="font-size: 14px;">不清楚机型？使用银行卡对齐</div>
-                <div class="weui-cell__ft"></div>
-            </a>
-        </div>
+            <button type="button" class="panel-link" id="btn-search-mode">不清楚？搜索机型参数</button>
+            <button type="button" class="panel-link" id="btn-card-mode">不清楚机型？使用银行卡对齐</button>
+        </section>
 
-        <div class="weui-cells__title">显示设置</div>
-        <div class="weui-cells weui-cells_form" style="border-radius: 12px;">
-            <div class="weui-cell weui-cell_switch">
-                <div class="weui-cell__bd">显示十字测量线</div>
-                <div class="weui-cell__ft">
-                    <input class="weui-switch" type="checkbox" id="guide-switch" checked/>
-                </div>
+        <h2 class="section-title">显示设置</h2>
+        <section class="glisse-card control-card">
+            <div class="switch-row">
+                <span>显示十字测量线</span>
+                <input class="glisse-switch" type="checkbox" id="guide-switch" checked>
             </div>
-        </div>
+        </section>
 
-        <div class="weui-btn-area">
-            <a href="javascript:;" class="weui-btn weui-btn_default" id="flip-btn">翻转尺子位置</a>
-            <a href="javascript:;" class="weui-btn weui-btn_primary" id="fullscreen-btn" style="margin-top: 12px;">全屏模式</a>
+        <div class="button-stack">
+            <button type="button" class="glisse-button" id="flip-btn">翻转尺子位置</button>
+            <button type="button" class="glisse-button is-primary" id="fullscreen-btn">全屏模式</button>
         </div>
-    </div>
+    </main>
 
     <div id="card-cali-overlay" class="card-preview-area">
-        <div class="v-card" id="v-card-box"></div>
-        <div style="color: white; margin-top: 40px; text-align: center; width: 85%;">
-            <p style="font-size: 15px; margin-bottom: 25px; opacity: 0.9;">请贴紧物理银行卡，调整滑块至等大</p>
-            <div class="weui-slider-box">
-                <div class="weui-slider">
-                    <div id="sliderInner" class="weui-slider__inner">
-                        <div id="sliderTrack" style="width: 50%;" class="weui-slider__track"></div>
-                        <div id="sliderHandler" style="left: 50%;" class="weui-slider__handler"></div>
-                    </div>
-                </div>
-                <div id="sliderValue" class="weui-slider-box__value">300</div>
+        <section class="glisse-dialog calibration-panel" aria-label="银行卡校准">
+            <div class="v-card" id="v-card-box"></div>
+            <p class="calibration-copy">请贴紧物理银行卡，调整滑块至等大</p>
+            <div class="slider-row">
+                <input type="range" id="sliderInner" min="200" max="450" step="1" value="325" aria-label="银行卡宽度">
+                <output id="sliderValue">325</output>
             </div>
+            <div class="calibration-actions">
+                <button type="button" class="glisse-button is-primary" id="card-confirm">确认校准</button>
+                <button type="button" class="glisse-button" id="card-cancel">取消</button>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="search-dialog" class="glisse-dialog search-dialog">
+        <div class="glisse-dialog-header"><strong>机型查询</strong></div>
+        <div class="glisse-dialog-body">
+            <label class="glisse-label" for="phone-model-input">手机型号</label>
+            <input id="phone-model-input" class="glisse-input" type="text" placeholder="输入手机型号">
         </div>
-        <div style="width: 85%; margin-top: 40px;">
-            <button class="weui-btn weui-btn_primary" id="card-confirm">确认校准</button>
-            <button class="weui-btn weui-btn_default" id="card-cancel" style="margin-top: 15px; background: rgba(255,255,255,0.1); color: white; border: none;">取消</button>
+        <div class="glisse-dialog-footer">
+            <button type="button" class="glisse-button" id="close-search">取消</button>
+            <button type="button" class="glisse-button is-primary" id="confirm-search">去搜索</button>
+        </div>
+    </dialog>
+
+    <div id="custom-keyboard" class="glisse-surface custom-keyboard">
+        <div class="keyboard-header"><button type="button" class="glisse-button is-plain done-btn" id="kb-done-btn">完成</button></div>
+        <div class="keyboard-row"><button type="button" class="keyboard-key num-key">1</button><button type="button" class="keyboard-key num-key">2</button><button type="button" class="keyboard-key num-key">3</button></div>
+        <div class="keyboard-row"><button type="button" class="keyboard-key num-key">4</button><button type="button" class="keyboard-key num-key">5</button><button type="button" class="keyboard-key num-key">6</button></div>
+        <div class="keyboard-row"><button type="button" class="keyboard-key num-key">7</button><button type="button" class="keyboard-key num-key">8</button><button type="button" class="keyboard-key num-key">9</button></div>
+        <div class="keyboard-row">
+            <button type="button" class="keyboard-key action-key dot-key">.</button><button type="button" class="keyboard-key num-key">0</button>
+            <button type="button" class="keyboard-key action-key del-key" aria-label="删除">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4H8.5C7.5 4 6.7 4.5 6.2 5.3L1.5 12L6.2 18.7C6.7 19.5 7.5 20 8.5 20H21C22.1 20 23 19.1 23 18V6C23 4.9 22.1 4 21 4ZM18.7 15.3L17.3 16.7L14 13.4L10.7 16.7L9.3 15.3L12.6 12L9.3 8.7L10.7 7.3L14 10.6L17.3 7.3L18.7 8.7L15.4 12L18.7 15.3Z" fill="currentColor"/></svg>
+            </button>
         </div>
     </div>
 
-    <div id="search-dialog" style="display: none;">
-        <div class="weui-mask"></div>
-        <div class="weui-dialog">
-            <div class="weui-dialog__hd"><strong class="weui-dialog__title">机型查询</strong></div>
-            <div class="weui-dialog__bd">
-                <input id="phone-model-input" class="weui-input" type="text" placeholder="输入手机型号" style="border-bottom: 1px solid var(--weui-FG-3); padding: 8px 0;"/>
-            </div>
-            <div class="weui-dialog__ft">
-                <a href="javascript:;" class="weui-dialog__btn weui-dialog__btn_default" id="close-search">取消</a>
-                <a href="javascript:;" class="weui-dialog__btn weui-dialog__btn_primary" id="confirm-search">去搜索</a>
-            </div>
-        </div>
-    </div>
-
-    <div id="custom-keyboard" class="custom-keyboard">
-        <div class="keyboard-header"><span class="done-btn" id="kb-done-btn">完成</span></div>
-        <div class="keyboard-row">
-            <div class="keyboard-key num-key">1</div><div class="keyboard-key num-key">2</div><div class="keyboard-key num-key">3</div>
-        </div>
-        <div class="keyboard-row">
-            <div class="keyboard-key num-key">4</div><div class="keyboard-key num-key">5</div><div class="keyboard-key num-key">6</div>
-        </div>
-        <div class="keyboard-row">
-            <div class="keyboard-key num-key">7</div><div class="keyboard-key num-key">8</div><div class="keyboard-key num-key">9</div>
-        </div>
-        <div class="keyboard-row">
-            <div class="keyboard-key action-key dot-key">.</div><div class="keyboard-key num-key">0</div>
-            <div class="keyboard-key action-key del-key">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M21 4H8.5C7.5 4 6.7 4.5 6.2 5.3L1.5 12L6.2 18.7C6.7 19.5 7.5 20 8.5 20H21C22.1 20 23 19.1 23 18V6C23 4.9 22.1 4 21 4ZM18.7 15.3L17.3 16.7L14 13.4L10.7 16.7L9.3 15.3L12.6 12L9.3 8.7L10.7 7.3L14 10.6L17.3 7.3L18.7 8.7L15.4 12L18.7 15.3Z" fill="currentColor"/></svg>
-            </div>
-        </div>
-    </div>
-
-    <div id="toast-success" style="display: none;">
-        <div class="weui-mask_transparent"></div>
-        <div class="weui-toast">
-            <i class="weui-icon-success-no-circle weui-icon_toast"></i>
-            <p class="weui-toast__content">校准成功</p>
-        </div>
-    </div>
-
-    <div id="toast-warn" style="display: none;">
-        <div class="weui-mask_transparent"></div>
-        <div class="weui-toast weui-toast_text-wrap">
-            <i class="weui-icon-warn weui-icon_toast"></i>
-            <p class="weui-toast__content" id="warn-content">请输入有效的屏幕尺寸<br/>范围：2.0 - 100.0 英寸</p>
-        </div>
-    </div>
+    <div id="rulerToast" class="glisse-toast" role="status"><span id="toastContent"></span></div>
 
     <script>
         let PX_PER_MM = 96 / 25.4;
@@ -227,16 +195,11 @@
         const screenSizeInput = document.getElementById('screen-size-input');
         const customKeyboard = document.getElementById('custom-keyboard');
         const inputContainer = document.getElementById('input-container');
+        let toastTimer;
 
-        // --- 全屏按钮 ---
         function updateFSButton() {
-            if (document.fullscreenElement) {
-                fsBtn.innerText = "退出全屏模式";
-                fsBtn.classList.replace('weui-btn_primary', 'weui-btn_default');
-            } else {
-                fsBtn.innerText = "全屏模式";
-                fsBtn.classList.replace('weui-btn_default', 'weui-btn_primary');
-            }
+            fsBtn.innerText = document.fullscreenElement ? '退出全屏模式' : '全屏模式';
+            fsBtn.classList.toggle('is-primary', !document.fullscreenElement);
         }
         document.addEventListener('fullscreenchange', updateFSButton);
         fsBtn.onclick = () => {
@@ -244,11 +207,10 @@
             else document.exitFullscreen?.() || document.webkitExitFullscreen?.();
         };
 
-        // --- 键盘逻辑：限制输入 ---
         const openKB = (e) => { e.stopPropagation(); customKeyboard.classList.add('show'); inputContainer.classList.add('fake-input-focus'); };
         if (isMobile) { screenSizeInput.onclick = openKB; inputContainer.onclick = openKB; }
-        else { 
-            screenSizeInput.removeAttribute('readonly'); 
+        else {
+            screenSizeInput.removeAttribute('readonly');
             screenSizeInput.onfocus = () => inputContainer.classList.add('fake-input-focus');
             screenSizeInput.onblur = () => inputContainer.classList.remove('fake-input-focus');
         }
@@ -263,27 +225,22 @@
                     if (parts.length === 2 && parts[1].length >= 2) return;
                     screenSizeInput.value += key.innerText;
                 }
-                else if(key.classList.contains('dot-key') && !cur.includes('.')) {
-                    screenSizeInput.value += cur === '' ? '0.' : '.';
-                }
-                else if(key.classList.contains('del-key')) {
-                    screenSizeInput.value = cur.slice(0, -1);
-                }
+                else if(key.classList.contains('dot-key') && !cur.includes('.')) screenSizeInput.value += cur === '' ? '0.' : '.';
+                else if(key.classList.contains('del-key')) screenSizeInput.value = cur.slice(0, -1);
             };
         });
         function hideKeyboard() { customKeyboard.classList.remove('show'); inputContainer.classList.remove('fake-input-focus'); }
         document.addEventListener('click', (e) => { if(!customKeyboard.contains(e.target) && !inputContainer.contains(e.target)) hideKeyboard(); });
 
-        // --- 绘制尺子 ---
         function drawRulers() {
             const dpr = window.devicePixelRatio || 1;
-            const isDark = document.body.getAttribute('data-weui-theme') === 'dark';
-            const color = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)";
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const color = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
             [canvasH, canvasV].forEach(c => {
                 const r = c.getBoundingClientRect();
                 c.width = r.width * dpr; c.height = r.height * dpr;
                 const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
-                ctx.strokeStyle = ctx.fillStyle = color; ctx.font = "10px sans-serif";
+                ctx.strokeStyle = ctx.fillStyle = color; ctx.font = '10px sans-serif';
                 const isHoriz = (c === canvasH); const max = isHoriz ? r.width : r.height;
                 ctx.clearRect(0,0,r.width,r.height); ctx.beginPath();
                 for (let mm = 0; mm * PX_PER_MM <= max; mm++) {
@@ -302,12 +259,11 @@
             });
         }
 
-        // --- 交互测量 ---
         function handlePointer(x, y, show) {
             const showGuide = document.getElementById('guide-switch').checked;
             const gH = document.getElementById('guide-h'), gV = document.getElementById('guide-v'), badge = document.getElementById('measure-badge');
             if (!show || !showGuide) { gH.style.display = gV.style.display = badge.style.display = 'none'; return; }
-            gH.style.display = gV.style.display = badge.style.display = 'block';
+            gH.style.display = gV.style.display = 'block'; badge.style.display = 'inline-flex';
             gH.style.top = y + 'px'; gV.style.left = x + 'px';
             let mmX = isFlipped ? (window.innerWidth - x - 44) : (x - 44);
             let mmY = isFlipped ? (window.innerHeight - y - 44) : (y - 44);
@@ -316,7 +272,6 @@
             badge.style.top = (y - 35) + 'px';
         }
 
-        // --- 滑块逻辑 ---
         const sliderInner = document.getElementById('sliderInner');
         function updateCardSize(percent) {
             const minW = 200, maxW = 450;
@@ -324,42 +279,26 @@
             document.getElementById('v-card-box').style.width = width + 'px';
             document.getElementById('v-card-box').style.height = (width * 0.63) + 'px';
             document.getElementById('sliderValue').innerText = Math.round(width);
-            document.getElementById('sliderHandler').style.left = (percent * 100) + '%';
-            document.getElementById('sliderTrack').style.width = (percent * 100) + '%';
+            sliderInner.value = Math.round(width);
         }
-        const onSliderMove = (e) => {
-            const rect = sliderInner.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            let p = (clientX - rect.left) / rect.width;
-            updateCardSize(Math.max(0, Math.min(1, p)));
-        };
-        sliderInner.addEventListener('touchstart', () => {
-            document.addEventListener('touchmove', onSliderMove);
-            document.addEventListener('touchend', () => document.removeEventListener('touchmove', onSliderMove), {once:true});
-        });
+        sliderInner.addEventListener('input', () => updateCardSize((Number(sliderInner.value) - 200) / 250));
 
-        // --- 核心校验逻辑封装 ---
         function runCalibration() {
             const val = parseFloat(screenSizeInput.value);
-            if (isNaN(val) || val < 2.0 || val > 100.0) { 
-                showToast('warn', '请输入正确的屏幕尺寸<br/>支持范围：2.0 - 100.0 英寸');
-                return; 
+            if (isNaN(val) || val < 2.0 || val > 100.0) {
+                showToast('warn', '请输入正确的屏幕尺寸<br>支持范围：2.0 - 100.0 英寸');
+                return;
             }
             const diag = Math.sqrt(window.screen.width**2 + window.screen.height**2);
             PX_PER_MM = (diag / val) / 25.4;
             localStorage.setItem('ruler_pxmm', PX_PER_MM);
-            drawRulers(); 
-            showToast('success'); 
+            drawRulers();
+            showToast('success');
             hideKeyboard();
         }
 
-        // --- 功能绑定 ---
         document.getElementById('calibrate-btn').onclick = runCalibration;
-        document.getElementById('kb-done-btn').onclick = (e) => {
-            e.stopPropagation();
-            runCalibration();
-        };
-
+        document.getElementById('kb-done-btn').onclick = (e) => { e.stopPropagation(); runCalibration(); };
         document.getElementById('btn-card-mode').onclick = () => document.getElementById('card-cali-overlay').style.display = 'flex';
         document.getElementById('card-cancel').onclick = () => document.getElementById('card-cali-overlay').style.display = 'none';
         document.getElementById('card-confirm').onclick = () => {
@@ -369,15 +308,17 @@
         };
 
         document.getElementById('flip-btn').onclick = () => { isFlipped = !isFlipped; document.body.className = isFlipped ? 'pos-br' : 'pos-tl'; setTimeout(drawRulers, 400); };
-        document.getElementById('btn-search-mode').onclick = () => document.getElementById('search-dialog').style.display = 'block';
-        document.getElementById('close-search').onclick = () => document.getElementById('search-dialog').style.display = 'none';
+        const searchDialog = document.getElementById('search-dialog');
+        document.getElementById('btn-search-mode').onclick = () => searchDialog.showModal();
+        document.getElementById('close-search').onclick = () => searchDialog.close();
         document.getElementById('confirm-search').onclick = () => {
-            const m = document.getElementById('phone-model-input').value || "手机";
-            window.open(`https://www.bing.com/search?q=${encodeURIComponent(m + " 屏幕尺寸 英寸")}`, '_blank');
+            const m = document.getElementById('phone-model-input').value || '手机';
+            window.open(`https://www.bing.com/search?q=${encodeURIComponent(m + ' 屏幕尺寸 英寸')}`, '_blank');
+            searchDialog.close();
         };
 
         const interactArea = (e) => {
-            if (e.target.closest('#control-panel, .weui-dialog, #card-cali-overlay, #custom-keyboard')) return;
+            if (e.target.closest('#control-panel, .glisse-dialog, #card-cali-overlay, #custom-keyboard')) return;
             const touch = e.touches ? e.touches[0] : e;
             handlePointer(touch.clientX, touch.clientY, true);
         };
@@ -385,12 +326,13 @@
         document.addEventListener('touchmove', interactArea);
         document.addEventListener('touchend', () => handlePointer(0,0,false));
 
-        // 通用 Toast 调用
         function showToast(type, msg) {
-            const t = document.getElementById(type === 'success' ? 'toast-success' : 'toast-warn');
-            if (msg) document.getElementById('warn-content').innerHTML = msg;
-            t.style.display = 'block'; 
-            setTimeout(() => t.style.display = 'none', type === 'success' ? 1500 : 2500);
+            clearTimeout(toastTimer);
+            const toast = document.getElementById('rulerToast');
+            toast.dataset.type = type;
+            document.getElementById('toastContent').innerHTML = msg || '校准成功';
+            toast.style.display = 'block';
+            toastTimer = setTimeout(() => toast.style.display = 'none', type === 'success' ? 1500 : 2500);
         }
 
         window.onresize = drawRulers;
@@ -399,14 +341,13 @@
         drawRulers();
         updateCardSize(0.5);
 
-        // --- 系统深色模式自适应 (修复位置：放到最后确保变量已定义) ---
         const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
         function handleThemeChange(e) {
-            document.body.setAttribute('data-weui-theme', e.matches ? 'dark' : 'light');
-            drawRulers(); 
+            document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+            drawRulers();
         }
         darkModeQuery.addEventListener('change', handleThemeChange);
-        handleThemeChange(darkModeQuery); 
+        handleThemeChange(darkModeQuery);
     </script>
 </body>
 </html>

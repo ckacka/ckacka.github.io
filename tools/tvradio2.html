@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ckacka数字电视</title>
-  <link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css">
+  <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--td-bg-color-page);
-      color: var(--td-text-color-primary);
+      background: transparent;
+      color: var(--lg-foreground);
       overflow: hidden;
       transition: background-color .3s, color .3s;
     }
@@ -25,7 +25,7 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: var(--td-bg-color-page);
+      background: transparent;
       position: relative;
       overflow: hidden;
     }
@@ -38,14 +38,14 @@
       align-items: center;
       gap: 4px;
       padding: 0 8px;
-      background: var(--td-bg-color-container);
-      border-bottom: 1px solid var(--td-component-stroke);
+      background: var(--lg-glass);
+      border-bottom: 1px solid var(--lg-separator);
       z-index: 10;
     }
     .app-title {
       font-size: 17px;
       font-weight: 600;
-      color: var(--td-text-color-primary);
+      color: var(--lg-foreground);
       white-space: nowrap;
     }
     .time-display {
@@ -56,40 +56,20 @@
       align-items: flex-end;
       line-height: 1.3;
     }
-    .time-date { font-size: 12px; color: var(--td-text-color-placeholder); }
+    .time-date { font-size: 12px; color: var(--lg-muted); }
     .time-clock {
       font-size: 13px;
       font-weight: 600;
-      color: var(--td-text-color-primary);
+      color: var(--lg-foreground);
       font-variant-numeric: tabular-nums;
     }
 
     /* ---------- Tabs 撑满剩余空间 ---------- */
-    .main-tabs {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      background: transparent;
-    }
-    .main-tabs .t-tabs__nav-wrap { flex-shrink: 0; }
-    .main-tabs .t-tabs__nav { width: 100%; }
-    .main-tabs .t-tabs__nav-item { flex: 1 1 0; display: flex; justify-content: center; }
-
-    .main-tabs .t-tabs__content {
-      flex: 1;
-      min-height: 0;
-      overflow: hidden;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .main-tabs .t-tab-panel {
-      flex: 1;
-      min-height: 0;
-      padding: 0;
-      overflow: hidden;
-    }
+    .main-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .tab-nav { flex: 0 0 auto; display: flex; margin: 10px 12px 0; }
+    .tab-nav > button { flex: 1; }
+    .tab-content { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .tab-panel { flex: 1; min-height: 0; overflow: hidden; }
 
     /* ---------- 面板通用 ---------- */
     .panel {
@@ -108,10 +88,10 @@
       aspect-ratio: 16 / 9;
       flex-shrink: 0;
       background: #000;
-      border-radius: var(--td-radius-medium, 8px);
+      border-radius: 16px;
       overflow: hidden;
       margin-bottom: 10px;
-      box-shadow: var(--td-shadow-1);
+      box-shadow: 0 10px 28px var(--lg-shadow);
     }
     .video-box video {
       display: block;
@@ -125,7 +105,7 @@
       flex-shrink: 0;
       font-size: 14px;
       font-weight: 600;
-      color: var(--td-brand-color);
+      color: var(--lg-fill);
       padding: 0 4px 8px;
       white-space: nowrap;
       overflow: hidden;
@@ -137,27 +117,27 @@
       flex: 1;
       min-height: 180px;
       overflow-y: auto;
-      background: var(--td-bg-color-container);
-      border: 1px solid var(--td-component-stroke);
-      border-radius: var(--td-radius-medium, 8px);
+      background: var(--lg-glass);
+      border: 1px solid var(--lg-separator);
+      border-radius: 16px;
       -webkit-overflow-scrolling: touch;
     }
     .channel-item {
       padding: 14px 16px;
       font-size: 14px;
       line-height: 1.4;
-      color: var(--td-text-color-primary);
-      border-bottom: 1px solid var(--td-component-stroke);
+      color: var(--lg-foreground);
+      border-bottom: 1px solid var(--lg-separator);
       cursor: pointer;
       transition: background .15s;
       user-select: none;
       word-break: break-all;
     }
     .channel-item:last-child { border-bottom: none; }
-    .channel-item:hover { background: var(--td-bg-color-container-hover); }
+    .channel-item:hover { background: var(--lg-hover); }
     .channel-item.is-active {
-      background: var(--td-brand-color-light);
-      color: var(--td-brand-color);
+      background: var(--lg-hover);
+      color: var(--lg-fill);
       font-weight: 600;
     }
 
@@ -166,11 +146,11 @@
       width: 100%;
       height: 400px;
       flex-shrink: 0;
-      border-radius: var(--td-radius-medium, 8px);
+      border-radius: 16px;
       overflow: hidden;
-      background: var(--td-bg-color-container);
-      border: 1px solid var(--td-component-stroke);
-      box-shadow: var(--td-shadow-1);
+      background: var(--lg-glass);
+      border: 1px solid var(--lg-separator);
+      box-shadow: 0 10px 28px var(--lg-shadow);
     }
     .live-container iframe { display: block; width: 100%; height: 100%; border: none; }
 
@@ -179,11 +159,11 @@
       width: 100%;
       height: 350px;
       flex-shrink: 0;
-      border-radius: var(--td-radius-medium, 8px);
+      border-radius: 16px;
       overflow: hidden;
-      background: var(--td-bg-color-container);
-      border: 1px solid var(--td-component-stroke);
-      box-shadow: var(--td-shadow-1);
+      background: var(--lg-glass);
+      border: 1px solid var(--lg-separator);
+      box-shadow: 0 10px 28px var(--lg-shadow);
     }
     .radio-container iframe { display: block; width: 100%; height: 100%; border: none; }
 
@@ -191,7 +171,7 @@
 
     .hint {
       font-size: 12px;
-      color: var(--td-text-color-placeholder);
+      color: var(--lg-muted);
       text-align: center;
       margin-top: 10px;
     }
@@ -203,14 +183,14 @@
       justify-content: space-between;
       padding: 14px 0;
       font-size: 15px;
-      color: var(--td-text-color-primary);
-      border-bottom: 1px solid var(--td-component-stroke);
+      color: var(--lg-foreground);
+      border-bottom: 1px solid var(--lg-separator);
     }
     .setting-row:last-child { border-bottom: none; }
 
     /* ---------- 公告链接 & 页脚 ---------- */
     .notice-link {
-      color: var(--td-brand-color);
+      color: var(--lg-fill);
       text-decoration: underline;
       font-weight: 500;
       white-space: nowrap;
@@ -219,25 +199,29 @@
       flex-shrink: 0;
       text-align: center;
       font-size: 11px;
-      color: var(--td-text-color-placeholder);
+      color: var(--lg-muted);
       padding: 8px;
-      background: var(--td-bg-color-page);
+      background: transparent;
     }
+    .top-bar.glisse-nav { border-radius: 0; }
+    .notice-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; margin: 10px 12px 0; padding: 10px 14px; color: var(--lg-muted); font-size: 12px; line-height: 1.5; }
+    .notice-text { flex: 1; min-width: 0; }
+    .playlist.glisse-card, .live-container.glisse-card, .radio-container.glisse-card { padding: 0; }
+    .drawer-backdrop { position: fixed; inset: 0; z-index: 1000; }
+    .settings-drawer { position: absolute; inset: 0 auto 0 0; width: min(84vw, 280px); max-width: none; max-height: none; border-radius: 0 26px 26px 0; overflow-y: auto; }
+    .settings-drawer.glisse-dialog { position: absolute; max-width: none; max-height: none; }
+    .refresh-btn.glisse-icon-button { position: absolute; }
+    .drawer-title { margin: 0; font-size: 17px; }
   </style>
+  <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
 <body>
 <div id="app">
   <div class="app-container">
 
     <!-- ================= 顶栏 ================= -->
-    <div class="top-bar">
-      <t-button variant="text" shape="square" @click="drawerVisible = true" title="打开菜单">
-        <template #icon>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
-          </svg>
-        </template>
-      </t-button>
+    <div class="top-bar glisse-nav">
+      <button class="glisse-icon-button" type="button" @click="drawerVisible = true" title="打开菜单" aria-label="打开菜单"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
       <span class="app-title">ckacka数字电视</span>
       <div class="time-display">
         <span class="time-date">{{ dateStr }}</span>
@@ -246,108 +230,63 @@
     </div>
 
     <!-- ================= 公告 ================= -->
-    <t-notice-bar
-      marquee
-      content="请勿相信本网页任何广告，注意保护个人隐私信息，谨防诈骗。推荐使用 Chrome 浏览器访问。"
-    >
-      <template #operation>
-        <a class="notice-link" href="https://www.google.cn/chrome/index.html" target="_blank">点我下载</a>
-      </template>
-    </t-notice-bar>
+    <div class="notice-bar glisse-card" role="note">
+      <span class="notice-text">请勿相信本网页任何广告，注意保护个人隐私信息，谨防诈骗。推荐使用 Chrome 浏览器访问。</span>
+      <a class="notice-link" href="https://www.google.cn/chrome/index.html" target="_blank" rel="noopener">点我下载</a>
+    </div>
 
     <!-- ================= 主体 Tabs ================= -->
-    <t-tabs v-model="activeTab" theme="card" class="main-tabs">
-
-      <!-- 看节目 -->
-      <t-tab-panel value="program" label="看节目">
-        <div class="panel">
-          <div class="video-box">
-            <video
-              ref="videoEl"
-              controls
-              playsinline
-              preload="auto"
-              :src="currentChannel.url">
-            </video>
-          </div>
-
-          <div class="program-title">正在播放：{{ currentChannel.name }}</div>
-
-          <!-- 频道列表：原生 div 渲染，保证一定显示 -->
-          <div ref="playlistRef" class="playlist">
-            <div
-              v-for="(ch, index) in channels"
-              :key="index"
-              class="channel-item"
-              :class="{ 'is-active': index === currentIndex }"
-              @click="playChannel(index)">
-              {{ ch.name }}
+    <div class="main-tabs">
+      <div class="tab-nav glisse-segmented" role="tablist" aria-label="内容分类">
+        <button type="button" role="tab" :class="{ active: activeTab === 'program' }" :aria-selected="activeTab === 'program'" @click="activeTab = 'program'">看节目</button>
+        <button type="button" role="tab" :class="{ active: activeTab === 'live' }" :aria-selected="activeTab === 'live'" @click="activeTab = 'live'">看直播</button>
+        <button type="button" role="tab" :class="{ active: activeTab === 'radio' }" :aria-selected="activeTab === 'radio'" @click="activeTab = 'radio'">听广播</button>
+      </div>
+      <div class="tab-content">
+        <section v-show="activeTab === 'program'" class="tab-panel" aria-label="看节目">
+          <div class="panel">
+            <div class="video-box"><video ref="videoEl" controls playsinline preload="auto" :src="currentChannel.url"></video></div>
+            <div class="program-title">正在播放：{{ currentChannel.name }}</div>
+            <div ref="playlistRef" class="playlist glisse-card">
+              <div v-for="(ch, index) in channels" :key="index" class="channel-item" :class="{ 'is-active': index === currentIndex }" @click="playChannel(index)">{{ ch.name }}</div>
             </div>
           </div>
-        </div>
-      </t-tab-panel>
+        </section>
 
-      <!-- 看直播 -->
-      <t-tab-panel value="live" label="看直播">
-        <div class="panel panel--scroll">
-          <div class="live-container">
-            <iframe
-              src="https://www.bilibili.com/blackboard/live/live-activity-player.html?cid=8178490&quality=0"
-              frameborder="no"
-              framespacing="0"
-              scrolling="no"
-              allowfullscreen="true">
-            </iframe>
+        <section v-show="activeTab === 'live'" class="tab-panel" aria-label="看直播">
+          <div class="panel panel--scroll">
+            <div class="live-container glisse-card"><iframe src="https://www.bilibili.com/blackboard/live/live-activity-player.html?cid=8178490&quality=0" frameborder="no" framespacing="0" scrolling="no" allowfullscreen="true"></iframe></div>
+            <p class="hint">直播内容来自 Bilibili，请确保网络畅通</p>
           </div>
-          <p class="hint">直播内容来自 Bilibili，请确保网络畅通</p>
-        </div>
-      </t-tab-panel>
+        </section>
 
-      <!-- 听广播 -->
-      <t-tab-panel value="radio" label="听广播">
-        <div class="panel panel--scroll">
-          <div class="radio-container">
-            <iframe :key="radioKey" :src="radioSrc"></iframe>
-            <t-button
-              class="refresh-btn"
-              theme="primary"
-              shape="circle"
-              title="刷新"
-              @click="refreshRadio">
-              <template #icon>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                  <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-                </svg>
-              </template>
-            </t-button>
+        <section v-show="activeTab === 'radio'" class="tab-panel" aria-label="听广播">
+          <div class="panel panel--scroll">
+            <div class="radio-container glisse-card">
+              <iframe :key="radioKey" :src="radioSrc"></iframe>
+              <button class="glisse-icon-button refresh-btn" type="button" title="刷新" aria-label="刷新广播" @click="refreshRadio"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+            </div>
+            <p class="hint">广播内容来自央广网</p>
           </div>
-          <p class="hint">广播内容来自央广网</p>
-        </div>
-      </t-tab-panel>
-
-    </t-tabs>
+        </section>
+      </div>
+    </div>
 
     <!-- ================= 页脚 ================= -->
     <div class="footer">本网页仅供个人学习，信息来源于互联网</div>
 
     <!-- ================= 设置抽屉 ================= -->
-    <t-drawer
-      v-model:visible="drawerVisible"
-      header="设置"
-      placement="left"
-      size="280px"
-      :footer="false">
-      <div class="setting-row">
-        <span>暗色模式</span>
-        <t-switch v-model="darkMode" @change="toggleDark" />
-      </div>
-    </t-drawer>
+    <div v-if="drawerVisible" class="drawer-backdrop glisse-backdrop" @click.self="drawerVisible = false">
+      <aside class="settings-drawer glisse-dialog">
+        <div class="glisse-dialog-header"><h2 class="drawer-title">设置</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="drawerVisible = false">×</button></div>
+        <div class="glisse-dialog-body"><div class="setting-row"><span>暗色模式</span><input class="glisse-switch" type="checkbox" v-model="darkMode" @change="toggleDark($event.target.checked)" aria-label="暗色模式"></div></div>
+      </aside>
+    </div>
 
   </div>
 </div>
 
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-<script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
 <script>
   const { createApp, ref, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
 
@@ -415,13 +354,8 @@
       const currentChannel = computed(() => channels[currentIndex.value] || channels[0]);
 
       const applyTheme = (dark) => {
-        if (dark) {
-          document.documentElement.setAttribute('theme-mode', 'dark');
-          localStorage.setItem('theme', 'dark');
-        } else {
-          document.documentElement.removeAttribute('theme-mode');
-          localStorage.setItem('theme', 'light');
-        }
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
       };
       const toggleDark = (val) => applyTheme(val);
 
@@ -489,10 +423,8 @@
       const refreshRadio = () => { radioKey.value += 1; };
 
       onMounted(() => {
-        if (localStorage.getItem('theme') === 'dark') {
-          darkMode.value = true;
-          applyTheme(true);
-        }
+        darkMode.value = localStorage.getItem('theme') === 'dark';
+        applyTheme(darkMode.value);
         updateTime();
         timer = setInterval(updateTime, 1000);
         setTimeout(loadAndPlay, 200);
@@ -522,7 +454,6 @@
     }
   });
 
-  app.use(TDesign);
   app.mount('#app');
 </script>
 </body>

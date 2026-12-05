@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>复古3GS相机</title>
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <style>
         /* --- 全局重置 --- */
         * {
@@ -27,21 +28,21 @@
         /* --- 顶部控制栏 --- */
         .top-bar {
             height: 60px;
-            background: linear-gradient(to bottom, #2d2d2d, #1a1a1a);
+            background: var(--lg-glass);
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 0 20px;
             color: #fff;
-            border-bottom: 1px solid #000;
+            border-bottom: 1px solid var(--lg-edge);
             z-index: 10;
         }
 
         .top-label {
             font-size: 14px;
             font-weight: bold;
-            color: #ccc;
-            text-shadow: 0 -1px 0 #000;
+            color: var(--lg-muted);
+            text-shadow: none;
         }
 
         /* 右上角：切换摄像头 */
@@ -53,55 +54,15 @@
 
         .camera-label {
             font-size: 12px;
-            color: #ccc;
+            color: var(--lg-muted);
         }
 
         .camera-switch {
             position: relative;
+            display: inline-flex;
+            align-items: center;
             width: 50px;
-            height: 20px;
-        }
-
-        .camera-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .camera-slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(to bottom, #444, #222);
-            border-radius: 10px;
-            border: 1px solid #111;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
-            transition: .4s;
-        }
-
-        .camera-slider:before {
-            position: absolute;
-            content: "";
-            height: 16px;
-            width: 16px;
-            left: 2px;
-            bottom: 1px;
-            background: linear-gradient(to bottom, #ccc, #888);
-            border-radius: 50%;
-            border: 1px solid #666;
-            transition: .4s;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
-        }
-
-        input:checked + .camera-slider {
-            background: linear-gradient(to bottom, #4a6b9e, #2a4a7a);
-        }
-
-        input:checked + .camera-slider:before {
-            transform: translateX(30px);
+            height: 28px;
         }
 
         /* --- 取景器区域 --- */
@@ -152,8 +113,8 @@
         /* --- 底部控制栏 --- */
         .bottom-bar {
             height: 140px;
-            background: linear-gradient(to bottom, #dcdcdc 0%, #b0b0b0 50%, #8c8c8c 100%);
-            border-top: 1px solid #efefef;
+            background: var(--lg-glass);
+            border-top: 1px solid var(--lg-edge);
             display: flex;
             justify-content: space-around;
             align-items: center;
@@ -164,9 +125,9 @@
         .gallery-btn {
             width: 50px;
             height: 50px;
-            background: #111;
-            border-radius: 4px;
-            border: 2px solid #fff;
+            background: var(--lg-glass);
+            border-radius: var(--glisse-radius-sm);
+            border: 0.5px solid var(--lg-edge);
             box-shadow: 0 2px 4px rgba(0,0,0,0.4);
             overflow: hidden;
             position: relative;
@@ -202,8 +163,11 @@
             width: 76px;
             height: 76px;
             border-radius: 50%;
-            background: linear-gradient(to bottom, #e6e6e6, #a1a1a1);
-            box-shadow: 0 3px 5px rgba(0,0,0,0.5);
+            background: var(--lg-glass);
+            border: 0.5px solid var(--lg-edge);
+            -webkit-backdrop-filter: blur(16px) saturate(1.5);
+            backdrop-filter: blur(16px) saturate(1.5);
+            box-shadow: 0 3px 12px var(--lg-shadow);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -221,8 +185,8 @@
             width: 60px;
             height: 60px;
             border-radius: 50%;
-            background: linear-gradient(to bottom, #666, #333);
-            border: 2px solid #222;
+            background: var(--lg-glass-active);
+            border: 1px solid var(--lg-edge);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -232,7 +196,7 @@
         .camera-icon {
             width: 30px;
             height: 24px;
-            background: #ccc;
+            background: var(--lg-muted);
             border-radius: 4px;
             position: relative;
             box-shadow: inset 0 1px 2px rgba(255,255,255,0.5);
@@ -245,7 +209,7 @@
             transform: translateX(-50%);
             width: 12px;
             height: 4px;
-            background: #ccc;
+            background: var(--lg-muted);
         }
         .camera-icon::after {
             content: '';
@@ -256,8 +220,8 @@
             width: 14px;
             height: 14px;
             border-radius: 50%;
-            background: #333;
-            border: 2px solid #555;
+            background: var(--lg-glass);
+            border: 2px solid var(--lg-edge);
         }
 
         /* 录像模式按钮样式 - 未录制时显示相机图标 */
@@ -265,8 +229,8 @@
             width: 60px;
             height: 60px;
             border-radius: 50%;
-            background: linear-gradient(to bottom, #666, #333);
-            border: 2px solid #222;
+            background: var(--lg-glass-active);
+            border: 1px solid var(--lg-edge);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -298,56 +262,14 @@
         .mode-label {
             font-size: 10px;
             font-weight: bold;
-            color: #444;
-            text-shadow: 0 1px 0 #fff;
+            color: var(--lg-muted);
+            text-shadow: none;
         }
 
         .mode-switch {
             position: relative;
             width: 50px;
             height: 28px;
-        }
-
-        .mode-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .mode-slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(to bottom, #8c8c8c, #666);
-            border-radius: 14px;
-            border: 1px solid #333;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
-            transition: .4s;
-        }
-
-        .mode-slider:before {
-            position: absolute;
-            content: "";
-            height: 22px;
-            width: 22px;
-            left: 2px;
-            bottom: 2px;
-            background: linear-gradient(to bottom, #f0f0f0, #ccc);
-            border-radius: 50%;
-            border: 1px solid #999;
-            transition: .4s;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-        }
-
-        input:checked + .mode-slider {
-            background: linear-gradient(to bottom, #ff4a4a, #cc0000);
-        }
-
-        input:checked + .mode-slider:before {
-            transform: translateX(22px);
         }
 
         /* --- 预览模态框 --- */
@@ -372,12 +294,13 @@
             display: flex;
             flex-direction: column;
             align-items: center;
+            padding: 16px;
         }
 
         .preview-img, .preview-video {
             width: 100%;
-            border-radius: 8px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            border-radius: var(--glisse-radius-sm);
+            box-shadow: 0 5px 15px var(--lg-shadow);
             display: none;
         }
 
@@ -393,10 +316,10 @@
 
         .preview-btn {
             padding: 10px 20px;
-            background: linear-gradient(to bottom, #dcdcdc, #b0b0b0);
-            border: none;
-            border-radius: 4px;
-            color: #333;
+            background: var(--lg-glass);
+            border: 0.5px solid var(--lg-edge);
+            border-radius: 999px;
+            color: var(--lg-foreground);
             font-weight: bold;
             font-size: 16px;
             cursor: pointer;
@@ -425,15 +348,15 @@
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
-<body>
-    <div class="top-bar">
+<body class="glisse-immersive">
+    <div class="top-bar glisse-surface">
         <div class="top-label">复古3GS相机</div>
         <div class="camera-switch-container">
             <div class="camera-label" id="cameraLabel">后置</div>
             <label class="camera-switch">
-                <input type="checkbox" id="cameraSwitch">
-                <span class="camera-slider"></span>
+                <input type="checkbox" id="cameraSwitch" class="glisse-switch">
             </label>
         </div>
     </div>
@@ -445,8 +368,8 @@
         <div id="error-msg">请允许摄像头权限或使用HTTPS访问本页面</div>
     </div>
 
-    <div class="bottom-bar">
-        <div class="gallery-btn" id="galleryBtn">
+    <div class="bottom-bar glisse-surface">
+        <div class="gallery-btn glisse-surface" id="galleryBtn">
             <img id="photoPreview" alt="最近的照片/视频">
             <div class="video-indicator" id="videoIndicator"></div>
         </div>
@@ -462,20 +385,19 @@
         <div class="mode-switch-container">
             <div class="mode-label" id="modeLabel">拍照</div>
             <label class="mode-switch">
-                <input type="checkbox" id="modeSwitch">
-                <span class="mode-slider"></span>
+                <input type="checkbox" id="modeSwitch" class="glisse-switch">
             </label>
         </div>
     </div>
 
     <!-- 照片/视频预览模态框 -->
-    <div class="preview-modal" id="previewModal">
-        <div class="preview-content">
+    <div class="preview-modal glisse-backdrop" id="previewModal">
+        <div class="preview-content glisse-dialog">
             <img id="previewImage" class="preview-img" alt="照片预览">
             <video id="previewVideo" class="preview-video" controls></video>
             <div class="preview-controls">
-                <button class="preview-btn" id="downloadBtn">下载</button>
-                <button class="preview-btn" id="closeBtn">返回相机</button>
+                <button class="preview-btn glisse-button is-primary" id="downloadBtn">下载</button>
+                <button class="preview-btn glisse-button" id="closeBtn">返回相机</button>
             </div>
         </div>
     </div>

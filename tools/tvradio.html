@@ -1,37 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ckacka数字电视</title>
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <style>
-        /* --- 全局变量配置 --- */
         :root {
-            /* 亮色主题变量 */
-            --primary-color: #006cff;
-            --primary-dark: #0050c2;
-            --bg-color: #f5f5f5;
-            --surface-color: #ffffff;
-            --text-main: #333333;
-            --text-light: #ffffff;
-            --text-secondary: #666666;
-            --border-color: #e0e0e0;
-            --shadow-color: rgba(0, 0, 0, 0.1);
             --spacing: 16px;
-            --radius: 12px;
-        }
-
-        /* 暗色主题变量 */
-        [data-theme="dark"] {
-            --primary-color: #2a7fff;
-            --primary-dark: #1a6fe0;
-            --bg-color: #121212;
-            --surface-color: #1e1e1e;
-            --text-main: #ffffff;
-            --text-light: #ffffff;
-            --text-secondary: #b0b0b0;
-            --border-color: #333333;
-            --shadow-color: rgba(0, 0, 0, 0.3);
+            --radius: var(--glisse-radius-sm);
         }
 
         /* --- 基础重置 --- */
@@ -43,9 +20,9 @@
         }
         
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--glisse-page-background);
+            color: var(--lg-foreground);
             height: 100vh;
             overflow: hidden;
             display: flex;
@@ -57,7 +34,7 @@
         .app-container {
             width: 100%;
             max-width: 600px;
-            background: var(--bg-color);
+            background: transparent;
             display: flex;
             flex-direction: column;
             height: 100%;
@@ -66,13 +43,13 @@
 
         /* --- 安卓原生风格顶栏 --- */
         .top-bar {
-            background-color: var(--surface-color);
-            color: var(--text-main);
+            background-color: var(--lg-glass);
+            color: var(--lg-foreground);
             height: 56px;
             display: flex;
             align-items: center;
             padding: 0 var(--spacing);
-            box-shadow: 0 1px 3px var(--shadow-color);
+            box-shadow: 0 1px 3px var(--lg-shadow);
             flex-shrink: 0;
             z-index: 100;
             position: relative;
@@ -90,17 +67,17 @@
             justify-content: center;
             margin-right: 12px;
             cursor: pointer;
-            color: var(--text-main);
+            color: var(--lg-foreground);
             transition: background-color 0.2s;
         }
 
         .menu-btn:hover, .menu-btn:active {
-            background-color: rgba(0, 0, 0, 0.05);
+            background-color: var(--lg-hover);
         }
 
         [data-theme="dark"] .menu-btn:hover, 
         [data-theme="dark"] .menu-btn:active {
-            background-color: rgba(255, 255, 255, 0.1);
+            background-color: var(--lg-hover);
         }
 
         .menu-btn svg {
@@ -129,13 +106,13 @@
         
         .time-date { 
             font-size: 13px; 
-            color: var(--text-secondary);
+            color: var(--lg-muted);
         }
         
         .time-clock { 
             font-size: 13px; 
             font-weight: 500;
-            color: var(--text-main);
+            color: var(--lg-foreground);
         }
 
         /* --- 侧拉栏 (Drawer) --- */
@@ -157,13 +134,13 @@
             visibility: visible;
         }
 
-        .drawer {
+        .drawer.glisse-surface {
             position: fixed;
             top: 0;
             left: 0;
             width: 280px;
             height: 100%;
-            background-color: var(--surface-color);
+            background-color: var(--lg-glass);
             box-shadow: 2px 0 12px rgba(0, 0, 0, 0.2);
             transform: translateX(-100%);
             transition: transform 0.3s ease-out;
@@ -179,7 +156,7 @@
         /* 侧拉栏头部 */
         .drawer-header {
             padding: 20px var(--spacing) 16px;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--lg-separator);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -188,7 +165,7 @@
         .drawer-title {
             font-size: 20px;
             font-weight: 500;
-            color: var(--text-main);
+            color: var(--lg-foreground);
         }
 
         .drawer-close {
@@ -201,17 +178,17 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            color: var(--text-secondary);
+            color: var(--lg-muted);
             transition: background-color 0.2s;
         }
 
         .drawer-close:hover, .drawer-close:active {
-            background-color: rgba(0, 0, 0, 0.05);
+            background-color: var(--lg-hover);
         }
 
         [data-theme="dark"] .drawer-close:hover, 
         [data-theme="dark"] .drawer-close:active {
-            background-color: rgba(255, 255, 255, 0.1);
+            background-color: var(--lg-hover);
         }
 
         .drawer-close svg {
@@ -233,7 +210,7 @@
             align-items: center;
             justify-content: space-between;
             padding: 16px 0;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--lg-separator);
         }
 
         .setting-item:last-child {
@@ -242,71 +219,34 @@
 
         .setting-label {
             font-size: 16px;
-            color: var(--text-main);
+            color: var(--lg-foreground);
         }
 
         /* Switch开关样式 */
         .switch {
             position: relative;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
             width: 52px;
             height: 28px;
         }
 
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            transition: .3s;
-            border-radius: 34px;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 20px;
-            width: 20px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            transition: .3s;
-            border-radius: 50%;
-        }
-
-        input:checked + .slider {
-            background-color: var(--primary-color);
-        }
-
-        input:checked + .slider:before {
-            transform: translateX(24px);
-        }
-
         /* --- 滚动公告 --- */
         .notice-bar {
-            background-color: #fff3cd;
-            color: #856404;
+            background-color: var(--lg-glass);
+            color: var(--lg-foreground);
             font-size: 12px;
             padding: 8px 0;
             overflow: hidden;
             white-space: nowrap;
-            border-bottom: 1px solid #ffeeba;
+            border-bottom: 1px solid var(--lg-separator);
             flex-shrink: 0;
         }
         
         [data-theme="dark"] .notice-bar {
-            background-color: #332701;
-            color: #ffd54f;
-            border-bottom-color: #665200;
+            background-color: var(--lg-glass);
+            color: var(--lg-foreground);
+            border-bottom-color: var(--lg-separator);
         }
         
         .notice-content {
@@ -322,63 +262,57 @@
         
         /* 公告中的超链接样式 */
         .notice-link {
-            color: #0066cc;
+            color: var(--lg-fill);
             text-decoration: underline;
             font-weight: 500;
             margin-left: 8px;
         }
         
-        .notice-link:hover {
-            color: #004d99;
-        }
-        
-        [data-theme="dark"] .notice-link {
-            color: #4dabf5;
-        }
-        
+        .notice-link:hover,
+        [data-theme="dark"] .notice-link,
         [data-theme="dark"] .notice-link:hover {
-            color: #74c0fc;
+            color: var(--lg-fill);
         }
 
         /* --- 标签页切换 (Tabs) --- */
         .tabs-container {
-            background: var(--surface-color);
+            background: var(--lg-glass);
             padding: 10px var(--spacing);
             flex-shrink: 0;
         }
         
-        .tabs {
+        .tabs.glisse-segmented {
             display: flex;
-            background: #eef2f6;
-            border-radius: 8px;
+            background: var(--lg-segment-track);
+            border-radius: 999px;
             padding: 4px;
         }
         
         [data-theme="dark"] .tabs {
-            background: #2d2d2d;
+            background: var(--lg-segment-track);
         }
         
-        .tab {
+        .tabs .tab {
             flex: 1;
             text-align: center;
             padding: 8px 0;
             font-size: 14px;
             font-weight: 500;
-            color: #666;
-            border-radius: 6px;
+            color: var(--lg-muted);
+            border-radius: 999px;
             cursor: pointer;
             transition: all 0.2s;
         }
         
         [data-theme="dark"] .tab {
-            color: #b0b0b0;
+            color: var(--lg-muted);
         }
         
         .tab.active {
-            background-color: var(--surface-color);
-            color: var(--primary-color);
+            background-color: var(--lg-glass);
+            color: var(--lg-fill);
             font-weight: bold;
-            box-shadow: 0 1px 3px var(--shadow-color);
+            box-shadow: 0 1px 3px var(--lg-shadow);
         }
 
         /* --- 内容区域 --- */
@@ -401,7 +335,7 @@
             background: #000;
             border-radius: var(--radius);
             overflow: hidden;
-            box-shadow: 0 4px 12px var(--shadow-color);
+            box-shadow: 0 4px 12px var(--lg-shadow);
             flex-shrink: 0;
             margin-bottom: 12px;
         }
@@ -416,7 +350,7 @@
         .program-title {
             font-size: 15px;
             font-weight: bold;
-            color: var(--primary-color);
+            color: var(--lg-fill);
             margin-bottom: 10px;
             padding-left: 4px;
             flex-shrink: 0;
@@ -426,7 +360,7 @@
         .playlist {
             flex: 1;
             overflow-y: auto;
-            background: var(--surface-color);
+            background: var(--lg-glass);
             border-radius: var(--radius);
             padding: 8px 0;
         }
@@ -438,9 +372,9 @@
             text-align: left;
             background: transparent;
             border: none;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--lg-separator);
             font-size: 14px;
-            color: var(--text-main);
+            color: var(--lg-foreground);
             cursor: pointer;
             transition: background 0.2s;
         }
@@ -450,20 +384,24 @@
         }
         
         .channel-item:hover { 
-            background-color: rgba(0, 0, 0, 0.05); 
+            background-color: var(--lg-hover);
         }
         
         [data-theme="dark"] .channel-item:hover { 
-            background-color: rgba(255, 255, 255, 0.05); 
+            background-color: var(--lg-hover);
         }
         
         /* 选中状态 */
         .channel-item.active {
-            color: var(--primary-color);
-            background-color: rgba(0, 108, 255, 0.1);
+            color: var(--lg-fill);
+            background-color: color-mix(in srgb, var(--lg-fill) 12%, transparent);
             font-weight: bold;
-            border-left: 4px solid var(--primary-color);
+            border-left: 4px solid var(--lg-fill);
             padding-left: 16px;
+        }
+
+        .live-info {
+            padding: 4px 8px;
         }
 
         /* --- 直播：容器及高度优化 --- */
@@ -472,9 +410,9 @@
             height: 400px;
             border-radius: var(--radius);
             overflow: hidden;
-            background: var(--surface-color);
+            background: var(--lg-glass);
             position: relative;
-            box-shadow: 0 2px 8px var(--shadow-color);
+            box-shadow: 0 2px 8px var(--lg-shadow);
             margin-bottom: 16px;
         }
         
@@ -490,9 +428,9 @@
             height: 350px;
             border-radius: var(--radius);
             overflow: hidden;
-            background: var(--surface-color);
+            background: var(--lg-glass);
             position: relative;
-            box-shadow: 0 2px 8px var(--shadow-color);
+            box-shadow: 0 2px 8px var(--lg-shadow);
             margin-bottom: 16px;
         }
         
@@ -503,14 +441,15 @@
         }
 
         /* --- 广播：实心刷新按钮 --- */
-        .refresh-btn {
+        .refresh-btn.glisse-icon-button {
             position: absolute;
+            min-height: 48px;
             bottom: 16px;
             right: 16px;
             width: 48px;
             height: 48px;
             border-radius: 50%;
-            background: var(--primary-color);
+            background: var(--lg-fill);
             color: white;
             border: none;
             box-shadow: 0 4px 12px rgba(0, 108, 255, 0.4);
@@ -524,7 +463,8 @@
         
         .refresh-btn:hover, .refresh-btn:active { 
             transform: scale(0.95); 
-            background: var(--primary-dark); 
+            background: var(--lg-fill);
+            filter: brightness(0.92);
         }
         
         .refresh-btn svg { 
@@ -537,19 +477,20 @@
         footer {
             text-align: center;
             font-size: 11px;
-            color: var(--text-secondary);
+            color: var(--lg-muted);
             padding: 8px;
-            background: var(--bg-color);
+            background: var(--glisse-page-background);
             flex-shrink: 0;
         }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
-<body>
+<body class="glisse-immersive">
 
 <div class="app-container">
     
-    <div class="top-bar">
-        <button class="menu-btn" onclick="openDrawer()" title="打开菜单">
+    <div class="top-bar glisse-surface">
+        <button class="menu-btn glisse-icon-button" onclick="openDrawer()" title="打开菜单">
             <svg viewBox="0 0 24 24">
                 <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
             </svg>
@@ -561,11 +502,11 @@
         </div>
     </div>
 
-    <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
-    <div class="drawer" id="drawer">
+    <div class="drawer-overlay glisse-backdrop" id="drawerOverlay" onclick="closeDrawer()"></div>
+    <div class="drawer glisse-surface" id="drawer">
         <div class="drawer-header">
             <h2 class="drawer-title">设置</h2>
-            <button class="drawer-close" onclick="closeDrawer()" title="关闭">
+            <button class="drawer-close glisse-icon-button" onclick="closeDrawer()" title="关闭">
                 <svg viewBox="0 0 24 24">
                     <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
                 </svg>
@@ -575,25 +516,24 @@
             <div class="setting-item">
                 <span class="setting-label">暗色模式</span>
                 <label class="switch">
-                    <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()">
-                    <span class="slider"></span>
+                    <input type="checkbox" id="darkModeToggle" class="glisse-switch" onchange="toggleDarkMode()">
                 </label>
             </div>
         </div>
     </div>
 
-    <div class="notice-bar">
+    <div class="notice-bar glisse-surface">
         <div class="notice-content">
             请勿相信本网页任何广告，注意保护个人隐私信息，谨防诈骗。推荐使用 Chrome 浏览器访问。
             <a href="https://www.google.cn/chrome/index.html" target="_blank" class="notice-link">点我下载</a>
         </div>
     </div>
 
-    <div class="tabs-container">
-        <div class="tabs">
-            <div class="tab active" onclick="switchTab('program')">看节目</div>
-            <div class="tab" onclick="switchTab('live')">看直播</div>
-            <div class="tab" onclick="switchTab('radio')">听广播</div>
+    <div class="tabs-container glisse-surface">
+        <div class="tabs glisse-segmented">
+            <button type="button" class="tab active" onclick="switchTab('program')">看节目</button>
+            <button type="button" class="tab" onclick="switchTab('live')">看直播</button>
+            <button type="button" class="tab" onclick="switchTab('radio')">听广播</button>
         </div>
     </div>
 
@@ -603,26 +543,26 @@
         
         <div class="program-title" id="currentProgramText">正在播放：加载中...</div>
 
-        <div class="playlist" id="playlist">
+        <div class="playlist glisse-card" id="playlist">
         </div>
     </div>
 
     <div id="tab-live" class="content-area">
-        <div class="live-container">
+        <div class="live-container glisse-card">
             <iframe src="https://www.bilibili.com/blackboard/live/live-activity-player.html?cid=8178490&quality=0" frameborder="no" framespacing="0" scrolling="no" encrypted-media allowfullscreen="true"></iframe>
         </div>
         
-        <div class="live-info">
-            <p style="font-size: 13px; color: var(--text-secondary); text-align: center; margin-top: 8px;">
+        <div class="live-info glisse-card">
+            <p style="font-size: 13px; color: var(--lg-muted); text-align: center; margin-top: 8px;">
                 直播内容来自Bilibili，请确保网络畅通
             </p>
         </div>
     </div>
 
     <div id="tab-radio" class="content-area">
-        <div class="radio-container">
+        <div class="radio-container glisse-card">
             <iframe id="radioIframe" src="https://m.cnr.cn/#/pages/broadcast/broadcast"></iframe>
-            <button class="refresh-btn" onclick="refreshRadio()" title="刷新">
+            <button class="refresh-btn glisse-icon-button" onclick="refreshRadio()" title="刷新">
                 <svg viewBox="0 0 24 24">
                     <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
                 </svg>
@@ -630,7 +570,7 @@
         </div>
     </div>
 
-    <footer>
+    <footer class="glisse-surface">
         本网页仅供个人学习，信息来源于互联网
     </footer>
 </div>
@@ -707,7 +647,7 @@
             document.documentElement.setAttribute('data-theme', 'dark');
             localStorage.setItem('theme', 'dark');
         } else {
-            document.documentElement.removeAttribute('data-theme');
+            document.documentElement.setAttribute('data-theme', 'light');
             localStorage.setItem('theme', 'light');
         }
     }
@@ -721,6 +661,7 @@
             document.documentElement.setAttribute('data-theme', 'dark');
             toggle.checked = true;
         } else {
+            document.documentElement.setAttribute('data-theme', 'light');
             toggle.checked = false;
         }
     }

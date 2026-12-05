@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<meta name="theme-color" content="#6750A4">
+<meta name="theme-color" content="#0088ff">
 <meta name="description" content="一个集合了常用小工具和网页应用的工具箱。">
 
 <!-- PWA 配置 -->
@@ -20,63 +20,48 @@
 
 <title>树洞工具箱</title>
 
-<link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css">
+<link rel="stylesheet" href="assets/vendor/glisse/styles.css">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',system-ui,sans-serif;
-  background:var(--td-bg-color-page);
-  color:var(--td-text-color-primary);
-  transition:background-color .3s,color .3s;
-  min-height:100vh
-}
+body{min-height:100vh}
 #app{min-height:100vh}
-.t-dialog{max-width:92vw}
-.app-shell{min-height:100vh;display:flex;flex-direction:column;transition:margin-left .3s}
+.app-shell{min-height:100vh;display:flex;flex-direction:column;transition:margin-left .3s var(--lg-ease)}
 .app-shell.shifted{margin-left:280px}
-.app-bar{
+.app-bar.glisse-surface{
   position:sticky;top:0;z-index:100;
-  display:flex;align-items:center;gap:6px;
+  display:flex;align-items:center;gap:8px;
   height:64px;padding:0 12px;
   padding-top:env(safe-area-inset-top);
   box-sizing:content-box;
-  background:var(--td-bg-color-container);
-  border-bottom:1px solid var(--td-component-stroke)
+  border:0;border-bottom:1px solid var(--lg-edge);
+  border-radius:0;
+  background:var(--lg-glass)
 }
-.app-bar.scrolled{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.app-bar.scrolled{box-shadow:0 6px 20px var(--lg-shadow)}
 .app-bar-middle{flex:1;min-width:0;display:flex;align-items:center}
-.app-bar-middle .t-input{width:100%}
+.app-bar-middle .search-field{width:100%}
 .app-bar-title{font-size:18px;font-weight:600;margin:0}
 .app-bar-right{display:flex;align-items:center;flex-shrink:0}
+.search-clear{
+  width:26px;height:26px;padding:0;border:0;border-radius:50%;
+  color:var(--lg-muted);background:var(--lg-hover);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto
+}
 .container{max-width:1200px;margin:0 auto;padding:0 16px;width:100%}
 .page-wrap{flex:1;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .section-title{font-size:18px;font-weight:600;margin:18px 0 8px}
-.empty-tip{
-  grid-column:1/-1;text-align:center;padding:40px;
-  color:var(--td-text-color-placeholder);font-size:14px
-}
+.empty-tip{grid-column:1/-1;font-size:14px}
 .filters-section{
   position:sticky;top:calc(64px + env(safe-area-inset-top));
-  z-index:90;background:var(--td-bg-color-page);padding:6px 0
+  z-index:90;padding:6px 0;background:var(--lg-surface);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);
+  backdrop-filter:blur(18px) saturate(1.5)
 }
-.category-scroll{
-  display:flex;gap:8px;overflow-x:auto;padding:4px 0;
-  scrollbar-width:none
-}
+.category-scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .category-scroll::-webkit-scrollbar{display:none}
-.category-chip{
-  flex-shrink:0;padding:6px 14px;border-radius:999px;
-  border:1px solid var(--td-component-stroke);
-  background:var(--td-bg-color-container);
-  color:var(--td-text-color-secondary);
-  font-size:14px;font-family:inherit;cursor:pointer;white-space:nowrap
-}
-.category-chip.active{
-  background:var(--td-brand-color);color:#fff;
-  border-color:var(--td-brand-color)
-}
+.category-chip{flex-shrink:0}
 .tools-grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
   gap:12px;padding:12px 0
@@ -84,167 +69,186 @@ body{
 @media(min-width:600px){
   .tools-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
 }
-.tool-card{
-  position:relative;display:flex;flex-direction:column;
-  align-items:center;text-align:center;padding:20px 12px;
-  border-radius:16px;background:var(--td-bg-color-container);
-  border:1px solid var(--td-component-stroke);
-  cursor:pointer;user-select:none;
-  transition:transform .2s,box-shadow .2s
+.tool-card.glisse-card{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:20px 12px;cursor:pointer;user-select:none;
+  transition:transform .2s var(--lg-ease),box-shadow .2s var(--lg-ease)
 }
-.tool-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .tool-card:active{transform:scale(.97)}
 .tool-icon{
   width:52px;height:52px;border-radius:14px;
-  background:var(--td-brand-color-light);
-  color:var(--td-brand-color);
+  background:var(--lg-highlight);color:var(--lg-fill);
   display:flex;align-items:center;justify-content:center;margin-bottom:10px
 }
 .tool-name{font-size:15px;font-weight:500;margin-bottom:4px}
 .tool-desc{
-  font-size:12px;line-height:1.4;color:var(--td-text-color-secondary);
+  font-size:12px;line-height:1.4;color:var(--lg-muted);
   display:-webkit-box;-webkit-line-clamp:2;
   -webkit-box-orient:vertical;overflow:hidden
 }
-.favorite-btn{
-  position:absolute;top:6px;right:6px;width:30px;height:30px;
-  border-radius:50%;border:none;background:transparent;
-  cursor:pointer;display:flex;align-items:center;justify-content:center;
-  color:var(--td-text-color-placeholder);z-index:2
+.tool-card .favorite-btn{
+  position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:32px;
+  padding:0;border:0;background:transparent;box-shadow:none;
+  color:var(--lg-placeholder);z-index:2
 }
-.favorite-btn.favorited{color:var(--td-error-color)}
+.favorite-btn.favorited{color:var(--lg-destructive)}
 .discover-wrap{padding-top:12px}
-.discover-header{
-  display:flex;align-items:center;justify-content:space-between;
-  width:100%;gap:8px
+.discover-card{overflow:hidden;margin-bottom:12px}
+.discover-header{display:flex;align-items:center;width:100%;gap:8px;padding:7px 10px 7px 16px}
+.discover-toggle{
+  display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:42px;
+  padding:0;border:0;color:var(--lg-foreground);background:transparent;
+  text-align:left;cursor:pointer
 }
-.discover-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}
+.discover-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;flex:1;min-width:0}
+.collapse-arrow{display:flex;transition:transform .2s var(--lg-ease)}
+.collapse-arrow.expanded{transform:rotate(180deg)}
+.discover-content{padding:0 12px 12px}
 .webview-wrap{position:relative;width:100%;height:500px}
-.webview{width:100%;height:500px;border:none;display:block}
+.webview{width:100%;height:500px;border:0;border-radius:12px;display:block;background:#fff}
 .webview-loading{
-  position:absolute;inset:0;display:flex;align-items:center;
-  justify-content:center;background:var(--td-bg-color-container);z-index:1
+  position:absolute;inset:0;display:flex;align-items:center;border-radius:12px;
+  justify-content:center;background:var(--lg-surface);z-index:1
 }
 .iframe-error{text-align:center;padding:16px;max-width:280px}
-.iframe-error p{
-  margin:0 0 12px;font-size:13px;line-height:1.6;
-  color:var(--td-text-color-secondary)
-}
-.capsule-bar{
+.iframe-error p{margin:0 0 12px;font-size:13px;line-height:1.6;color:var(--lg-muted)}
+.capsule-bar.glisse-nav{
   position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
-  transform:translateX(-50%);z-index:500;display:flex;gap:4px;
-  padding:6px;border-radius:999px;background:var(--td-bg-color-container);
-  box-shadow:0 6px 24px rgba(0,0,0,.14),0 0 0 1px var(--td-component-stroke);
-  backdrop-filter:blur(12px)
+  transform:translateX(-50%);z-index:500;display:flex;gap:4px;padding:6px
 }
 .capsule-item{
-  display:flex;align-items:center;gap:6px;padding:10px 18px;
-  border-radius:999px;font-size:14px;font-weight:500;
-  color:var(--td-text-color-secondary);cursor:pointer;
-  user-select:none;transition:all .25s;white-space:nowrap
+  display:flex;align-items:center;gap:6px;padding:10px 18px;border:0;
+  border-radius:999px;font-size:14px;font-weight:500;font-family:inherit;
+  color:var(--lg-muted);background:transparent;cursor:pointer;
+  user-select:none;transition:all .25s var(--lg-ease);white-space:nowrap
 }
 .capsule-item.active{
-  background:var(--td-brand-color);color:#fff;
-  box-shadow:0 4px 12px rgba(103,80,164,.3)
+  background:var(--lg-fill);color:#fff;
+  box-shadow:0 4px 12px color-mix(in srgb,var(--lg-fill) 30%,transparent)
 }
-.capsule-item:not(.active):hover{background:var(--td-bg-color-container-hover)}
+.capsule-item:not(.active):hover{background:var(--lg-hover)}
 @media(max-width:400px){
   .capsule-item{padding:9px 12px;font-size:13px;gap:4px}
 }
-.back-top{
-  position:fixed;right:20px;
-  bottom:calc(100px + env(safe-area-inset-bottom));z-index:400
+.back-top.glisse-icon-button{
+  position:fixed;right:20px;bottom:calc(100px + env(safe-area-inset-bottom));
+  z-index:400;color:#fff;background:var(--lg-fill)
 }
+.app-drawer.glisse-surface{
+  position:fixed;inset:0 auto 0 0;width:280px;z-index:1000;
+  display:flex;flex-direction:column;border-radius:0;
+  background:var(--lg-surface);color:var(--lg-foreground);outline:0
+}
+.app-drawer.drawer-modal{z-index:1200}
+.drawer-backdrop{position:fixed;inset:0;z-index:1100}
+.drawer-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(16px + env(safe-area-inset-top)) 16px 16px;
+  border-bottom:1px solid var(--lg-separator)
+}
+.drawer-title{font-size:18px;font-weight:600}
+.drawer-body{flex:1;min-height:0;overflow-y:auto;padding:16px}
 .drawer-profile{
   display:flex;align-items:center;gap:14px;
-  padding:8px 0 18px;border-bottom:1px solid var(--td-component-stroke)
+  padding:8px 0 18px;border-bottom:1px solid var(--lg-separator)
 }
 .drawer-avatar{
   position:relative;width:52px;height:52px;border-radius:50%;
-  background:var(--td-brand-color-light);color:var(--td-brand-color);
+  background:var(--lg-highlight);color:var(--lg-fill);
   display:flex;align-items:center;justify-content:center;
   cursor:pointer;flex-shrink:0
 }
 .drawer-name{font-size:15px;font-weight:600}
-.drawer-version{font-size:12px;color:var(--td-text-color-secondary);margin-top:4px}
+.drawer-version{font-size:12px;color:var(--lg-muted);margin-top:4px}
 .click-counter{
   position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;
-  padding:0 4px;border-radius:10px;background:var(--td-brand-color);
+  padding:0 4px;border-radius:10px;background:var(--lg-fill);
   color:#fff;font-size:12px;font-weight:700;
   display:flex;align-items:center;justify-content:center
 }
 .drawer-menu{padding:8px 0}
 .drawer-menu-item{
-  display:flex;align-items:center;gap:12px;padding:14px 4px;
-  cursor:pointer;border-bottom:1px solid var(--td-component-stroke);
-  color:var(--td-text-color-primary)
+  display:flex;align-items:center;gap:12px;padding:14px 8px;
+  cursor:pointer;border-bottom:1px solid var(--lg-separator);
+  border-radius:12px;color:var(--lg-foreground)
 }
-.drawer-menu-item:last-child{border-bottom:none}
+.drawer-menu-item[role="button"]:hover{background:var(--lg-hover)}
+.drawer-menu-item:last-child{border-bottom:0}
 .menu-text{flex:1;font-size:14px;font-weight:500}
-.menu-arrow{color:var(--td-text-color-placeholder)}
-.drawer-footer{
-  text-align:center;font-size:12px;line-height:1.8;
-  color:var(--td-text-color-placeholder);padding:8px 0
+.menu-arrow{color:var(--lg-placeholder)}
+.app-drawer .drawer-footer{
+  text-align:center;font-size:12px;line-height:1.8;color:var(--lg-placeholder);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--lg-separator)
 }
 .drawer-footer-sub{font-size:11px;opacity:.8;word-break:break-all}
+.settings-dialog{width:min(420px,92vw)}
+.confirm-dialog,.about-dialog{width:min(320px,92vw)}
+.easter-dialog{width:min(520px,92vw)}
+.pwa-dialog{width:min(360px,92vw)}
+.dialog-title{margin:0;font-size:17px;font-weight:600}
+.dialog-actions{display:flex;gap:12px}
+.dialog-actions .glisse-button{flex:1}
+.block-button{width:100%}
+.settings-tabs.glisse-segmented{display:flex;width:100%;margin-bottom:16px}
+.settings-tabs>button{flex:1}
 .manage-item{
   display:flex;align-items:center;gap:6px;
-  padding:10px 4px;border-bottom:1px solid var(--td-component-stroke)
+  padding:10px 4px;border-bottom:1px solid var(--lg-separator)
 }
-.manage-item:last-child{border-bottom:none}
-.order-btns{display:flex;flex-direction:column}
+.manage-item:last-child{border-bottom:0}
+.order-btns{display:flex;flex-direction:column;gap:2px}
+.order-btns .glisse-icon-button{width:28px;height:26px;min-height:26px;padding:0;box-shadow:none}
+.manage-item>.glisse-icon-button{width:34px;height:34px;min-height:34px;padding:0;box-shadow:none}
 .manage-info{flex:1;min-width:0}
-.manage-title{
-  font-size:14px;font-weight:500;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis
-}
+.manage-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .manage-url{
-  font-size:11px;color:var(--td-text-color-placeholder);
+  font-size:11px;color:var(--lg-placeholder);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px
 }
 .form-item{margin-bottom:14px}
-.form-label{
-  display:block;font-size:13px;font-weight:500;
-  margin-bottom:6px;color:var(--td-text-color-secondary)
-}
-.easter-iframe{
-  width:100%;height:250px;border:none;display:block;
-  border-radius:8px;background:#fff
-}
-.pwa-icon{display:flex;justify-content:center;margin-bottom:12px;color:var(--td-brand-color)}
-.pwa-desc{font-size:14px;line-height:1.7;color:var(--td-text-color-secondary)}
+.easter-iframe{width:100%;height:250px;border:0;display:block;border-radius:12px;background:#fff}
+.pwa-icon{display:flex;justify-content:center;margin-bottom:12px;color:var(--lg-fill)}
+.pwa-desc{font-size:14px;line-height:1.7;color:var(--lg-muted)}
+.glisse-toast[data-type="error"]{color:var(--lg-destructive)}
+.glisse-toast[data-type="success"]{color:var(--lg-fill)}
 @media(max-width:576px){
   .app-bar-title{font-size:17px}
-  .tool-card{padding:16px 10px}
+  .tool-card.glisse-card{padding:16px 10px}
   .tool-icon{width:46px;height:46px;border-radius:12px}
   .tool-name{font-size:14px}
   .webview-wrap,.webview{height:420px}
 }
 </style>
+<link rel="stylesheet" href="assets/css/glisse-theme.css">
 </head>
 
 <body>
 <div id="app">
   <div class="app-shell" :class="{shifted:drawerVisible && isWide}">
-    <header class="app-bar" :class="{scrolled}">
-      <t-button variant="text" shape="square" @click="drawerVisible=true" aria-label="打开菜单">
-        <t-icon name="menu" size="22px"></t-icon>
-      </t-button>
+    <header class="app-bar glisse-surface" :class="{scrolled}">
+      <button ref="menuButton" type="button" class="glisse-icon-button" @click="drawerVisible=true" aria-label="打开菜单">
+        <glisse-icon name="menu" :size="22"></glisse-icon>
+      </button>
 
       <div class="app-bar-middle">
-        <t-input v-if="currentPage==='home'" v-model="searchText" borderless clearable placeholder="搜索工具...">
-          <template #prefixIcon><t-icon name="search"></t-icon></template>
-        </t-input>
-        <t-input v-else-if="currentPage==='profile'" v-model="favoriteSearchText" borderless clearable placeholder="搜索收藏...">
-          <template #prefixIcon><t-icon name="search"></t-icon></template>
-        </t-input>
+        <div v-if="currentPage==='home'" class="search-field glisse-field">
+          <glisse-icon name="search" :size="18"></glisse-icon>
+          <input v-model="searchText" type="text" autocomplete="off" placeholder="搜索工具..." aria-label="搜索工具">
+          <button v-if="searchText" type="button" class="search-clear" @click="searchText=''" aria-label="清空搜索">×</button>
+        </div>
+        <div v-else-if="currentPage==='profile'" class="search-field glisse-field">
+          <glisse-icon name="search" :size="18"></glisse-icon>
+          <input v-model="favoriteSearchText" type="text" autocomplete="off" placeholder="搜索收藏..." aria-label="搜索收藏">
+          <button v-if="favoriteSearchText" type="button" class="search-clear" @click="favoriteSearchText=''" aria-label="清空搜索">×</button>
+        </div>
         <h1 v-else class="app-bar-title">发现</h1>
       </div>
 
       <div class="app-bar-right">
-        <t-button v-if="currentPage==='discover'" variant="text" shape="square" @click="openSettings" aria-label="卡片管理">
-          <t-icon name="setting" size="20px"></t-icon>
-        </t-button>
+        <button v-if="currentPage==='discover'" type="button" class="glisse-icon-button" @click="openSettings" aria-label="卡片管理" title="卡片管理">
+          <glisse-icon name="setting" :size="20"></glisse-icon>
+        </button>
       </div>
     </header>
 
@@ -255,7 +259,7 @@ body{
           <div class="container">
             <div class="category-scroll" role="tablist" aria-label="工具分类">
               <button v-for="cat in categories" :key="cat" type="button" role="tab"
-                class="category-chip" :class="{active:filterCategory===cat}"
+                class="category-chip glisse-chip" :class="{active:filterCategory===cat}"
                 :aria-selected="filterCategory===cat" @click="filterCategory=cat">
                 {{cat}}
               </button>
@@ -265,19 +269,19 @@ body{
 
         <div class="container">
           <div class="tools-grid">
-            <div v-for="tool in filteredTools" :key="tool.id" class="tool-card"
+            <div v-for="tool in filteredTools" :key="tool.id" class="tool-card glisse-card is-interactive"
               role="button" tabindex="0" @click="openTool(tool)"
               @keydown.enter.prevent="openTool(tool)" @keydown.space.prevent="openTool(tool)">
-              <button class="favorite-btn" :class="{favorited:favorites.includes(tool.id)}"
+              <button type="button" class="favorite-btn glisse-icon-button" :class="{favorited:favorites.includes(tool.id)}"
                 :aria-label="favorites.includes(tool.id)?'取消收藏':'收藏'"
                 @click.stop="toggleFav(tool.id)" @keydown.stop>
-                <t-icon :name="favorites.includes(tool.id)?'heart-filled':'heart'" size="18px"></t-icon>
+                <glisse-icon :name="favorites.includes(tool.id)?'heart-filled':'heart'" :size="18"></glisse-icon>
               </button>
-              <div class="tool-icon"><t-icon :name="tool.icon" size="26px"></t-icon></div>
+              <div class="tool-icon"><glisse-icon :name="tool.icon" :size="26"></glisse-icon></div>
               <div class="tool-name">{{tool.name}}</div>
               <div class="tool-desc">{{tool.desc}}</div>
             </div>
-            <div v-if="filteredTools.length===0" class="empty-tip">未找到相关内容</div>
+            <div v-if="filteredTools.length===0" class="empty-tip glisse-empty">未找到相关内容</div>
           </div>
         </div>
       </template>
@@ -285,35 +289,40 @@ body{
       <!-- 发现 -->
       <template v-else-if="currentPage==='discover'">
         <div class="container discover-wrap">
-          <t-collapse v-if="discoverCards.length" v-model="expandedCards">
-            <t-collapse-panel v-for="card in discoverCards" :key="card.id" :value="card.id">
-              <template #header>
-                <div class="discover-header">
-                  <div class="discover-title">
-                    <t-icon :name="card.icon" size="20px"></t-icon>
+          <template v-if="discoverCards.length">
+            <section v-for="card in discoverCards" :key="card.id" class="discover-card glisse-card">
+              <div class="discover-header">
+                <button type="button" class="discover-toggle" @click="toggleCard(card.id)"
+                  :aria-expanded="expandedCards.includes(card.id)" :aria-controls="'discover-panel-'+card.id">
+                  <span class="discover-title">
+                    <glisse-icon :name="card.icon" :size="20"></glisse-icon>
                     <span>{{card.title}}</span>
-                  </div>
-                  <t-button variant="text" shape="square"
-                    @click.stop.prevent="openExternal(card.url)" aria-label="在新窗口打开">
-                    <t-icon name="jump" size="18px"></t-icon>
-                  </t-button>
-                </div>
-              </template>
-
-              <div class="webview-wrap">
-                <div v-if="iframeStatus[card.id]!=='loaded'" class="webview-loading">
-                  <div v-if="iframeStatus[card.id]==='error'" class="iframe-error">
-                    <p>页面加载失败，可能不支持被嵌入。你可以尝试在新窗口打开。</p>
-                    <t-button theme="primary" size="small" @click="openExternal(card.url)">在新窗口打开</t-button>
-                  </div>
-                  <t-loading v-else size="small"></t-loading>
-                </div>
-                <iframe v-if="expandedCards.includes(card.id)" :src="card.url"
-                  class="webview" @load="onIframeLoad(card.id)"></iframe>
+                  </span>
+                  <span class="collapse-arrow" :class="{expanded:expandedCards.includes(card.id)}">
+                    <glisse-icon name="chevron-down" :size="18"></glisse-icon>
+                  </span>
+                </button>
+                <button type="button" class="glisse-icon-button" @click="openExternal(card.url)" aria-label="在新窗口打开" title="在新窗口打开">
+                  <glisse-icon name="jump" :size="18"></glisse-icon>
+                </button>
               </div>
-            </t-collapse-panel>
-          </t-collapse>
-          <div v-else class="empty-tip">暂无卡片，请点击右上角管理</div>
+
+              <div v-show="expandedCards.includes(card.id)" :id="'discover-panel-'+card.id" class="discover-content">
+                <div class="webview-wrap">
+                  <div v-if="iframeStatus[card.id]!=='loaded'" class="webview-loading">
+                    <div v-if="iframeStatus[card.id]==='error'" class="iframe-error">
+                      <p>页面加载失败，可能不支持被嵌入。你可以尝试在新窗口打开。</p>
+                      <button type="button" class="glisse-button is-primary" @click="openExternal(card.url)">在新窗口打开</button>
+                    </div>
+                    <span v-else class="glisse-spinner" role="status" aria-label="加载中"></span>
+                  </div>
+                  <iframe v-if="expandedCards.includes(card.id)" :src="card.url" :title="card.title"
+                    class="webview" @load="onIframeLoad(card.id)"></iframe>
+                </div>
+              </div>
+            </section>
+          </template>
+          <div v-else class="empty-tip glisse-empty">暂无卡片，请点击右上角管理</div>
         </div>
       </template>
 
@@ -322,18 +331,18 @@ body{
         <div class="container">
           <h2 class="section-title">我的收藏</h2>
           <div class="tools-grid">
-            <div v-for="tool in favoriteTools" :key="tool.id" class="tool-card"
+            <div v-for="tool in favoriteTools" :key="tool.id" class="tool-card glisse-card is-interactive"
               role="button" tabindex="0" @click="openTool(tool)"
               @keydown.enter.prevent="openTool(tool)" @keydown.space.prevent="openTool(tool)">
-              <button class="favorite-btn favorited" aria-label="取消收藏"
+              <button type="button" class="favorite-btn favorited glisse-icon-button" aria-label="取消收藏"
                 @click.stop="toggleFav(tool.id)" @keydown.stop>
-                <t-icon name="heart-filled" size="18px"></t-icon>
+                <glisse-icon name="heart-filled" :size="18"></glisse-icon>
               </button>
-              <div class="tool-icon"><t-icon :name="tool.icon" size="26px"></t-icon></div>
+              <div class="tool-icon"><glisse-icon :name="tool.icon" :size="26"></glisse-icon></div>
               <div class="tool-name">{{tool.name}}</div>
               <div class="tool-desc">{{tool.desc}}</div>
             </div>
-            <div v-if="favoriteTools.length===0" class="empty-tip">还没有收藏任何工具</div>
+            <div v-if="favoriteTools.length===0" class="empty-tip glisse-empty">还没有收藏任何工具</div>
           </div>
         </div>
       </template>
@@ -341,168 +350,277 @@ body{
   </div>
 
   <!-- 底部导航 -->
-  <nav class="capsule-bar" aria-label="主导航">
-    <div v-for="tab in tabs" :key="tab.key" class="capsule-item"
-      :class="{active:currentPage===tab.key}" role="button" tabindex="0"
-      :aria-label="tab.label" :aria-current="currentPage===tab.key?'page':undefined"
-      @click="switchPage(tab.key)" @keydown.enter.prevent="switchPage(tab.key)"
-      @keydown.space.prevent="switchPage(tab.key)">
-      <t-icon :name="tab.icon" size="18px"></t-icon>
+  <nav class="capsule-bar glisse-nav" aria-label="主导航">
+    <button v-for="tab in tabs" :key="tab.key" type="button" class="capsule-item"
+      :class="{active:currentPage===tab.key}" :aria-label="tab.label"
+      :aria-current="currentPage===tab.key?'page':undefined" @click="switchPage(tab.key)">
+      <glisse-icon :name="tab.icon" :size="18"></glisse-icon>
       <span>{{tab.label}}</span>
-    </div>
+    </button>
   </nav>
 
   <!-- 返回顶部 -->
-  <div v-show="showBackTop" class="back-top">
-    <t-button shape="circle" theme="primary" @click="scrollTop" aria-label="返回顶部">
-      <t-icon name="arrow-up" size="20px"></t-icon>
-    </t-button>
-  </div>
+  <button v-show="showBackTop" type="button" class="back-top glisse-icon-button" @click="scrollTop" aria-label="返回顶部" title="返回顶部">
+    <glisse-icon name="arrow-up" :size="20"></glisse-icon>
+  </button>
 
   <!-- 侧边栏 -->
-  <t-drawer v-model:visible="drawerVisible" placement="left" size="280px"
-    :show-overlay="!isWide" :prevent-scroll-through="!isWide">
-    <template #header>
-      <span style="font-size:18px;font-weight:600">树洞工具箱</span>
-    </template>
+  <div v-if="drawerVisible && !isWide" class="glisse-backdrop drawer-backdrop" @click="drawerVisible=false"></div>
+  <aside v-if="drawerVisible" ref="drawerPanel" class="app-drawer glisse-surface" :class="{'drawer-modal':!isWide}"
+    :role="!isWide?'dialog':undefined" :aria-modal="!isWide?'true':undefined" aria-label="应用菜单"
+    tabindex="-1" @keydown="onDrawerKeydown">
+    <div class="drawer-header">
+      <span class="drawer-title">树洞工具箱</span>
+      <button v-if="!isWide" type="button" class="glisse-icon-button" @click="drawerVisible=false" aria-label="关闭菜单">
+        <glisse-icon name="close" :size="19"></glisse-icon>
+      </button>
+    </div>
 
-    <div class="drawer-profile">
-      <div class="drawer-avatar" @click="onAvatarClick" role="button" tabindex="0"
-        aria-label="用户头像" @keydown.enter.prevent="onAvatarClick"
-        @keydown.space.prevent="onAvatarClick">
-        <t-icon name="user" size="26px"></t-icon>
-        <span v-if="eggCount>=3" class="click-counter">{{eggCount}}</span>
+    <div class="drawer-body">
+      <div class="drawer-profile">
+        <div class="drawer-avatar" @click="onAvatarClick" role="button" tabindex="0"
+          aria-label="用户头像" @keydown.enter.prevent="onAvatarClick"
+          @keydown.space.prevent="onAvatarClick">
+          <glisse-icon name="user" :size="26"></glisse-icon>
+          <span v-if="eggCount>=3" class="click-counter">{{eggCount}}</span>
+        </div>
+        <div>
+          <div class="drawer-name">欢迎使用</div>
+          <div class="drawer-version">版本号：v4.0</div>
+        </div>
       </div>
-      <div>
-        <div class="drawer-name">欢迎使用</div>
-        <div class="drawer-version">版本号：v4.0</div>
+
+      <div class="drawer-menu">
+        <div class="drawer-menu-item">
+          <glisse-icon name="moon" :size="20"></glisse-icon>
+          <div class="menu-text">深色模式</div>
+          <input v-model="isDark" type="checkbox" class="glisse-switch" @change="onThemeChange($event.target.checked)" aria-label="深色模式">
+        </div>
+
+        <div v-if="!isPwaInstalled" class="drawer-menu-item" role="button" tabindex="0"
+          @click="showInstallDialog" @keydown.enter.prevent="showInstallDialog"
+          @keydown.space.prevent="showInstallDialog">
+          <glisse-icon name="download" :size="20"></glisse-icon>
+          <div class="menu-text">安装应用</div>
+          <glisse-icon name="chevron-right" class="menu-arrow" :size="18"></glisse-icon>
+        </div>
+
+        <div class="drawer-menu-item" role="button" tabindex="0" @click="openAbout"
+          @keydown.enter.prevent="openAbout" @keydown.space.prevent="openAbout">
+          <glisse-icon name="info-circle" :size="20"></glisse-icon>
+          <div class="menu-text">关于应用</div>
+          <glisse-icon name="chevron-right" class="menu-arrow" :size="18"></glisse-icon>
+        </div>
       </div>
     </div>
 
-    <div class="drawer-menu">
-      <div class="drawer-menu-item" @click.stop>
-        <t-icon name="moon" size="20px"></t-icon>
-        <div class="menu-text">深色模式</div>
-        <t-switch v-model="isDark" @change="onThemeChange"></t-switch>
-      </div>
-
-      <div v-if="!isPwaInstalled" class="drawer-menu-item" role="button" tabindex="0"
-        @click="showInstallDialog" @keydown.enter.prevent="showInstallDialog"
-        @keydown.space.prevent="showInstallDialog">
-        <t-icon name="download" size="20px"></t-icon>
-        <div class="menu-text">安装应用</div>
-        <t-icon name="chevron-right" class="menu-arrow"></t-icon>
-      </div>
-
-      <div class="drawer-menu-item" role="button" tabindex="0" @click="openAbout"
-        @keydown.enter.prevent="openAbout" @keydown.space.prevent="openAbout">
-        <t-icon name="info-circle" size="20px"></t-icon>
-        <div class="menu-text">关于应用</div>
-        <t-icon name="chevron-right" class="menu-arrow"></t-icon>
-      </div>
+    <div class="drawer-footer">
+      <div>树洞工具箱 ©2026 · Glisse UI</div>
+      <div class="drawer-footer-sub">UID: {{userUID}}</div>
     </div>
-
-    <template #footer>
-      <div class="drawer-footer">
-        <div>树洞工具箱 ©2026 基于TDesign构建</div>
-        <div class="drawer-footer-sub">UID: {{userUID}}</div>
-      </div>
-    </template>
-  </t-drawer>
+  </aside>
 
   <!-- 卡片管理 -->
-  <t-dialog v-model:visible="settingsVisible" header="卡片管理" :footer="false" width="420px">
-    <t-tabs v-model="settingsTab">
-      <t-tab-panel value="add" label="新增">
-        <div class="form-item">
-          <label class="form-label">标题</label>
-          <t-input v-model="form.title" placeholder="例如：每日新闻"></t-input>
-        </div>
-        <div class="form-item">
-          <label class="form-label">链接 URL</label>
-          <t-input v-model="form.url" placeholder="https://..."></t-input>
-        </div>
-        <div class="form-item">
-          <label class="form-label">图标（TDesign 图标名）</label>
-          <t-input v-model="form.icon" placeholder="选填，默认 app"></t-input>
-        </div>
-        <t-button theme="primary" block @click="saveCard">
-          {{form.id?'更新卡片':'保存卡片'}}
-        </t-button>
-        <t-button v-if="form.id" variant="text" block style="margin-top:8px" @click="resetForm">取消编辑</t-button>
-      </t-tab-panel>
+  <dialog v-if="settingsVisible" v-glisse-dialog class="glisse-dialog settings-dialog" aria-labelledby="settings-title"
+    @cancel.prevent="settingsVisible=false" @click="closeOnBackdrop($event,()=>settingsVisible=false)">
+    <div class="glisse-dialog-header">
+      <h2 id="settings-title" class="dialog-title">卡片管理</h2>
+      <button type="button" class="glisse-icon-button" @click="settingsVisible=false" aria-label="关闭卡片管理">
+        <glisse-icon name="close" :size="18"></glisse-icon>
+      </button>
+    </div>
+    <div class="glisse-dialog-body">
+      <div class="settings-tabs glisse-segmented" role="tablist" aria-label="卡片管理">
+        <button type="button" role="tab" :class="{active:settingsTab==='add'}" :aria-selected="settingsTab==='add'"
+          aria-controls="card-add-panel" @click="settingsTab='add'">新增</button>
+        <button type="button" role="tab" :class="{active:settingsTab==='manage'}" :aria-selected="settingsTab==='manage'"
+          aria-controls="card-manage-panel" @click="settingsTab='manage'">列表</button>
+      </div>
 
-      <t-tab-panel value="manage" label="列表">
+      <div v-show="settingsTab==='add'" id="card-add-panel" role="tabpanel">
+        <form @submit.prevent="saveCard">
+          <div class="form-item">
+            <label class="form-label glisse-label" for="card-title">标题</label>
+            <input id="card-title" v-model="form.title" class="glisse-input" placeholder="例如：每日新闻" autofocus>
+          </div>
+          <div class="form-item">
+            <label class="form-label glisse-label" for="card-url">链接 URL</label>
+            <input id="card-url" v-model="form.url" class="glisse-input" type="text" placeholder="https://...">
+          </div>
+          <div class="form-item">
+            <label class="form-label glisse-label" for="card-icon">图标名称</label>
+            <input id="card-icon" v-model="form.icon" class="glisse-input" placeholder="选填，默认 app">
+          </div>
+          <button type="submit" class="glisse-button is-primary block-button">{{form.id?'更新卡片':'保存卡片'}}</button>
+          <button v-if="form.id" type="button" class="glisse-button is-plain block-button" style="margin-top:8px" @click="resetForm">取消编辑</button>
+        </form>
+      </div>
+
+      <div v-show="settingsTab==='manage'" id="card-manage-panel" role="tabpanel">
         <div v-for="(card,index) in discoverCards" :key="card.id" class="manage-item">
           <div class="order-btns">
-            <t-button variant="text" size="small" :disabled="index===0" @click="moveCard(index,-1)" aria-label="上移">
-              <t-icon name="chevron-up"></t-icon>
-            </t-button>
-            <t-button variant="text" size="small" :disabled="index===discoverCards.length-1" @click="moveCard(index,1)" aria-label="下移">
-              <t-icon name="chevron-down"></t-icon>
-            </t-button>
+            <button type="button" class="glisse-icon-button" :disabled="index===0" @click="moveCard(index,-1)" aria-label="上移">
+              <glisse-icon name="chevron-up" :size="16"></glisse-icon>
+            </button>
+            <button type="button" class="glisse-icon-button" :disabled="index===discoverCards.length-1" @click="moveCard(index,1)" aria-label="下移">
+              <glisse-icon name="chevron-down" :size="16"></glisse-icon>
+            </button>
           </div>
           <div class="manage-info">
             <div class="manage-title">{{card.title}}</div>
             <div class="manage-url">{{card.url}}</div>
           </div>
-          <t-button variant="text" size="small" @click="editCard(card.id)" aria-label="编辑">
-            <t-icon name="edit" size="18px"></t-icon>
-          </t-button>
-          <t-button variant="text" size="small" theme="danger" @click="askDelete(card.id)" aria-label="删除">
-            <t-icon name="delete" size="18px"></t-icon>
-          </t-button>
+          <button type="button" class="glisse-icon-button" @click="editCard(card.id)" aria-label="编辑">
+            <glisse-icon name="edit" :size="18"></glisse-icon>
+          </button>
+          <button type="button" class="glisse-icon-button" @click="askDelete(card.id)" aria-label="删除">
+            <glisse-icon name="delete" :size="18"></glisse-icon>
+          </button>
         </div>
-        <div v-if="discoverCards.length===0" style="text-align:center;padding:20px;color:var(--td-text-color-placeholder)">暂无卡片</div>
-      </t-tab-panel>
-    </t-tabs>
-  </t-dialog>
+        <div v-if="discoverCards.length===0" class="glisse-empty">暂无卡片</div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 删除确认 -->
-  <t-dialog v-model:visible="deleteVisible" header="确认删除" :footer="false" width="320px">
-    <p style="margin:0 0 20px;font-size:14px">确定要删除此卡片吗？此操作不可撤销。</p>
-    <div style="display:flex;gap:12px">
-      <t-button variant="outline" block @click="deleteVisible=false">取消</t-button>
-      <t-button theme="danger" block @click="confirmDelete">删除</t-button>
+  <dialog v-if="deleteVisible" v-glisse-dialog class="glisse-dialog confirm-dialog" aria-labelledby="delete-title"
+    @cancel.prevent="deleteVisible=false" @click="closeOnBackdrop($event,()=>deleteVisible=false)">
+    <div class="glisse-dialog-header">
+      <h2 id="delete-title" class="dialog-title">确认删除</h2>
+      <button type="button" class="glisse-icon-button" @click="deleteVisible=false" aria-label="关闭删除确认">
+        <glisse-icon name="close" :size="18"></glisse-icon>
+      </button>
     </div>
-  </t-dialog>
+    <div class="glisse-dialog-body">
+      <p style="margin:0 0 20px;font-size:14px">确定要删除此卡片吗？此操作不可撤销。</p>
+      <div class="dialog-actions">
+        <button type="button" class="glisse-button" autofocus @click="deleteVisible=false">取消</button>
+        <button type="button" class="glisse-button is-destructive" @click="confirmDelete">删除</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 关于 -->
-  <t-dialog v-model:visible="aboutVisible" header="关于" :footer="false" width="320px">
-    <p style="margin:0 0 8px;font-size:15px;font-weight:500">树洞工具箱 v4.0</p>
-    <p style="margin:0;font-size:14px;color:var(--td-text-color-secondary);line-height:1.7">
-      一个安静的工具箱，基于 TDesign 构建。
-    </p>
-    <p style="margin:12px 0 0;font-size:12px;color:var(--td-text-color-placeholder)">UID：{{userUID}}</p>
-  </t-dialog>
+  <dialog v-if="aboutVisible" v-glisse-dialog class="glisse-dialog about-dialog" aria-labelledby="about-title"
+    @cancel.prevent="aboutVisible=false" @click="closeOnBackdrop($event,()=>aboutVisible=false)">
+    <div class="glisse-dialog-header">
+      <h2 id="about-title" class="dialog-title">关于</h2>
+      <button type="button" class="glisse-icon-button" @click="aboutVisible=false" aria-label="关闭关于">
+        <glisse-icon name="close" :size="18"></glisse-icon>
+      </button>
+    </div>
+    <div class="glisse-dialog-body">
+      <p style="margin:0 0 8px;font-size:15px;font-weight:500">树洞工具箱 v4.0</p>
+      <p style="margin:0;font-size:14px;color:var(--lg-muted);line-height:1.7">一个安静的工具箱，采用 Glisse UI。</p>
+      <p style="margin:12px 0 0;font-size:12px;color:var(--lg-placeholder)">UID：{{userUID}}</p>
+    </div>
+  </dialog>
 
   <!-- 彩蛋 -->
-  <t-dialog v-model:visible="easterVisible" :header="false" :footer="false" width="min(520px,92vw)">
-    <iframe v-if="easterVisible" class="easter-iframe"
-      src="https://dinosaur.game/zh/dinosaur-game" allow="fullscreen"></iframe>
-  </t-dialog>
+  <dialog v-if="easterVisible" v-glisse-dialog class="glisse-dialog easter-dialog" aria-labelledby="easter-title"
+    @cancel.prevent="easterVisible=false" @click="closeOnBackdrop($event,()=>easterVisible=false)">
+    <div class="glisse-dialog-header">
+      <h2 id="easter-title" class="dialog-title">彩蛋</h2>
+      <button type="button" class="glisse-icon-button" autofocus @click="easterVisible=false" aria-label="关闭彩蛋">
+        <glisse-icon name="close" :size="18"></glisse-icon>
+      </button>
+    </div>
+    <div class="glisse-dialog-body">
+      <iframe class="easter-iframe" title="恐龙小游戏" src="https://dinosaur.game/zh/dinosaur-game" allow="fullscreen"></iframe>
+    </div>
+  </dialog>
 
   <!-- PWA 安装提示 -->
-  <t-dialog v-model:visible="pwaVisible" :header="pwaConfig.title" :footer="false" width="360px">
-    <div class="pwa-icon"><t-icon :name="pwaConfig.icon" size="40px"></t-icon></div>
-    <p class="pwa-desc" v-html="pwaConfig.desc"></p>
-    <div style="display:flex;gap:12px;margin-top:20px">
-      <t-button variant="outline" block @click="pwaVisible=false">{{pwaConfig.cancelText}}</t-button>
-      <t-button v-if="pwaConfig.install" theme="primary" block @click="doInstall">安装</t-button>
+  <dialog v-if="pwaVisible" v-glisse-dialog class="glisse-dialog pwa-dialog" aria-labelledby="pwa-title"
+    @cancel.prevent="pwaVisible=false" @click="closeOnBackdrop($event,()=>pwaVisible=false)">
+    <div class="glisse-dialog-header">
+      <h2 id="pwa-title" class="dialog-title">{{pwaConfig.title}}</h2>
+      <button type="button" class="glisse-icon-button" @click="pwaVisible=false" aria-label="关闭安装提示">
+        <glisse-icon name="close" :size="18"></glisse-icon>
+      </button>
     </div>
-  </t-dialog>
+    <div class="glisse-dialog-body">
+      <div class="pwa-icon"><glisse-icon :name="pwaConfig.icon" :size="40"></glisse-icon></div>
+      <p class="pwa-desc" v-html="pwaConfig.desc"></p>
+      <div class="dialog-actions" style="margin-top:20px">
+        <button type="button" class="glisse-button" autofocus @click="pwaVisible=false">{{pwaConfig.cancelText}}</button>
+        <button v-if="pwaConfig.install" type="button" class="glisse-button is-primary" @click="doInstall">安装</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div v-if="toast.text" class="glisse-toast" :data-type="toast.type" role="status" aria-live="polite">{{toast.text}}</div>
 </div>
 
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-<script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
 
 <script>
-const {createApp,ref,computed,watch,onMounted}=Vue;
+const {createApp,ref,computed,watch,onMounted,nextTick,h}=Vue;
 
-const MessagePlugin=(TDesign&&TDesign.MessagePlugin)||{
-  warning:m=>console.warn('[warn]',m),
-  success:m=>console.log('[success]',m),
-  error:m=>console.error('[error]',m)
+const iconPaths={
+  app:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  menu:'M4 7h16M4 12h16M4 17h16',
+  search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l4 4',
+  close:'M6 6l12 12M18 6 6 18',
+  setting:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19',
+  home:'M3 11 12 3l9 8M5 10v10h14V10M9 20v-6h6v6',
+  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
+  heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
+  'heart-filled':'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
+  edit:'M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4',
+  file:'M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6',
+  shop:'M4 9v11h16V9M3 9l2-5h14l2 5M8 20v-6h8v6',
+  qrcode:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2',
+  location:'M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12ZM12 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  flag:'M5 21V4M5 5h11l-2 4 2 4H5',
+  swap:'M4 7h14M14 3l4 4-4 4M20 17H6M10 13l-4 4 4 4',
+  video:'M4 5h11v14H4zM15 10l5-3v10l-5-3',
+  tv:'M3 6h18v13H3zM8 2l4 4 4-4M7 23h10',
+  play:'M8 5v14l11-7Z',
+  'play-circle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM10 8l6 4-6 4Z',
+  book:'M4 4h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4zM20 4h-4a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h4z',
+  translate:'M4 5h10M9 3v2M6 5c1 5 4 8 8 10M12 5c-1 5-4 8-8 10M14 20l4-9 4 9M15.5 17h5',
+  'help-circle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01',
+  cloud:'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 19 18Z',
+  camera:'M4 7h4l2-3h4l2 3h4v13H4zM12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+  gamepad:'M7 8h10a4 4 0 0 1 4 4v5a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-5a4 4 0 0 1 4-4ZM7 12v4M5 14h4M16 13h.01M19 16h.01',
+  star:'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z',
+  fullscreen:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  'arrow-up':'M12 19V5M5 12l7-7 7 7',
+  moon:'M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z',
+  download:'M12 3v12M7 10l5 5 5-5M4 21h16',
+  share:'M12 15V3M7 8l5-5 5 5M5 12v8h14v-8',
+  'info-circle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7h.01',
+  'chevron-right':'m9 5 7 7-7 7',
+  'chevron-up':'m5 15 7-7 7 7',
+  'chevron-down':'m5 9 7 7 7-7',
+  jump:'M14 4h6v6M20 4l-9 9M18 13v7H4V6h7',
+  delete:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6'
+};
+
+const GlisseIcon={
+  props:{name:{type:String,default:'app'},size:{type:[Number,String],default:20}},
+  setup(props){
+    return()=>h('svg',{
+      width:props.size,height:props.size,viewBox:'0 0 24 24',fill:'none',
+      stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round',
+      'stroke-linejoin':'round','aria-hidden':'true',focusable:'false'
+    },[h('path',{
+      d:iconPaths[props.name]||iconPaths.app,
+      fill:props.name==='heart-filled'?'currentColor':'none'
+    })]);
+  }
+};
+
+const glisseDialog={
+  mounted(el){if(!el.open)el.showModal()},
+  beforeUnmount(el){if(el.open)el.close()}
+};
+
+const closeOnBackdrop=(event,close)=>{
+  if(event.target!==event.currentTarget)return;
+  const rect=event.currentTarget.getBoundingClientRect();
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close();
 };
 
 // ===== 工具数据 =====
@@ -605,6 +723,13 @@ setup(){
   const scrolled=ref(false);
   const showBackTop=ref(false);
   const userUID=ref(getUserUID());
+  const toast=ref({text:'',type:'info'});
+  let toastTimer=null;
+  const showToast=(text,type='info')=>{
+    if(toastTimer)clearTimeout(toastTimer);
+    toast.value={text,type};
+    toastTimer=setTimeout(()=>{toast.value={text:'',type:'info'}},2600);
+  };
 
   // 主题
   const isDark=ref(false);
@@ -612,6 +737,41 @@ setup(){
   // Drawer
   const isWide=ref(window.innerWidth>=1024);
   const drawerVisible=ref(isWide.value);
+  const drawerPanel=ref(null);
+  const menuButton=ref(null);
+
+  watch([drawerVisible,isWide],async([visible,wide],[oldVisible])=>{
+    document.body.style.overflow=visible&&!wide?'hidden':'';
+    if(visible&&!wide){
+      await nextTick();
+      drawerPanel.value?.focus();
+    }else if(!visible&&oldVisible){
+      await nextTick();
+      menuButton.value?.focus();
+    }
+  });
+
+  const onDrawerKeydown=event=>{
+    if(isWide.value)return;
+    if(event.key==='Escape'){
+      event.preventDefault();
+      drawerVisible.value=false;
+      return;
+    }
+    if(event.key!=='Tab'||!drawerPanel.value)return;
+    const items=[...drawerPanel.value.querySelectorAll('button:not(:disabled),input:not(:disabled),[role="button"][tabindex="0"]')]
+      .filter(el=>el.offsetParent!==null);
+    if(!items.length){event.preventDefault();return}
+    const first=items[0];
+    const last=items[items.length-1];
+    if(event.shiftKey&&(document.activeElement===first||document.activeElement===drawerPanel.value)){
+      event.preventDefault();
+      last.focus();
+    }else if(!event.shiftKey&&document.activeElement===last){
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   // 收藏与发现卡片
   const favorites=ref(safeGetArray('favs',[]));
@@ -741,7 +901,7 @@ setup(){
     if(tool.url){
       window.open(tool.url,'_blank','noopener');
     }else{
-      MessagePlugin.warning(`工具 ${tool.name} 缺少链接信息。`);
+      showToast(`工具 ${tool.name} 缺少链接信息。`,'warning');
     }
   };
 
@@ -767,11 +927,7 @@ setup(){
 
   // 主题
   const applyTheme=theme=>{
-    if(theme==='dark'){
-      document.documentElement.setAttribute('theme-mode','dark');
-    }else{
-      document.documentElement.removeAttribute('theme-mode');
-    }
+    document.documentElement.setAttribute('data-theme',theme);
   };
 
   const onThemeChange=value=>{
@@ -781,6 +937,12 @@ setup(){
     try{
       localStorage.setItem('theme',theme);
     }catch(e){}
+  };
+
+  const toggleCard=id=>{
+    const index=expandedCards.value.indexOf(id);
+    if(index>-1)expandedCards.value.splice(index,1);
+    else expandedCards.value.push(id);
   };
 
   // 卡片管理
@@ -801,7 +963,7 @@ setup(){
     const ic=(icon||'').trim()||'app';
 
     if(!t||!u){
-      MessagePlugin.warning('请输入标题和链接');
+      showToast('请输入标题和链接','warning');
       return;
     }
 
@@ -825,7 +987,7 @@ setup(){
       });
     }
 
-    MessagePlugin.success('保存成功');
+    showToast('保存成功','success');
     resetForm();
     settingsTab.value='manage';
   };
@@ -865,7 +1027,7 @@ setup(){
 
     pendingDeleteId.value=null;
     deleteVisible.value=false;
-    MessagePlugin.success('已删除');
+    showToast('已删除','success');
   };
 
   const moveCard=(index,dir)=>{
@@ -1056,14 +1218,14 @@ setup(){
 
   return{
     currentPage,filterCategory,searchText,favoriteSearchText,
-    expandedCards,iframeStatus,scrolled,showBackTop,userUID,
-    isDark,isWide,drawerVisible,
+    expandedCards,iframeStatus,scrolled,showBackTop,userUID,toast,
+    isDark,isWide,drawerVisible,drawerPanel,menuButton,
     favorites,discoverCards,
     settingsVisible,settingsTab,deleteVisible,aboutVisible,
     easterVisible,pwaVisible,
     form,eggCount,isPwaInstalled,pwaConfig,
     categories,filteredTools,favoriteTools,
-    toggleFav,openTool,switchPage,scrollTop,
+    toggleFav,openTool,switchPage,scrollTop,toggleCard,onDrawerKeydown,closeOnBackdrop,
     onThemeChange,openSettings,resetForm,saveCard,editCard,
     askDelete,confirmDelete,moveCard,openExternal,openAbout,
     onAvatarClick,showInstallDialog,doInstall,onIframeLoad,
@@ -1076,7 +1238,8 @@ setup(){
 }
 });
 
-app.use(TDesign.default||TDesign);
+app.component('glisse-icon',GlisseIcon);
+app.directive('glisse-dialog',glisseDialog);
 app.mount('#app');
 </script>
 </body>

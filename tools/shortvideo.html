@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -8,6 +8,7 @@
     <title>树洞短视频</title>
     <!-- 使用国内可稳定访问的图标库 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/material-design-icons/3.0.1/iconfont/material-icons.min.css">
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <style>
         /* 全局样式重置和响应式基础 */
         * {
@@ -146,7 +147,7 @@
         }
 
         .action-btn .icon-bg {
-            background: rgba(0, 0, 0, 0.4);
+            background: var(--lg-glass);
             backdrop-filter: blur(5px);
             border-radius: 50%;
             width: 48px;
@@ -196,15 +197,15 @@
         .progress-container {
             width: 100%;
             height: 3px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 2px;
+            background: var(--lg-rail);
+            border-radius: 999px;
             cursor: pointer;
             position: relative;
         }
         
         .progress-bar {
             height: 100%;
-            background: linear-gradient(90deg, #fff, #ddd);
+            background: var(--lg-fill);
             border-radius: 2px;
             width: 0%;
             position: relative;
@@ -217,7 +218,7 @@
             transform: translateY(-50%);
             width: 12px;
             height: 12px;
-            background: #fff;
+            background: var(--lg-foreground);
             border-radius: 50%;
             opacity: 0;
             transition: opacity 0.2s ease;
@@ -264,23 +265,24 @@
         }
         
         /* 大播放按钮 */
-        .big-play-btn {
+        .big-play-btn.glisse-icon-button {
             position: absolute;
+            min-height: 64px;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.4);
+            background: var(--lg-glass);
             border-radius: 50%;
             width: 64px;
             height: 64px;
-            color: rgba(255,255,255,0.8);
+            color: var(--lg-foreground);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 10;
             transition: all 0.2s ease;
-            border: 2px solid rgba(255,255,255,0.1);
+            border: 0.5px solid var(--lg-edge);
         }
         
         .big-play-btn .material-icons {
@@ -301,8 +303,8 @@
             transform: translate(-50%, -50%);
             width: 40px;
             height: 40px;
-            border: 3px solid rgba(255, 255, 255, 0.2);
-            border-top: 3px solid #fff;
+            border: 3px solid var(--lg-rail);
+            border-top: 3px solid var(--lg-fill);
             border-radius: 50%;
             animation: spin 1s linear infinite;
             z-index: 10;
@@ -315,15 +317,16 @@
         }
         
         /* 提示消息 */
-        .hint {
+        .hint.glisse-toast {
             position: absolute;
+            bottom: auto;
             top: 40%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.8);
-            color: white;
+            background: var(--lg-surface);
+            color: var(--lg-foreground);
             padding: 10px 20px;
-            border-radius: 8px;
+            border-radius: 999px;
             font-size: 14px;
             opacity: 0;
             transition: opacity 0.3s ease;
@@ -352,8 +355,9 @@
         /* 隐藏浏览器默认控件 */
         video::-webkit-media-controls { display: none !important; }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
-<body>
+<body class="glisse-immersive">
     <div class="video-player-container" id="playerContainer">
         <!-- 视频主元素 -->
         <video class="video-element" id="videoElement" preload="metadata" playsinline webkit-playsinline loop>
@@ -361,7 +365,7 @@
         </video>
         
         <!-- 大播放/暂停按钮 (屏幕中央) -->
-        <div class="big-play-btn hidden" id="bigPlayButton">
+        <div class="big-play-btn glisse-icon-button hidden" id="bigPlayButton">
             <i class="material-icons">play_arrow</i>
         </div>
         
@@ -372,22 +376,22 @@
         <div class="top-bar" id="topBar">
             <div class="type-scroll-wrapper">
                 <div class="type-scroll-container" id="typeScrollContainer">
-                    <div class="type-tab active" data-type="jk" data-name="JK视频">JK</div>
-                    <div class="type-tab" data-type="YuMeng" data-name="欲梦">欲梦</div>
-                    <div class="type-tab" data-type="NvDa" data-name="女大">女大</div>
-                    <div class="type-tab" data-type="NvGao" data-name="女高">女高</div>
-                    <div class="type-tab" data-type="ReWu" data-name="热舞">热舞</div>
-                    <div class="type-tab" data-type="QingCun" data-name="清纯">清纯</div>
-                    <div class="type-tab" data-type="YuZu" data-name="玉足">玉足</div>
-                    <div class="type-tab" data-type="SheJie" data-name="蛇姐">蛇姐</div>
-                    <div class="type-tab" data-type="ChuanDa" data-name="穿搭">穿搭</div>
-                    <div class="type-tab" data-type="GaoZhiLiangXiaoJieJie" data-name="高质量">高质量</div>
-                    <div class="type-tab" data-type="HanFu" data-name="汉服">汉服</div>
-                    <div class="type-tab" data-type="HeiSi" data-name="黑丝">黑丝</div>
-                    <div class="type-tab" data-type="BianZhuang" data-name="变装">变装</div>
-                    <div class="type-tab" data-type="LuoLi" data-name="萝莉">萝莉</div>
-                    <div class="type-tab" data-type="TianMei" data-name="甜妹">甜妹</div>
-                    <div class="type-tab" data-type="BaiSi" data-name="白丝">白丝</div>
+                    <div class="type-tab glisse-chip active" data-type="jk" data-name="JK视频">JK</div>
+                    <div class="type-tab glisse-chip" data-type="YuMeng" data-name="欲梦">欲梦</div>
+                    <div class="type-tab glisse-chip" data-type="NvDa" data-name="女大">女大</div>
+                    <div class="type-tab glisse-chip" data-type="NvGao" data-name="女高">女高</div>
+                    <div class="type-tab glisse-chip" data-type="ReWu" data-name="热舞">热舞</div>
+                    <div class="type-tab glisse-chip" data-type="QingCun" data-name="清纯">清纯</div>
+                    <div class="type-tab glisse-chip" data-type="YuZu" data-name="玉足">玉足</div>
+                    <div class="type-tab glisse-chip" data-type="SheJie" data-name="蛇姐">蛇姐</div>
+                    <div class="type-tab glisse-chip" data-type="ChuanDa" data-name="穿搭">穿搭</div>
+                    <div class="type-tab glisse-chip" data-type="GaoZhiLiangXiaoJieJie" data-name="高质量">高质量</div>
+                    <div class="type-tab glisse-chip" data-type="HanFu" data-name="汉服">汉服</div>
+                    <div class="type-tab glisse-chip" data-type="HeiSi" data-name="黑丝">黑丝</div>
+                    <div class="type-tab glisse-chip" data-type="BianZhuang" data-name="变装">变装</div>
+                    <div class="type-tab glisse-chip" data-type="LuoLi" data-name="萝莉">萝莉</div>
+                    <div class="type-tab glisse-chip" data-type="TianMei" data-name="甜妹">甜妹</div>
+                    <div class="type-tab glisse-chip" data-type="BaiSi" data-name="白丝">白丝</div>
                 </div>
             </div>
         </div>
@@ -396,7 +400,7 @@
         <div class="right-sidebar" id="rightSidebar">
             <!-- 换一个按钮 -->
             <div class="action-btn" id="refreshBtn">
-                <div class="icon-bg">
+                <div class="icon-bg glisse-icon-button">
                     <i class="material-icons refresh-icon">refresh</i>
                 </div>
                 <span class="action-text">换一个</span>
@@ -418,15 +422,15 @@
             
             <div class="controls-row">
                 <div class="left-controls">
-                    <button class="control-btn" id="playPauseBtn" title="播放/暂停">
+                    <button class="control-btn glisse-icon-button" id="playPauseBtn" title="播放/暂停">
                         <i class="material-icons" id="playPauseIcon">pause</i>
                     </button>
-                    <button class="control-btn" id="muteBtn" title="静音">
+                    <button class="control-btn glisse-icon-button" id="muteBtn" title="静音">
                         <i class="material-icons" id="volumeIcon">volume_up</i>
                     </button>
                 </div>
                 <div class="right-controls">
-                    <button class="control-btn fullscreen-btn" id="fullscreenBtn" title="全屏">
+                    <button class="control-btn glisse-icon-button fullscreen-btn" id="fullscreenBtn" title="全屏">
                         <i class="material-icons" id="fullscreenIcon">fullscreen</i>
                     </button>
                 </div>
@@ -434,7 +438,7 @@
         </div>
         
         <!-- 提示弹窗 -->
-        <div class="hint" id="hint"></div>
+        <div class="hint glisse-toast" id="hint"></div>
     </div>
     
     <script>

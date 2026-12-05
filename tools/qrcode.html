@@ -1,326 +1,170 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,viewport-fit=cover">
     <title>二维码生成器</title>
-    <link rel="stylesheet" href="https://res.wx.qq.com/t/wx_fed/weui-source/res/2.6.25/weui.min.css"/>
+    <script>
+        (function() {
+            const media = window.matchMedia('(prefers-color-scheme: dark)');
+            const applyTheme = () => document.documentElement.setAttribute('data-theme', media.matches ? 'dark' : 'light');
+            applyTheme();
+            media.addEventListener('change', applyTheme);
+        })();
+    </script>
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        :root {
-            --weui-BG-0: #ededed;
-            --weui-BG-2: #fff;
-            --weui-FG-0: rgba(0, 0, 0, 0.9);
-            --weui-FG-1: rgba(0, 0, 0, 0.5);
-            --weui-BRAND: #07c160;
-        }
-
-        *, *::before, *::after {
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: var(--weui-BG-0);
-            color: var(--weui-FG-0);
-            overscroll-behavior-y: none;
-            margin: 0; padding: 0;
-            min-height: 100vh;
-            font-family: -apple-system-font, Helvetica Neue, sans-serif;
-        }
-
-        .weui-form {
-            padding: 32px 0;
-            background-color: transparent;
-            display: block; 
-        }
-
-        .custom-card {
-            margin: 12px 16px;
-            background: var(--weui-BG-2);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        .chevron-icon {
-            display: inline-block;
-            width: 10px; height: 10px;
-            border-style: solid;
-            border-width: 1.5px 1.5px 0 0;
-            border-color: #b2b2b2;
-            transform: rotate(135deg);
-            transition: transform 0.3s ease;
-            margin-right: 4px;
-        }
-
-        .expanded .chevron-icon { transform: rotate(-45deg); border-color: var(--weui-BRAND); }
-
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; overscroll-behavior-y: none; }
+        button { font: inherit; }
+        .page { width: min(100%, 640px); margin: 0 auto; padding: calc(32px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+        .page-header { margin-bottom: 24px; text-align: center; }
+        .page-header h1 { margin: 0 0 8px; font-size: 28px; }
+        .page-header p { margin: 0; color: var(--lg-muted); }
+        .input-card { padding: 14px; }
+        .glisse-input.content-input { min-height: 112px; border-radius: 14px; line-height: 1.6; resize: vertical; }
+        .custom-card { margin-top: 14px; overflow: hidden; }
         .settings-title {
-            padding: 16px; font-size: 15px; font-weight: 600;
-            display: flex; justify-content: space-between; align-items: center;
+            width: 100%; padding: 16px; border: 0; color: var(--lg-foreground); background: transparent;
+            display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600;
             cursor: pointer; -webkit-tap-highlight-color: transparent;
         }
-
-        .settings-content {
-            padding: 0 16px; max-height: 0; overflow: hidden;
-            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s;
+        .chevron-icon {
+            width: 10px; height: 10px; border-style: solid; border-width: 1.5px 1.5px 0 0;
+            border-color: var(--lg-muted); transform: rotate(135deg); transition: transform 0.25s var(--lg-ease);
         }
-
-        .settings-content.expanded { max-height: 600px; padding-bottom: 16px; }
-
-        .history-header {
-            padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
-            border-bottom: 0.5px solid rgba(0,0,0,0.05);
-        }
-
+        .settings-title.expanded .chevron-icon { transform: rotate(-45deg); border-color: var(--lg-fill); }
+        .settings-content { max-height: 0; padding: 0 16px; overflow: hidden; transition: max-height 0.35s var(--lg-ease), padding 0.25s var(--lg-ease); }
+        .settings-content.expanded { max-height: 640px; padding-bottom: 16px; }
+        .setting-row { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid var(--lg-separator); }
+        .setting-row:first-child { border-top: 0; }
+        .setting-label { font-size: 14px; }
+        .logo-setting { align-items: flex-start; padding: 12px 0; }
+        .logo-actions { display: flex; gap: 7px; align-items: center; }
+        .glisse-button.compact { min-height: 34px; padding: 0 13px; font-size: 13px; }
+        #logoPreview { width: 40px; height: 40px; margin-top: 8px; display: none; border-radius: 8px; object-fit: cover; }
+        .size-setting { padding-top: 14px; border-top: 1px solid var(--lg-separator); }
+        .size-header { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px; }
+        .size-header span:last-child { color: var(--lg-muted); }
+        .custom-slider { appearance: none; width: 100%; height: 5px; border-radius: 999px; background: var(--lg-rail); outline: none; accent-color: var(--lg-fill); }
+        .custom-slider::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border: 2px solid #fff; border-radius: 50%; background: var(--lg-fill); box-shadow: 0 2px 8px var(--lg-shadow); }
+        .custom-slider::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: var(--lg-fill); box-shadow: 0 2px 8px var(--lg-shadow); }
+        .history-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--lg-separator); }
+        .history-title { font-size: 15px; font-weight: 600; }
+        .history-title small { color: var(--lg-muted); font-size: 12px; font-weight: 400; }
         .history-list { max-height: 240px; overflow-y: auto; }
-
         .history-item {
-            padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
-            position: relative;
+            width: 100%; padding: 14px 16px; border: 0; color: var(--lg-foreground); background: transparent;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; cursor: pointer;
         }
-
-        .history-item:active { background-color: rgba(0,0,0,0.05); }
-
-        .history-item:not(:last-child)::after {
-            content: " "; position: absolute; left: 16px; bottom: 0; right: 0;
-            height: 1px; border-bottom: 0.5px solid rgba(0,0,0,0.05);
-        }
-
-        .custom-slider { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px; background: #e5e5e5; outline: none; }
-        .custom-slider::-webkit-slider-thumb {
-            -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
-            background: var(--weui-BRAND); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-
-        /* --- 弹窗样式修正开始 --- */
-        
-        /* 半屏弹窗 */
-        .custom-half-screen-dialog {
-            position: fixed; left: 0; right: 0; bottom: 0;
-            background-color: var(--weui-BG-2); 
-            border-radius: 16px 16px 0 0;
-            z-index: 5000; 
-            transform: translateY(100%); 
-            transition: transform 0.3s ease;
-            display: flex; flex-direction: column;
-            max-height: 85vh;
-            box-shadow: 0 -2px 20px rgba(0,0,0,0.1);
-            padding-bottom: env(safe-area-inset-bottom);
-        }
-        .custom-half-screen-dialog.show { transform: translateY(0); }
-        
-        .dialog-header {
-            padding: 16px;
-            position: relative;
-            display: flex; justify-content: center; align-items: center;
-            border-bottom: 0.5px solid rgba(0,0,0,0.05);
-            flex-shrink: 0;
-            min-height: 56px;
-        }
-        
+        .history-item:not(:last-child) { border-bottom: 1px solid var(--lg-separator); }
+        .history-item:hover { background: var(--lg-hover); }
+        .history-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+        .history-time { color: var(--lg-muted); font-size: 12px; }
+        .primary-action { width: 100%; margin-top: 22px; }
+        dialog.glisse-dialog { position: fixed; }
+        .result-dialog { width: min(92vw, 480px); }
+        .result-dialog .glisse-dialog-header { min-height: 64px; }
         .dialog-title { font-size: 17px; font-weight: 600; }
-        
-        .dialog-close-btn {
-            position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
-            width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
-            font-size: 28px; color: var(--weui-FG-1); background: none; border: none; cursor: pointer;
-            line-height: 1;
-        }
-
-        .dialog-save-btn {
-            position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
-            background-color: var(--weui-BRAND);
-            color: #fff;
-            border: none; cursor: pointer;
-            font-size: 14px; font-weight: 600; 
-            padding: 0 16px; height: 32px; line-height: 32px; 
-            border-radius: 6px;
-            transition: opacity 0.2s;
-        }
-        .dialog-save-btn:active { opacity: 0.8; }
-        
-        .dialog-body { flex: 1; overflow-y: auto; padding: 40px 16px 60px; display: flex; flex-direction: column; align-items: center; }
-        
-        .qrcode-wrapper { padding: 16px; background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin: 0 auto; }
+        .dialog-close-btn { font-size: 24px; line-height: 1; }
+        .dialog-body { padding: 32px 20px 40px; display: flex; flex-direction: column; align-items: center; }
+        .qrcode-wrapper { max-width: 100%; padding: 16px; overflow: auto; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); }
         #qrcode-container img { display: block; max-width: 100%; height: auto; }
-
-        /* --- 核心修复：确认弹窗 (weui-dialog) 样式重写 --- */
-        .weui-dialog {
-            background-color: var(--weui-BG-2);
-            border-radius: 12px;
-            position: fixed;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 320px;
-            max-width: 90%;
-            z-index: 5002;
-            display: flex; flex-direction: column;
-            overflow: hidden;
-        }
-        
-        /* 1. 标题区域：紧凑化 */
-        .weui-dialog__hd {
-            padding: 24px 24px 16px; /* 底部间距从默认的比较大改为16px */
-            text-align: center;
-        }
-        .weui-dialog__title { font-weight: 700; font-size: 17px; }
-
-        /* 2. 正文区域：加大字体，减少底部留白 */
-        .weui-dialog__bd {
-            padding: 0 24px 24px; /* 底部间距收紧为 24px */
-            color: var(--weui-FG-1);
-            font-size: 17px; /* 修改：从默认15px改为17px，更清晰 */
-            line-height: 1.4;
-            text-align: center;
-            min-height: auto; /* 移除可能的最小高度 */
-        }
-
-        /* 3. 按钮区域：确保对齐 */
-        .weui-dialog__ft {
-            position: relative;
-            line-height: 56px;
-            min-height: 56px;
-            font-size: 17px;
-            display: flex;
-        }
-        .weui-dialog__ft:after {
-            content: " "; position: absolute; left: 0; top: 0; right: 0; height: 1px;
-            border-top: 1px solid rgba(0,0,0,0.1); transform-origin: 0 0; transform: scaleY(0.5);
-        }
-        .weui-dialog__btn {
-            flex: 1; display: block; -webkit-tap-highlight-color: rgba(0,0,0,0); position: relative;
-            text-decoration: none; font-weight: 700;
-        }
-        .weui-dialog__btn:after {
-            content: " "; position: absolute; left: 0; top: 0; width: 1px; bottom: 0;
-            border-left: 1px solid rgba(0,0,0,0.1); transform-origin: 0 0; transform: scaleX(0.5);
-        }
-        .weui-dialog__btn:first-child:after { display: none; }
-        
-        .weui-form__opr-area { margin: 24px 16px 8px; }
-
-        @media (prefers-color-scheme: dark) {
-            :root { 
-                --weui-BG-0: #111; 
-                --weui-BG-2: #1c1c1e; 
-                --weui-FG-0: rgba(255, 255, 255, 0.8); 
-                --weui-FG-1: rgba(255, 255, 255, 0.5); 
-            }
-            .weui-textarea { background: var(--weui-BG-2); color: var(--weui-FG-0); }
-            .custom-slider { background: #444; }
-            .history-item:active { background-color: rgba(255,255,255,0.05); }
-            .qrcode-wrapper { background: #2c2c2e; }
-        }
+        .save-hint { margin: 20px 0 0; color: var(--lg-muted); font-size: 14px; }
+        .confirm-dialog { width: min(90vw, 360px); text-align: center; }
+        .confirm-dialog .glisse-dialog-body { padding: 26px 24px 20px; }
+        .confirm-dialog h2 { margin: 0 0 12px; font-size: 19px; }
+        .confirm-dialog p { margin: 0; color: var(--lg-muted); line-height: 1.5; }
+        .confirm-dialog .glisse-dialog-footer > * { flex: 1; }
+        #topTips { display: none; }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
 <body>
-    <div class="weui-page">
-        <div class="weui-toptips weui-toptips_warn" id="topTips" style="display: none;">提示信息</div>
+    <main class="page">
+        <header class="page-header">
+            <h1>二维码生成器</h1>
+            <p>本地即时生成，保护隐私</p>
+        </header>
 
-        <div class="weui-form">
-            <div class="weui-form__text-area">
-                <h2 class="weui-form__title">二维码生成器</h2>
-                <div class="weui-form__desc">本地即时生成，保护隐私</div>
-            </div>
+        <section class="glisse-card input-card">
+            <label class="glisse-label" for="urlInput">网址或文字内容</label>
+            <textarea id="urlInput" class="glisse-input content-input" placeholder="在此输入网址或文字内容..." rows="3"></textarea>
+        </section>
 
-            <div class="weui-form__control-area">
-                <div class="weui-cells__group weui-cells__group_form">
-                    <div class="weui-cells weui-cells_form">
-                        <div class="weui-cell">
-                            <div class="weui-cell__bd">
-                                <textarea id="urlInput" class="weui-textarea" placeholder="在此输入网址或文字内容..." rows="3"></textarea>
-                            </div>
-                        </div>
+        <section class="glisse-card custom-card">
+            <button type="button" class="settings-title" id="settingsTitle" aria-expanded="false" aria-controls="settingsContent">
+                <span>生成选项</span><i class="chevron-icon" aria-hidden="true"></i>
+            </button>
+            <div class="settings-content" id="settingsContent">
+                <div class="setting-row">
+                    <span class="setting-label">自动纠错/格式化</span>
+                    <input class="glisse-switch" type="checkbox" id="formatSwitch" checked>
+                </div>
+                <div class="setting-row">
+                    <span class="setting-label">保存生成历史</span>
+                    <input class="glisse-switch" type="checkbox" id="historySwitch" checked>
+                </div>
+                <div class="setting-row logo-setting">
+                    <div>
+                        <span class="setting-label">中央 Logo</span><br>
+                        <img id="logoPreview" alt="中央 Logo 预览">
+                    </div>
+                    <div class="logo-actions">
+                        <button type="button" class="glisse-button compact" id="selectLogoBtn">选择</button>
+                        <button type="button" class="glisse-button compact is-destructive" id="removeLogoBtn" style="display:none;">删除</button>
+                        <input type="file" id="logoUpload" accept="image/*" hidden>
                     </div>
                 </div>
-
-                <div class="custom-card">
-                    <div class="settings-title" id="settingsTitle">
-                        <span>生成选项</span>
-                        <i class="chevron-icon"></i>
-                    </div>
-                    <div class="settings-content" id="settingsContent">
-                        <div class="weui-cells weui-cells_after-title" style="font-size: 14px;">
-                            <div class="weui-cell weui-cell_switch">
-                                <div class="weui-cell__bd">自动纠错/格式化</div>
-                                <div class="weui-cell__ft"><input class="weui-switch" type="checkbox" id="formatSwitch" checked></div>
-                            </div>
-                            <div class="weui-cell weui-cell_switch">
-                                <div class="weui-cell__bd">保存生成历史</div>
-                                <div class="weui-cell__ft"><input class="weui-switch" type="checkbox" id="historySwitch" checked></div>
-                            </div>
-                            <div class="weui-cell">
-                                <div class="weui-cell__bd">
-                                    <p>中央 Logo</p>
-                                    <img id="logoPreview" style="width: 40px; height: 40px; margin-top: 8px; display: none; border-radius: 4px; object-fit: cover;">
-                                </div>
-                                <div class="weui-cell__ft">
-                                    <button class="weui-btn weui-btn_mini weui-btn_default" id="selectLogoBtn">选择</button>
-                                    <button class="weui-btn weui-btn_mini weui-btn_warn" id="removeLogoBtn" style="display: none;">删除</button>
-                                    <input type="file" id="logoUpload" accept="image/*" style="display: none;">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="weui-cell" style="padding: 16px;">
-                            <div class="weui-cell__bd">
-                                <div style="display:flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px;">
-                                    <span>二维码大小</span><span id="sizeValue" style="color:var(--weui-FG-1)">200px</span>
-                                </div>
-                                <input type="range" min="200" max="400" step="100" value="200" class="custom-slider" id="sizeSlider">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="custom-card" id="historyPanel" style="display: none;">
-                    <div class="history-header">
-                        <span style="font-size: 15px; font-weight: 600;">历史记录 <small style="font-weight: normal; color: var(--weui-FG-1); font-size: 12px;">(仅存10条)</small></span>
-                        <a href="javascript:" class="weui-link" id="clearHistoryBtn" style="font-size: 13px;">清空</a>
-                    </div>
-                    <div class="history-list" id="historyList"></div>
+                <div class="size-setting">
+                    <div class="size-header"><span>二维码大小</span><span id="sizeValue">200px</span></div>
+                    <input type="range" min="200" max="400" step="100" value="200" class="custom-slider" id="sizeSlider">
                 </div>
             </div>
+        </section>
 
-            <div class="weui-form__opr-area">
-                <button class="weui-btn weui-btn_primary" id="generateBtn">生成二维码</button>
+        <section class="glisse-card custom-card" id="historyPanel" style="display:none;">
+            <div class="history-header">
+                <span class="history-title">历史记录 <small>(仅存10条)</small></span>
+                <button type="button" class="glisse-button is-plain compact" id="clearHistoryBtn">清空</button>
             </div>
+            <div class="history-list" id="historyList"></div>
+        </section>
+
+        <button type="button" class="glisse-button is-primary primary-action" id="generateBtn">生成二维码</button>
+    </main>
+
+    <dialog class="glisse-dialog result-dialog" id="dialog">
+        <div class="glisse-dialog-header">
+            <button type="button" class="glisse-icon-button dialog-close-btn" id="closeDialogBtn" aria-label="关闭">×</button>
+            <div class="dialog-title">生成成功</div>
+            <button type="button" class="glisse-button is-primary compact" id="headerSaveBtn">保存</button>
         </div>
-        
-        <div class="weui-mask" id="mask" style="display: none;"></div>
-        
-        <div class="custom-half-screen-dialog" id="dialog">
-            <div class="dialog-header">
-                <button class="dialog-close-btn" id="closeDialogBtn">×</button>
-                <div class="dialog-title">生成成功</div>
-                <button class="dialog-save-btn" id="headerSaveBtn">保存</button>
-            </div>
-            <div class="dialog-body">
-                <div class="qrcode-wrapper">
-                    <div id="qrcode-container"></div>
-                </div>
-                <p style="margin-top: 20px; color: var(--weui-FG-1); font-size: 14px;">或长按图片保存</p>
-            </div>
+        <div class="dialog-body">
+            <div class="qrcode-wrapper"><div id="qrcode-container"></div></div>
+            <p class="save-hint">或长按图片保存</p>
         </div>
+    </dialog>
 
-        <div id="confirmDialog" style="display: none;">
-            <div class="weui-mask"></div>
-            <div class="weui-dialog">
-                <div class="weui-dialog__hd"><strong class="weui-dialog__title">确认清空</strong></div>
-                <div class="weui-dialog__bd">确定要删除所有历史记录吗？</div>
-                <div class="weui-dialog__ft">
-                    <a href="javascript:" class="weui-dialog__btn weui-dialog__btn_default" id="cancelClearBtn">取消</a>
-                    <a href="javascript:" class="weui-dialog__btn weui-dialog__btn_primary" id="confirmClearBtn">确定清空</a>
-                </div>
-            </div>
+    <dialog class="glisse-dialog confirm-dialog" id="confirmDialog">
+        <div class="glisse-dialog-body">
+            <h2>确认清空</h2>
+            <p>确定要删除所有历史记录吗？</p>
         </div>
-    </div>
+        <div class="glisse-dialog-footer">
+            <button type="button" class="glisse-button" id="cancelClearBtn">取消</button>
+            <button type="button" class="glisse-button is-destructive" id="confirmClearBtn">确定清空</button>
+        </div>
+    </dialog>
+
+    <div class="glisse-toast" id="topTips" role="status">提示信息</div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const els = {
                 input: document.getElementById('urlInput'),
                 container: document.getElementById('qrcode-container'),
-                mask: document.getElementById('mask'),
                 dialog: document.getElementById('dialog'),
                 confirmDialog: document.getElementById('confirmDialog'),
                 historyList: document.getElementById('historyList'),
@@ -335,6 +179,7 @@
 
             let settings = { autoFormat: true, saveHistory: true, logo: null, qrSize: 200 };
             let historyRecords = [];
+            let toastTimer;
 
             function init() {
                 loadStoredData();
@@ -344,33 +189,31 @@
             function bindEvents() {
                 document.getElementById('generateBtn').addEventListener('click', generateQR);
                 document.getElementById('closeDialogBtn').addEventListener('click', hideDialog);
-                
+                els.dialog.addEventListener('click', e => { if (e.target === els.dialog) hideDialog(); });
+
                 document.getElementById('headerSaveBtn').addEventListener('click', () => {
                     const img = els.container.querySelector('img');
-                    if(img) { 
-                        const a = document.createElement('a'); 
-                        a.href = img.src; 
-                        a.download = 'qrcode_' + Date.now() + '.png'; 
+                    if(img) {
+                        const a = document.createElement('a');
+                        a.href = img.src;
+                        a.download = 'qrcode_' + Date.now() + '.png';
                         document.body.appendChild(a);
                         a.click();
                         document.body.removeChild(a);
                     }
                 });
 
-                document.getElementById('settingsTitle').addEventListener('click', () => {
-                    document.getElementById('settingsContent').classList.toggle('expanded');
-                    document.getElementById('settingsTitle').classList.toggle('expanded');
+                document.getElementById('settingsTitle').addEventListener('click', function() {
+                    const expanded = document.getElementById('settingsContent').classList.toggle('expanded');
+                    this.classList.toggle('expanded', expanded);
+                    this.setAttribute('aria-expanded', String(expanded));
                 });
 
-                document.getElementById('selectLogoBtn').addEventListener('click', (e) => {
-                    e.preventDefault();
-                    els.logoUpload.click();
-                });
-                
+                document.getElementById('selectLogoBtn').addEventListener('click', () => els.logoUpload.click());
                 document.getElementById('removeLogoBtn').addEventListener('click', () => {
-                    settings.logo = null; 
-                    els.logoPreview.style.display = 'none'; 
-                    els.removeLogoBtn.style.display = 'none'; 
+                    settings.logo = null;
+                    els.logoPreview.style.display = 'none';
+                    els.removeLogoBtn.style.display = 'none';
                     saveSettings();
                 });
 
@@ -379,10 +222,10 @@
                     if(!file) return;
                     const reader = new FileReader();
                     reader.onload = ev => {
-                        settings.logo = ev.target.result; 
+                        settings.logo = ev.target.result;
                         els.logoPreview.src = settings.logo;
-                        els.logoPreview.style.display = 'block'; 
-                        els.removeLogoBtn.style.display = 'inline-block'; 
+                        els.logoPreview.style.display = 'block';
+                        els.removeLogoBtn.style.display = 'inline-flex';
                         saveSettings();
                     };
                     reader.readAsDataURL(file);
@@ -390,73 +233,55 @@
                 });
 
                 els.sizeSlider.addEventListener('input', e => {
-                    settings.qrSize = parseInt(e.target.value); 
-                    els.sizeValue.textContent = settings.qrSize + 'px'; 
+                    settings.qrSize = parseInt(e.target.value);
+                    els.sizeValue.textContent = settings.qrSize + 'px';
                     saveSettings();
                 });
 
                 els.historyList.addEventListener('click', e => {
                     const item = e.target.closest('.history-item');
-                    if(item) { 
-                        els.input.value = item.dataset.text; 
-                        generateQR(); 
+                    if(item) {
+                        els.input.value = item.dataset.text;
+                        generateQR();
                     }
                 });
 
-                document.getElementById('clearHistoryBtn').addEventListener('click', () => {
-                    els.confirmDialog.style.display = 'block';
-                });
-
-                document.getElementById('cancelClearBtn').addEventListener('click', () => {
-                    els.confirmDialog.style.display = 'none';
-                });
-
+                document.getElementById('clearHistoryBtn').addEventListener('click', () => els.confirmDialog.showModal());
+                document.getElementById('cancelClearBtn').addEventListener('click', () => els.confirmDialog.close());
                 document.getElementById('confirmClearBtn').addEventListener('click', () => {
                     historyRecords = [];
                     localStorage.removeItem('qrHistory');
                     renderHistory();
-                    els.confirmDialog.style.display = 'none';
+                    els.confirmDialog.close();
                 });
 
-                els.mask.addEventListener('click', hideDialog);
-                
                 document.getElementById('formatSwitch').addEventListener('change', function() {
                     settings.autoFormat = this.checked;
                     saveSettings();
                 });
-                
                 document.getElementById('historySwitch').addEventListener('change', function() {
                     settings.saveHistory = this.checked;
                     saveSettings();
-                    if(!settings.saveHistory) {
-                        els.historyPanel.style.display = 'none';
-                    } else if(historyRecords.length > 0) {
-                        els.historyPanel.style.display = 'block';
-                    }
+                    if(!settings.saveHistory) els.historyPanel.style.display = 'none';
+                    else if(historyRecords.length > 0) els.historyPanel.style.display = 'block';
                 });
             }
 
             function generateQR() {
                 let text = els.input.value.trim();
-                if(!text) { 
-                    showTopTips('请输入内容'); 
-                    return; 
+                if(!text) {
+                    showTopTips('请输入内容');
+                    return;
                 }
-                
-                if(settings.autoFormat) {
-                    if(text.includes('.') && !text.startsWith('http') && !text.includes('://')) {
-                        text = 'https://' + text;
-                    }
-                }
-                
+                if(settings.autoFormat && text.includes('.') && !text.startsWith('http') && !text.includes('://')) text = 'https://' + text;
+
                 els.container.innerHTML = '';
-                
-                const qrcode = new QRCode(els.container, {
-                    text: text, 
-                    width: settings.qrSize, 
+                new QRCode(els.container, {
+                    text: text,
+                    width: settings.qrSize,
                     height: settings.qrSize,
-                    colorDark: "#000000", 
-                    colorLight: "#ffffff", 
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.H
                 });
 
@@ -467,17 +292,15 @@
                             const ctx = canvas.getContext('2d');
                             const img = new Image();
                             img.onload = () => {
-                                const s = canvas.width * 0.22; 
+                                const s = canvas.width * 0.22;
                                 const p = (canvas.width - s) / 2;
-                                ctx.fillStyle = '#fff'; 
+                                ctx.fillStyle = '#fff';
                                 ctx.fillRect(p-2, p-2, s+4, s+4);
                                 ctx.drawImage(img, p, p, s, s);
                                 finalizeQR();
                             };
                             img.src = settings.logo;
-                        } else {
-                            finalizeQR();
-                        }
+                        } else finalizeQR();
                     }
                 }, 100);
 
@@ -485,23 +308,16 @@
                     const canvas = els.container.querySelector('canvas');
                     if(!canvas) return;
                     const img = document.createElement('img');
-                    img.src = canvas.toDataURL("image/png");
-                    els.container.innerHTML = ''; 
+                    img.src = canvas.toDataURL('image/png');
+                    els.container.innerHTML = '';
                     els.container.appendChild(img);
-                    if(settings.saveHistory) saveToHistory(text); 
+                    if(settings.saveHistory) saveToHistory(text);
                     showDialog();
                 }
             }
 
-            function showDialog() {
-                els.mask.style.display = 'block';
-                setTimeout(() => els.dialog.classList.add('show'), 10);
-            }
-
-            function hideDialog() {
-                els.dialog.classList.remove('show');
-                setTimeout(() => { els.mask.style.display = 'none'; }, 300);
-            }
+            function showDialog() { if (!els.dialog.open) els.dialog.showModal(); }
+            function hideDialog() { els.dialog.close(); }
 
             function saveToHistory(text) {
                 const idx = historyRecords.findIndex(r => r.text === text);
@@ -513,28 +329,29 @@
                 renderHistory();
             }
 
+            function escapeHtml(value) {
+                return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+            }
+
             function renderHistory() {
-                if(historyRecords.length === 0 || !settings.saveHistory) { 
-                    els.historyPanel.style.display = 'none'; 
-                    return; 
+                if(historyRecords.length === 0 || !settings.saveHistory) {
+                    els.historyPanel.style.display = 'none';
+                    return;
                 }
                 els.historyPanel.style.display = 'block';
                 els.historyList.innerHTML = historyRecords.map(item => `
-                    <div class="history-item" data-text="${item.text.replace(/"/g, '&quot;')}">
-                        <div style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px;">
-                            ${item.display.replace(/</g, '&lt;')}
-                        </div>
-                        <div style="font-size:12px; color:var(--weui-FG-1); margin-left:12px;">
-                            ${new Date(item.time).getHours().toString().padStart(2,'0')}:${new Date(item.time).getMinutes().toString().padStart(2,'0')}
-                        </div>
-                    </div>
+                    <button type="button" class="history-item" data-text="${escapeHtml(item.text)}">
+                        <span class="history-text">${escapeHtml(item.display)}</span>
+                        <span class="history-time">${new Date(item.time).getHours().toString().padStart(2,'0')}:${new Date(item.time).getMinutes().toString().padStart(2,'0')}</span>
+                    </button>
                 `).join('');
             }
 
             function showTopTips(msg) {
-                els.topTips.textContent = msg; 
+                clearTimeout(toastTimer);
+                els.topTips.textContent = msg;
                 els.topTips.style.display = 'block';
-                setTimeout(() => els.topTips.style.display = 'none', 2000);
+                toastTimer = setTimeout(() => els.topTips.style.display = 'none', 2000);
             }
 
             function loadStoredData() {
@@ -547,15 +364,15 @@
                     try { historyRecords = JSON.parse(savedHistory); renderHistory(); } catch(e) {}
                 }
                 const savedLogo = localStorage.getItem('qrLogo');
-                if(savedLogo) { 
-                    settings.logo = savedLogo; 
-                    els.logoPreview.src = savedLogo; 
-                    els.logoPreview.style.display = 'block'; 
-                    els.removeLogoBtn.style.display = 'inline-block'; 
+                if(savedLogo) {
+                    settings.logo = savedLogo;
+                    els.logoPreview.src = savedLogo;
+                    els.logoPreview.style.display = 'block';
+                    els.removeLogoBtn.style.display = 'inline-flex';
                 }
                 document.getElementById('formatSwitch').checked = settings.autoFormat;
                 document.getElementById('historySwitch').checked = settings.saveHistory;
-                els.sizeSlider.value = settings.qrSize; 
+                els.sizeSlider.value = settings.qrSize;
                 els.sizeValue.textContent = settings.qrSize + 'px';
             }
 

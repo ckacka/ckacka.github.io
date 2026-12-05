@@ -4,161 +4,58 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>宝贝回家 · 寻亲信息</title>
-  <link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css">
+  <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
   <script>
     (function () {
       try {
         var t = localStorage.getItem('baobei_theme') || 'auto';
         var dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.setAttribute('theme-mode', 'dark');
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       } catch (e) { /* ignore */ }
     })();
   </script>
   <style>
+    * { box-sizing: border-box; }
     html, body, #app { height: 100%; margin: 0; }
-    body { background: var(--td-bg-color-page); }
-
-    .app-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--td-text-color-primary);
-      white-space: nowrap;
-    }
-
+    body { overflow: hidden; }
+    .app-shell { height: 100%; display: flex; flex-direction: column; }
+    .app-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px auto 0; padding: 10px 14px; width: min(calc(100% - 24px), 960px); border-radius: 22px; z-index: 20; }
+    .app-title { font-size: 17px; font-weight: 650; white-space: nowrap; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .app-content { flex: 1; min-height: 0; overflow-y: auto; }
     .page-container { max-width: 960px; margin: 0 auto; }
-
-    .action-bar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--td-bg-color-page);
-      border-bottom: 1px solid var(--td-component-stroke);
-    }
-    .action-bar > .t-button { flex: 1; min-width: 0; }
-
+    .action-bar { position: sticky; top: 12px; z-index: 10; display: flex; gap: 12px; padding: 12px; margin: 12px 16px 0; }
+    .action-bar.glisse-card { position: sticky; }
+    .action-bar > .glisse-button { flex: 1; min-width: 0; }
     .content-body { padding: 16px; }
-
-    .info-card {
-      background: var(--td-bg-color-container);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    }
-
-    .info-layout {
-      display: flex;
-      gap: 20px;
-      align-items: flex-start;
-    }
-
+    .info-card { padding: 20px; margin-bottom: 16px; }
+    .info-layout { display: flex; gap: 20px; align-items: flex-start; }
     .photo-section { flex: 0 0 auto; width: 140px; }
-    .photo-section img {
-      display: block;
-      width: 140px;
-      height: 187px;
-      object-fit: cover;
-      border-radius: 8px;
-      background: var(--td-bg-color-container-hover);
-      border: 1px solid var(--td-component-stroke);
-    }
-
+    .photo-section img { display: block; width: 140px; height: 187px; object-fit: cover; border-radius: 14px; background: var(--lg-hover); border: 1px solid var(--lg-edge); }
     .detail-section { flex: 1; min-width: 0; }
-
-    .name-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .name-text {
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--td-text-color-primary);
-      word-break: break-word;
-      line-height: 1.2;
-    }
-
-    .info-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
-    .info-item {
-      display: flex;
-      align-items: flex-start;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-    .info-label {
-      flex: 0 0 84px;
-      color: var(--td-text-color-placeholder);
-      font-size: 13px;
-    }
-    .info-value {
-      flex: 1;
-      min-width: 0;
-      color: var(--td-text-color-primary);
-      font-weight: 500;
-      word-break: break-word;
-    }
-
-    .desc-block {
-      margin-top: 16px;
-      padding: 14px;
-      background: var(--td-bg-color-container-hover);
-      border-radius: 8px;
-      font-size: 14px;
-      line-height: 1.75;
-      color: var(--td-text-color-secondary);
-      word-break: break-word;
-    }
-    .desc-block-label {
-      font-size: 12px;
-      color: var(--td-text-color-placeholder);
-      margin-bottom: 6px;
-      font-weight: 500;
-    }
-
-    .source-section {
-      text-align: center;
-      font-size: 12px;
-      color: var(--td-text-color-placeholder);
-      line-height: 1.7;
-      padding: 8px 0;
-    }
-    .source-section a { color: var(--td-brand-color); text-decoration: none; }
-
-    .sharing-mask {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-    }
-    .sharing-mask-box {
-      background: var(--td-bg-color-container);
-      padding: 24px 32px;
-      border-radius: 12px;
-      color: var(--td-text-color-primary);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-      min-width: 180px;
-    }
-
+    .name-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .name-text { font-size: 24px; font-weight: 700; color: var(--lg-foreground); word-break: break-word; line-height: 1.2; }
+    .tag-list { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .tag-list .glisse-chip { min-height: 28px; padding: 0 12px; font-size: 12px; cursor: default; }
+    .info-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .info-item { display: flex; align-items: flex-start; font-size: 14px; line-height: 1.6; }
+    .info-label { flex: 0 0 84px; color: var(--lg-muted); font-size: 13px; }
+    .info-value { flex: 1; min-width: 0; color: var(--lg-foreground); font-weight: 500; word-break: break-word; }
+    .desc-block { margin-top: 16px; padding: 14px; background: var(--lg-hover); border-radius: 14px; font-size: 14px; line-height: 1.75; color: var(--lg-foreground); word-break: break-word; }
+    .desc-block-label { font-size: 12px; color: var(--lg-muted); margin-bottom: 6px; font-weight: 500; }
+    .source-section { text-align: center; font-size: 12px; color: var(--lg-muted); line-height: 1.7; padding: 8px 0; }
+    .loading-state { padding: 60px 20px; display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--lg-muted); }
+    .sharing-mask { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+    .sharing-mask-box { display: flex; align-items: center; gap: 12px; padding: 24px 32px; min-width: 220px; }
     @media (max-width: 767px) {
-      .action-bar { padding: 10px 12px; gap: 10px; }
+      .app-header { width: calc(100% - 16px); margin-top: 8px; padding: 8px 10px; }
+      .app-title { font-size: 15px; }
+      .action-bar { margin: 8px 12px 0; padding: 10px; gap: 10px; }
       .content-body { padding: 12px; }
-      .info-card { padding: 14px; border-radius: 10px; }
+      .info-card { padding: 14px; }
       .info-layout { gap: 14px; }
       .photo-section { width: 100px; }
-      .photo-section img { width: 100px; height: 133px; border-radius: 6px; }
+      .photo-section img { width: 100px; height: 133px; border-radius: 10px; }
       .name-text { font-size: 19px; }
       .name-row { margin-bottom: 10px; gap: 6px; }
       .info-grid { gap: 6px; }
@@ -167,129 +64,87 @@
       .desc-block { font-size: 13px; padding: 12px; }
     }
   </style>
+  <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
 <body>
   <div id="app">
-    <t-layout style="height: 100%;">
-      <t-header style="display: flex; align-items: center; justify-content: space-between; padding: 0 16px;">
+    <div class="app-shell">
+      <header class="app-header glisse-nav">
         <span class="app-title">宝贝回家 · 寻亲信息</span>
-        <div style="display: flex; align-items: center; gap: 4px;">
-          <t-tooltip :content="isDark ? '切换到浅色模式' : '切换到深色模式'">
-            <t-button variant="text" shape="square" @click="toggleTheme">
-              <t-icon :name="isDark ? 'sunny' : 'moon'" size="20px" />
-            </t-button>
-          </t-tooltip>
-          <t-tooltip content="生成分享海报">
-            <t-button variant="text" shape="square" :disabled="initialLoading || sharing" @click="handleShare">
-              <t-icon name="share" size="20px" />
-            </t-button>
-          </t-tooltip>
+        <div class="header-actions">
+          <button class="glisse-icon-button" type="button" :title="isDark ? '切换到浅色模式' : '切换到深色模式'" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" @click="toggleTheme">{{ isDark ? '☀' : '☾' }}</button>
+          <button class="glisse-icon-button" type="button" title="生成分享海报" aria-label="生成分享海报" :disabled="initialLoading || sharing" @click="handleShare">↗</button>
         </div>
-      </t-header>
+      </header>
 
-      <t-content style="overflow-y: auto;">
+      <main class="app-content">
         <div class="page-container">
-          <div class="action-bar">
-            <t-button
-              size="large"
-              theme="primary"
-              :loading="loading"
-              :disabled="initialLoading"
-              @click="fetchBabyInfo"
-            >
-              <template #icon><t-icon name="refresh" /></template>
-              寻找下一位
-            </t-button>
-            <t-button
-              size="large"
-              variant="outline"
-              :disabled="!baby.url || loading || initialLoading"
-              @click="openOriginal"
-            >
-              <template #icon><t-icon name="link" /></template>
-              查看原帖
-            </t-button>
+          <div class="action-bar glisse-card">
+            <button class="glisse-button is-primary" type="button" :disabled="loading || initialLoading" @click="fetchBabyInfo"><span v-if="loading" class="glisse-spinner" style="width:16px;height:16px;"></span><span v-else>↻</span>寻找下一位</button>
+            <button class="glisse-button" type="button" :disabled="!baby.url || loading || initialLoading" @click="openOriginal">↗ 查看原帖</button>
           </div>
 
           <div class="content-body">
-            <div class="info-card">
-              <div v-if="initialLoading" style="padding: 60px 20px; text-align: center;">
-                <t-loading size="32px" text="数据加载中…" />
-              </div>
-
+            <section class="info-card glisse-card">
+              <div v-if="initialLoading" class="loading-state"><span class="glisse-spinner"></span><span>数据加载中…</span></div>
               <template v-else>
                 <div class="info-layout">
                   <div class="photo-section">
-                    <img
-                      :src="baby.photo"
-                      :alt="baby.name ? baby.name + ' 照片' : '寻亲照片'"
-                      referrerpolicy="no-referrer"
-                      @error="onImgError"
-                    />
+                    <img :src="baby.photo" :alt="baby.name ? baby.name + ' 照片' : '寻亲照片'" referrerpolicy="no-referrer" @error="onImgError">
                   </div>
-
                   <div class="detail-section">
                     <div class="name-row">
                       <span class="name-text">{{ baby.name || '未知' }}</span>
-                      <t-space size="6px">
-                        <t-tag v-if="baby.category" theme="primary" variant="light" size="small">
-                          {{ baby.category }}
-                        </t-tag>
-                        <t-tag theme="primary" variant="outline" size="small">
-                          {{ baby.sex || '未知' }}
-                        </t-tag>
-                      </t-space>
+                      <div class="tag-list">
+                        <span v-if="baby.category" class="glisse-chip">{{ baby.category }}</span>
+                        <span class="glisse-chip">{{ baby.sex || '未知' }}</span>
+                      </div>
                     </div>
-
                     <div class="info-grid">
-                      <div class="info-item">
-                        <span class="info-label">出生日期</span>
-                        <span class="info-value">{{ baby.birthDay || '未知' }}</span>
-                      </div>
-                      <div class="info-item">
-                        <span class="info-label">失踪时间</span>
-                        <span class="info-value">{{ baby.lostDay || '未知' }}</span>
-                      </div>
-                      <div class="info-item">
-                        <span class="info-label">失踪地点</span>
-                        <span class="info-value">{{ baby.lostAddress || '未知地点' }}</span>
-                      </div>
-                      <div class="info-item">
-                        <span class="info-label">失踪身高</span>
-                        <span class="info-value">{{ baby.lostHeight || '未知' }}</span>
-                      </div>
+                      <div class="info-item"><span class="info-label">出生日期</span><span class="info-value">{{ baby.birthDay || '未知' }}</span></div>
+                      <div class="info-item"><span class="info-label">失踪时间</span><span class="info-value">{{ baby.lostDay || '未知' }}</span></div>
+                      <div class="info-item"><span class="info-label">失踪地点</span><span class="info-value">{{ baby.lostAddress || '未知地点' }}</span></div>
+                      <div class="info-item"><span class="info-label">失踪身高</span><span class="info-value">{{ baby.lostHeight || '未知' }}</span></div>
                     </div>
                   </div>
                 </div>
-
-                <div class="desc-block">
-                  <div class="desc-block-label">特征描述</div>
-                  {{ baby.feature || '暂无详细描述' }}
-                </div>
+                <div class="desc-block"><div class="desc-block-label">特征描述</div>{{ baby.feature || '暂无详细描述' }}</div>
               </template>
-            </div>
-
-            <div class="source-section">
-              数据来源：宝贝回家公益平台 ·
-              接口由 <a href="https://www.xunjinlu.fun" target="_blank" rel="noopener">寻鲸录</a> 提供
-            </div>
+            </section>
+            <div class="source-section">数据来源：宝贝回家公益平台 · 接口由 <a href="https://www.xunjinlu.fun" target="_blank" rel="noopener">寻鲸录</a> 提供</div>
           </div>
         </div>
-      </t-content>
-    </t-layout>
+      </main>
+    </div>
 
-    <div v-if="sharing" class="sharing-mask">
-      <div class="sharing-mask-box">
-        <t-loading size="28px" text="正在生成分享海报…" />
-      </div>
+    <div v-if="sharing" class="sharing-mask glisse-backdrop">
+      <div class="sharing-mask-box glisse-dialog" role="status"><span class="glisse-spinner"></span><span>正在生成分享海报…</span></div>
     </div>
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-  <script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
-  <script src="https://unpkg.com/tdesign-icons-vue-next/dist/index.min.js"></script>
   <script>
     const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
+
+    let toastTimer = null;
+    const notify = (message, type = 'info') => {
+      let toast = document.querySelector('.glisse-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'glisse-toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.dataset.type = type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.remove(), 2600);
+    };
+    const MessagePlugin = {
+      success: (message) => notify(message, 'success'),
+      error: (message) => notify(message, 'error'),
+      warning: (message) => notify(message, 'warning')
+    };
 
     /* ===================== 工具 ===================== */
     const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
@@ -648,8 +503,7 @@
             dark = themeMode.value === 'dark';
           }
           isDark.value = dark;
-          if (dark) document.documentElement.setAttribute('theme-mode', 'dark');
-          else document.documentElement.removeAttribute('theme-mode');
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
         };
 
         const toggleTheme = () => {
@@ -689,13 +543,13 @@
               baby.url         = d.detailUrl   || '';
               baby.category    = d.categoryName || '';
             } else {
-              TDesign.MessagePlugin.warning(
+              MessagePlugin.warning(
                 (data && data.msg) ? data.msg : '未获取到有效数据，请重试'
               );
             }
           } catch (err) {
             console.error(err);
-            TDesign.MessagePlugin.error('网络请求失败，请检查网络设置');
+            MessagePlugin.error('网络请求失败，请检查网络设置');
           } finally {
             loading.value = false;
             initialLoading.value = false;
@@ -708,7 +562,7 @@
 
         const openOriginal = () => {
           if (!baby.url) {
-            TDesign.MessagePlugin.warning('该条记录暂无原帖链接');
+            MessagePlugin.warning('该条记录暂无原帖链接');
             return;
           }
           window.open(baby.url, '_blank', 'noopener');
@@ -744,10 +598,10 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1500);
-            TDesign.MessagePlugin.success('海报已保存到下载目录');
+            MessagePlugin.success('海报已保存到下载目录');
           } catch (err) {
             console.error(err);
-            TDesign.MessagePlugin.error('生成海报失败：' + (err.message || '请重试'));
+            MessagePlugin.error('生成海报失败：' + (err.message || '请重试'));
           } finally {
             sharing.value = false;
           }
@@ -770,10 +624,6 @@
       }
     });
 
-    if (window.TDesignIcons && window.TDesignIcons.install) {
-      app.use(window.TDesignIcons);
-    }
-    app.use(TDesign);
     app.mount('#app');
   </script>
 </body>

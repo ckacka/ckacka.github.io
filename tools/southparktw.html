@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>《南方公园》台配版</title>
-  <link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.css" />
+  <link rel="stylesheet" href="../assets/vendor/glisse/styles.css" />
   <link rel="preconnect" href="https://player.dogecloud.com" />
   <style>
     /* ---------- 基础 ---------- */
@@ -13,8 +13,8 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
                    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-      background-color: var(--td-bg-color-page, #f3f3f3);
-      color: var(--td-text-color-primary, #000);
+      background-color: transparent;
+      color: var(--lg-foreground);
       transition: background-color .25s ease, color .25s ease;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
@@ -40,8 +40,8 @@
       justify-content: space-between;
       gap: 12px;
       padding: 0 16px;
-      background-color: var(--td-bg-color-container, #fff);
-      border-bottom: 1px solid var(--td-border-level-1-color, #e7e7e7);
+      background-color: var(--lg-glass);
+      border-bottom: 1px solid var(--lg-separator);
       transition: background-color .25s ease, border-color .25s ease;
       z-index: 10;
       overflow: visible;
@@ -71,7 +71,7 @@
 
     .mode-text {
       font-size: 13px;
-      color: var(--td-text-color-secondary, #666);
+      color: var(--lg-muted);
       white-space: nowrap;
       line-height: 1;
     }
@@ -86,7 +86,7 @@
       border: none;
       border-radius: 6px;
       background: transparent;
-      color: var(--td-text-color-primary, #000);
+      color: var(--lg-foreground);
       cursor: pointer;
       flex: 0 0 auto;
       position: relative;
@@ -94,7 +94,7 @@
       transition: background-color .2s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .icon-btn:hover { background-color: var(--td-bg-color-container-hover, #f3f3f3); }
+    .icon-btn:hover { background-color: var(--lg-hover); }
 
     .theme-wrap,
     .menu-wrap {
@@ -116,15 +116,15 @@
       flex: 0 0 232px;
       padding: 8px;
       overflow-y: auto;
-      background-color: var(--td-bg-color-container, #fff);
-      border-right: 1px solid var(--td-border-level-1-color, #e7e7e7);
+      background-color: var(--lg-glass);
+      border-right: 1px solid var(--lg-separator);
       transition: background-color .25s ease, border-color .25s ease;
     }
     .sider-title {
       padding: 8px 12px;
       font-size: 12px;
       letter-spacing: 1px;
-      color: var(--td-text-color-placeholder, #999);
+      color: var(--lg-muted);
     }
     .nav { display: flex; flex-direction: column; gap: 4px; }
     .nav-item {
@@ -136,17 +136,17 @@
       border: none;
       border-radius: 6px;
       background: transparent;
-      color: var(--td-text-color-primary, #000);
+      color: var(--lg-foreground);
       font-size: 14px;
       font-family: inherit;
       text-align: left;
       cursor: pointer;
       transition: background-color .2s ease, color .2s ease;
     }
-    .nav-item:hover { background-color: var(--td-bg-color-container-hover, #f3f3f3); }
+    .nav-item:hover { background-color: var(--lg-hover); }
     .nav-item.active {
-      background-color: var(--td-brand-color-light, #f2f3ff);
-      color: var(--td-brand-color, #0052d9);
+      background-color: var(--lg-hover);
+      color: var(--lg-fill);
       font-weight: 600;
     }
 
@@ -268,7 +268,7 @@
     }
     .qr-box span {
       font-size: 12px;
-      color: var(--td-text-color-placeholder, #999);
+      color: var(--lg-muted);
     }
     .reward-tip {
       margin-bottom: 4px;
@@ -283,7 +283,7 @@
     .about-version {
       margin-top: 16px;
       font-size: 12px;
-      color: var(--td-text-color-placeholder, #999);
+      color: var(--lg-muted);
       text-align: right;
     }
 
@@ -298,7 +298,7 @@
       .header { padding: 0 12px; }
       .header-right { gap: 8px; }
 
-      .t-dialog {
+      .app-dialog {
         width: 92vw !important;
         max-width: 92vw;
       }
@@ -307,7 +307,22 @@
         height: 170px;
       }
     }
+    .header.glisse-nav, .sider.glisse-card { border-radius: 0; }
+    .menu-trigger { list-style: none; }
+    .menu-trigger::-webkit-details-marker { display: none; }
+    .menu-popover { position: absolute; top: calc(100% + 10px); right: 0; z-index: 100; }
+    .dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .app-dialog { width: min(92vw, 400px); }
+    .app-dialog.mystery-dialog { width: min(94vw, 680px); }
+    .dialog-title { margin: 0; font-size: 17px; }
+    .drawer-backdrop { position: fixed; inset: 0; z-index: 1000; }
+    .mobile-drawer { position: absolute; inset: 0 auto 0 0; width: min(82vw, 250px); max-width: none; max-height: none; border-radius: 0 26px 26px 0; overflow-y: auto; }
+    .menu-popover.glisse-menu { position: absolute; }
+    .mobile-drawer.glisse-dialog { position: absolute; max-width: none; max-height: none; }
+    .app-dialog.mystery-dialog { max-width: min(94vw, 680px); }
+    .mobile-drawer .glisse-dialog-header { padding: 12px 16px; }
   </style>
+  <link rel="stylesheet" href="../assets/css/glisse-theme.css" />
 </head>
 <body>
 
@@ -315,9 +330,9 @@
   <div class="layout">
 
     <!-- ===== 顶栏 ===== -->
-    <header class="header">
+    <header class="header glisse-nav">
       <div class="header-left">
-        <button v-if="isMobile" class="icon-btn" @click="drawerVisible = true" aria-label="打开导航">
+        <button v-if="isMobile" class="icon-btn glisse-icon-button" @click="drawerVisible = true" aria-label="打开导航">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
                stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M3 6h18M3 12h18M3 18h18" />
@@ -334,7 +349,7 @@
         <!-- 暗色模式切换：图标按钮 -->
         <span class="theme-wrap">
           <button
-            class="icon-btn"
+            class="icon-btn glisse-icon-button"
             :title="isDark ? '切换到亮色模式' : '切换到暗色模式'"
             :aria-label="isDark ? '切换到亮色模式' : '切换到暗色模式'"
             @click="toggleTheme"
@@ -354,22 +369,14 @@
         </span>
 
         <!-- 右上角菜单 -->
-        <span class="menu-wrap">
-          <t-dropdown
-            :options="menuOptions"
-            placement="bottom-right"
-            trigger="click"
-            @click="onMenuClick"
-          >
-            <button class="icon-btn" aria-label="更多菜单" title="更多">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                <circle cx="5" cy="12" r="1.9" />
-                <circle cx="12" cy="12" r="1.9" />
-                <circle cx="19" cy="12" r="1.9" />
-              </svg>
-            </button>
-          </t-dropdown>
-        </span>
+        <details class="menu-wrap">
+          <summary class="icon-btn glisse-icon-button menu-trigger" aria-label="更多菜单" title="更多">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+          </summary>
+          <div class="menu-popover glisse-menu">
+            <button v-for="option in menuOptions" :key="option.value" type="button" @click="onMenuClick(option); $event.currentTarget.closest('details').open = false">{{ option.content }}</button>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -377,13 +384,13 @@
     <div class="body-row">
 
       <!-- 桌面端侧边栏 -->
-      <aside v-if="!isMobile" class="sider">
+      <aside v-if="!isMobile" class="sider glisse-card">
         <div class="sider-title">季度</div>
         <nav class="nav">
           <button
             v-for="(s, i) in seasons"
             :key="s.vcode"
-            class="nav-item"
+            class="nav-item glisse-chip"
             :class="{ active: activeIndex === i }"
             @click="selectSeason(i)"
           >
@@ -404,7 +411,7 @@
         <div class="page">
           <div class="page-header">
             <h2 class="page-title">{{ currentSeason.label }}</h2>
-            <t-tag theme="primary" variant="light" size="small">台配版</t-tag>
+            <span class="glisse-chip" style="min-height:28px;padding:0 12px;font-size:12px;">台配版</span>
           </div>
 
           <div class="player-wrap">
@@ -423,92 +430,70 @@
   </div>
 
   <!-- ===== 移动端抽屉 ===== -->
-  <t-drawer
-    v-model:visible="drawerVisible"
-    placement="left"
-    size="240px"
-    :header="false"
-    :footer="false"
-  >
-    <div class="drawer-body">
-      <div class="sider-title">季度</div>
-      <nav class="nav">
-        <button
-          v-for="(s, i) in seasons"
-          :key="s.vcode"
-          class="nav-item"
-          :class="{ active: activeIndex === i }"
-          @click="selectSeason(i)"
-        >
-          <!-- 统一播放图标 -->
-          <svg class="nav-icon" viewBox="0 0 24 24"
-               fill="none" stroke="currentColor" stroke-width="1.8"
-               stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M10.2 8.4l5.4 3.6-5.4 3.6z" />
-          </svg>
-          <span>{{ s.label }}</span>
-        </button>
-      </nav>
-    </div>
-  </t-drawer>
+  <div v-if="drawerVisible" class="drawer-backdrop glisse-backdrop" @click.self="drawerVisible = false">
+    <aside class="mobile-drawer glisse-dialog">
+      <div class="glisse-dialog-header"><strong>选择季度</strong><button class="glisse-icon-button" type="button" aria-label="关闭" @click="drawerVisible = false">×</button></div>
+      <div class="drawer-body">
+        <div class="sider-title">季度</div>
+        <nav class="nav">
+          <button v-for="(s, i) in seasons" :key="s.vcode" class="nav-item glisse-chip" :class="{ active: activeIndex === i }" @click="selectSeason(i)">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M10.2 8.4l5.4 3.6-5.4 3.6z" /></svg><span>{{ s.label }}</span>
+          </button>
+        </nav>
+      </div>
+    </aside>
+  </div>
 
   <!-- ===== 海外版弹窗 ===== -->
-  <t-dialog
-    v-model:visible="mysteryVisible"
-    header="海外版"
-    :footer="false"
-    width="680px"
-    destroy-on-close
-  >
-    <div class="mystery-player-wrap">
-      <div id="player_mystery" class="player-box"></div>
-    </div>
-  </t-dialog>
+  <div v-if="mysteryVisible" class="dialog-backdrop glisse-backdrop" @click.self="mysteryVisible = false">
+    <section class="app-dialog mystery-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="海外版">
+      <div class="glisse-dialog-header"><h2 class="dialog-title">海外版</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="mysteryVisible = false">×</button></div>
+      <div class="glisse-dialog-body"><div class="mystery-player-wrap"><div id="player_mystery" class="player-box"></div></div></div>
+    </section>
+  </div>
 
   <!-- ===== 赞赏弹窗 ===== -->
-  <t-dialog
-    v-model:visible="rewardVisible"
-    header="感谢支持"
-    width="400px"
-  >
-    <div class="reward-tip">如果觉得好用，可以请开发者喝瓶可乐 🥤</div>
-    <div class="qr-container">
-      <div class="qr-box">
-        <img src="https://cnbj3-fusion.fds.api.xiaomi.com/chatbot-prod/multimedia/1282071161/1773685818977-38c40bec7f8076faf51d8fe761601d82.jpg?GalaxyAccessKeyId=AKDFVGPIRVU2J5L22P&Expires=1805229314506&Signature=6F91HwCXuLMMUnA9PO5yRk1Vc3o=" alt="支付宝">
-        <span>支付宝</span>
+  <div v-if="rewardVisible" class="dialog-backdrop glisse-backdrop" @click.self="rewardVisible = false">
+    <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="感谢支持">
+      <div class="glisse-dialog-header"><h2 class="dialog-title">感谢支持</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="rewardVisible = false">×</button></div>
+      <div class="glisse-dialog-body">
+        <div class="reward-tip">如果觉得好用，可以请开发者喝瓶可乐 🥤</div>
+        <div class="qr-container"><div class="qr-box"><img src="https://cnbj3-fusion.fds.api.xiaomi.com/chatbot-prod/multimedia/1282071161/1773685818977-38c40bec7f8076faf51d8fe761601d82.jpg?GalaxyAccessKeyId=AKDFVGPIRVU2J5L22P&Expires=1805229314506&Signature=6F91HwCXuLMMUnA9PO5yRk1Vc3o=" alt="支付宝"><span>支付宝</span></div><div class="qr-box"><img src="https://cnbj3-fusion.fds.api.xiaomi.com/chatbot-prod/multimedia/1282071161/mm_facetoface_collect_qrcode_1773685779442-4e222ae57be02fd6c650b2ef4ce6be25.png?GalaxyAccessKeyId=AKDFVGPIRVU2J5L22P&Expires=1805229318739&Signature=r/UwZCOyXg0b16tOyrCq2EXcwS0=" alt="微信"><span>微信</span></div></div>
       </div>
-      <div class="qr-box">
-        <img src="https://cnbj3-fusion.fds.api.xiaomi.com/chatbot-prod/multimedia/1282071161/mm_facetoface_collect_qrcode_1773685779442-4e222ae57be02fd6c650b2ef4ce6be25.png?GalaxyAccessKeyId=AKDFVGPIRVU2J5L22P&Expires=1805229318739&Signature=r/UwZCOyXg0b16tOyrCq2EXcwS0=" alt="微信">
-        <span>微信</span>
-      </div>
-    </div>
-    <template #footer>
-      <t-button theme="default" @click="rewardVisible = false">关闭</t-button>
-      <t-button theme="primary" @click="openAlipay">支付宝跳转</t-button>
-    </template>
-  </t-dialog>
+      <div class="glisse-dialog-footer"><button class="glisse-button" type="button" @click="rewardVisible = false">关闭</button><button class="glisse-button is-primary" type="button" @click="openAlipay">支付宝跳转</button></div>
+    </section>
+  </div>
 
   <!-- ===== 关于弹窗 ===== -->
-  <t-dialog
-    v-model:visible="aboutVisible"
-    header="关于"
-    width="400px"
-  >
-    <p class="about-text">
-      本视频资源来源于互联网，仅用于非商业用途，如有侵权，请联系删除。
-    </p>
-    <p class="about-version">版本号 3.6.0</p>
-    <template #footer>
-      <t-button theme="primary" @click="aboutVisible = false">知道了</t-button>
-    </template>
-  </t-dialog>
+  <div v-if="aboutVisible" class="dialog-backdrop glisse-backdrop" @click.self="aboutVisible = false">
+    <section class="app-dialog glisse-dialog" role="dialog" aria-modal="true" aria-label="关于">
+      <div class="glisse-dialog-header"><h2 class="dialog-title">关于</h2><button class="glisse-icon-button" type="button" aria-label="关闭" @click="aboutVisible = false">×</button></div>
+      <div class="glisse-dialog-body"><p class="about-text">本视频资源来源于互联网，仅用于非商业用途，如有侵权，请联系删除。</p><p class="about-version">版本号 3.6.0</p></div>
+      <div class="glisse-dialog-footer"><button class="glisse-button is-primary" type="button" @click="aboutVisible = false">知道了</button></div>
+    </section>
+  </div>
 </div>
 
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-<script src="https://unpkg.com/tdesign-vue-next/dist/tdesign.min.js"></script>
 <script>
   const { createApp, ref, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
+
+  const notify = (message, type = 'info', duration = 2600) => {
+    const toast = document.createElement('div');
+    toast.className = 'glisse-toast';
+    toast.dataset.type = type;
+    toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    let timer = null;
+    const close = () => {
+      if (timer) clearTimeout(timer);
+      toast.remove();
+    };
+    timer = setTimeout(close, duration);
+    return { close };
+  };
+  const MessagePlugin = { success: (message) => notify(message, 'success') };
 
   /* ==================== 数据与配置 ==================== */
   const SEASONS = [
@@ -554,8 +539,8 @@
 
       const applyTheme = (dark) => {
         const root = document.documentElement;
-        if (dark) root.setAttribute('theme-mode', 'dark');
-        else root.removeAttribute('theme-mode');
+        if (dark) root.setAttribute('data-theme', 'dark');
+        else root.setAttribute('data-theme', 'light');
       };
       applyTheme(isDark.value);
       watch(isDark, (val) => applyTheme(val));
@@ -736,12 +721,7 @@
 
       const showOfflineNotice = () => {
         if (offlineNotice) return;
-        offlineNotice = TDesign.NotifyPlugin.warning({
-          title: '网络连接已断开',
-          content: '请检查网络后重试',
-          duration: 3000,
-          placement: 'top-right'
-        });
+        offlineNotice = notify('网络连接已断开 · 请检查网络后重试', 'warning', 3000);
         setTimeout(() => { offlineNotice = null; }, 3200);
       };
 
@@ -757,12 +737,7 @@
           onlineNotice = null;
         }
 
-        onlineNotice = TDesign.NotifyPlugin.success({
-          title: '网络连接已恢复',
-          content: '播放将自动继续',
-          duration: 3000,
-          placement: 'top-right'
-        });
+        onlineNotice = notify('网络连接已恢复 · 播放将自动继续', 'success', 3000);
 
         onlineTimer = setTimeout(() => {
           if (onlineNotice) {
@@ -798,7 +773,7 @@
         const container = document.getElementById(divId);
         if (container) container.innerHTML = '';
         setTimeout(() => initPlayer(activeIndex.value), 200);
-        TDesign.MessagePlugin.success('已刷新');
+        MessagePlugin.success('已刷新');
       };
 
       const onMenuClick = (data) => {
@@ -855,7 +830,6 @@
     }
   });
 
-  app.use(TDesign);
   app.mount('#app');
 </script>
 </body>

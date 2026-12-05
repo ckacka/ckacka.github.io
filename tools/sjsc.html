@@ -1,257 +1,101 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=0,viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <title>随机生词</title>
-    <link rel="stylesheet" href="https://res.wx.qq.com/t/wx_fed/weui-source/res/2.6.25/weui.min.css"/>
-    
+    <script>
+        document.documentElement.setAttribute('data-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
+    <link rel="stylesheet" href="../assets/vendor/glisse/styles.css">
     <style>
-        /* --- 基础布局修正 --- */
-        :root {
-            --weui-BG-0: #ededed;
-            --weui-BG-1: #ffffff;
-            --weui-BG-2: #ffffff;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --weui-BG-0: #111111;
-                --weui-BG-1: #1e1e1e;
-                --weui-BG-2: #1e1e1e;
-            }
-        }
-
-        body {
-            background-color: var(--weui-BG-0);
-            color: var(--weui-FG-0);
-            font-family: -apple-system-font, Helvetica Neue, sans-serif;
-            transition: background-color 0.3s ease;
-        }
-
-        .page {
-            position: absolute;
-            top: 0;
-            right: 0;
-            bottom: 0;
-            left: 0;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* --- 顶部导航栏 --- */
-        .weui-navigation-bar {
-            background-color: var(--weui-BG-2);
-            position: sticky;
-            top: 0;
-            z-index: 500;
-            padding-top: env(safe-area-inset-top);
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 1px 0 0 var(--weui-FG-3); /* 分割线 */
-        }
-        
-        .weui-navigation-bar__center {
-            font-size: 17px;
-            font-weight: 600;
-            text-align: center;
-            flex: 1;
-        }
-
-        .weui-navigation-bar__left {
-            position: absolute;
-            left: 16px;
-            font-size: 14px;
-            color: var(--weui-FG-1);
-        }
-
-        /* --- 图片卡片区域 --- */
-        .image-card {
-            background-color: var(--weui-BG-2);
-            margin-bottom: 8px;
-            position: relative;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-        }
-
-        .captcha-wrapper {
-            width: 100%;
-            height: 180px; /* 固定高度防止抖动 */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: var(--weui-BG-2);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .captcha-image {
-            width: 100%;
-            height: 100%;
-            object-fit: contain; /* 保持比例撑满容器 */
-            transition: opacity 0.3s;
-        }
-
-        /* 倒计时角标 */
-        .timer-badge {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(5px);
-            color: #fff;
-            font-size: 12px;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-variant-numeric: tabular-nums; /* 防止数字跳动 */
-        }
-
-        /* 进度条 */
-        .progress-line {
-            height: 3px;
-            background: var(--weui-BG-0);
-            width: 100%;
-        }
-        .progress-inner {
-            height: 100%;
-            background: var(--weui-BRAND);
-            width: 0%;
-            transition: width 0.1s linear;
-        }
-
-        /* --- 列表与输入框 --- */
-        .weui-cells {
-            margin-top: 0 !important; /* 去除默认上间距 */
-            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-        }
-
-        .input-icon {
-            width: 24px;
-            height: 24px;
-            display: block;
-            margin-right: 16px;
-            /* 使用蒙版变色，适配暗黑模式 */
-            background-color: var(--weui-FG-1);
-            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7'%3E%3C/path%3E%3Cpath d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'%3E%3C/path%3E%3C/svg%3E") no-repeat center;
-            -webkit-mask-size: contain;
-        }
-
-        .settings-icon {
-            width: 24px;
-            height: 24px;
-            display: block;
-            margin-right: 16px;
-            background-color: var(--weui-FG-1);
-            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'%3E%3C/circle%3E%3Cpolyline points='12 6 12 12 16 14'%3E%3C/polyline%3E%3C/svg%3E") no-repeat center;
-            -webkit-mask-size: contain;
-        }
-
-        /* --- 底部操作栏 --- */
-        .action-area {
-            padding: 32px 16px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-        }
-        
-        .footer-copyright {
-            margin-top: auto;
-            text-align: center;
-            color: var(--weui-FG-2);
-            font-size: 12px;
-            padding-bottom: 20px;
-        }
-
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; transition: background-color 0.25s var(--lg-ease); }
+        button { font: inherit; }
+        .page { width: min(100%, 640px); min-height: 100vh; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+        .glisse-nav.app-nav { position: sticky; top: calc(10px + env(safe-area-inset-top)); z-index: 500; min-height: 52px; margin-bottom: 16px; padding: 0 18px; display: flex; align-items: center; justify-content: center; }
+        .nav-title { font-size: 17px; font-weight: 650; }
+        #topLoading { position: absolute; right: 18px; width: 18px; height: 18px; }
+        .image-card { margin: 0; overflow: hidden; }
+        .captcha-wrapper { width: 100%; height: 190px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; color: inherit; background: transparent; cursor: pointer; }
+        .captcha-image { width: 100%; height: 100%; object-fit: contain; transition: opacity 0.25s; }
+        .timer-badge { position: absolute; bottom: 10px; right: 10px; padding: 5px 10px; border: 0.5px solid rgb(255 255 255 / 0.18); border-radius: 999px; color: #fff; background: rgb(0 0 0 / 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 12px; font-variant-numeric: tabular-nums; }
+        .progress-line { width: 100%; height: 4px; background: var(--lg-rail); }
+        .progress-inner { width: 0; height: 100%; background: var(--lg-fill); transition: width 0.1s linear; }
+        .control-card { margin-top: 14px; padding: 10px 14px; }
+        .input-row { display: flex; align-items: center; gap: 10px; }
+        .input-row .glisse-field { flex: 1; min-width: 0; border-radius: 14px; }
+        .input-icon, .settings-icon { width: 22px; height: 22px; flex: 0 0 auto; color: var(--lg-muted); }
+        .glisse-button.compact { min-height: 36px; padding: 0 14px; font-size: 13px; }
+        .setting-row { width: 100%; min-height: 56px; margin-top: 10px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--lg-separator); display: flex; align-items: center; gap: 12px; color: var(--lg-foreground); background: transparent; text-align: left; cursor: pointer; }
+        .setting-row .setting-label { flex: 1; }
+        .setting-row .setting-value { color: var(--lg-muted); font-size: 14px; }
+        .setting-row .chevron { color: var(--lg-muted); font-size: 22px; }
+        .action-area { flex: 1; padding: 24px 0 0; display: flex; flex-direction: column; }
+        .action-area > .glisse-button { width: 100%; }
+        .footer-copyright { margin-top: auto; padding: 40px 0 12px; color: var(--lg-muted); font-size: 12px; line-height: 1.8; text-align: center; }
+        dialog.glisse-dialog { position: fixed; }
+        .interval-dialog { width: min(92vw, 380px); }
+        .interval-dialog .glisse-dialog-header { justify-content: center; }
+        .interval-options { padding: 8px 14px 14px; display: grid; gap: 6px; }
+        .interval-options .glisse-menu-item { justify-content: center; text-align: center; }
+        .interval-options .destructive { color: var(--lg-destructive); }
+        .interval-dialog .glisse-dialog-footer { padding-top: 12px; }
+        .interval-dialog .glisse-dialog-footer .glisse-button { width: 100%; }
+        #toast { display: none; transition: opacity 0.2s var(--lg-ease); }
+        #toast.is-leaving { opacity: 0; }
     </style>
+    <link rel="stylesheet" href="../assets/css/glisse-theme.css">
 </head>
-<body data-weui-theme="light">
+<body>
+    <main class="page">
+        <nav class="glisse-nav app-nav" aria-label="页面标题">
+            <span class="nav-title">随机生词</span>
+            <span class="glisse-spinner" id="topLoading" style="display:none;" aria-label="加载中"></span>
+        </nav>
 
-    <div class="page">
-        <div class="weui-navigation-bar">
-            <div class="weui-navigation-bar__center">
-                <span>随机生词</span>
-            </div>
-            <div class="weui-navigation-bar__right">
-                <i class="weui-loading" id="topLoading" style="display: none;"></i>
-            </div>
-        </div>
-
-        <div class="image-card">
-            <div class="captcha-wrapper" onclick="refreshCaptcha()">
+        <section class="glisse-card image-card">
+            <button type="button" class="captcha-wrapper" onclick="refreshCaptcha()" aria-label="刷新随机生词">
                 <img id="captchaImage" class="captcha-image" src="" alt="点击刷新">
-                <div class="timer-badge">
-                    <span id="intervalDisplay">10</span>s 后刷新
-                </div>
-            </div>
-            <div class="progress-line">
-                <div id="progressFill" class="progress-inner"></div>
-            </div>
-        </div>
+                <span class="timer-badge"><span id="intervalDisplay">10</span>s 后刷新</span>
+            </button>
+            <div class="progress-line"><div id="progressFill" class="progress-inner"></div></div>
+        </section>
 
-        <div class="weui-cells">
-            <div class="weui-cell">
-                <div class="weui-cell__hd">
-                    <i class="input-icon"></i>
-                </div>
-                <div class="weui-cell__bd">
-                    <input id="captchaInput" class="weui-input" type="text" placeholder="输入看到的生词">
-                </div>
-                <div class="weui-cell__ft">
-                    <a href="javascript:" class="weui-btn weui-btn_mini weui-btn_primary" style="padding: 4px 12px; font-size: 13px;" onclick="copyText()">复制</a>
-                </div>
+        <section class="glisse-card control-card">
+            <div class="input-row">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m18.5 2.5 3 3L12 15l-4 1 1-4Z"/></svg>
+                <div class="glisse-field"><input id="captchaInput" type="text" placeholder="输入看到的生词"></div>
+                <button type="button" class="glisse-button is-primary compact" onclick="copyText()">复制</button>
             </div>
-
-            <div class="weui-cell weui-cell_access" onclick="toggleActionSheet(true)">
-                <div class="weui-cell__hd">
-                    <i class="settings-icon"></i>
-                </div>
-                <div class="weui-cell__bd">
-                    <p>自动刷新频率</p>
-                </div>
-                <div class="weui-cell__ft" id="currentIntervalText">10秒</div>
-            </div>
-        </div>
+            <button type="button" class="setting-row" onclick="toggleActionSheet(true)">
+                <svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span class="setting-label">自动刷新频率</span>
+                <span class="setting-value" id="currentIntervalText">10秒</span><span class="chevron">›</span>
+            </button>
+        </section>
 
         <div class="action-area">
-             <a href="javascript:" class="weui-btn weui-btn_default" onclick="refreshCaptcha()">手动刷新</a>
-             
-             <div class="footer-copyright">
-                 随机生词<br>版本 2.0.01
-             </div>
+            <button type="button" class="glisse-button" onclick="refreshCaptcha()">手动刷新</button>
+            <div class="footer-copyright">随机生词<br>版本 2.0.01</div>
         </div>
-    </div>
+    </main>
 
-    <div class="weui-mask" id="iosMask" style="display: none"></div>
-    <div class="weui-actionsheet" id="iosActionsheet">
-        <div class="weui-actionsheet__title">
-            <p class="weui-actionsheet__title-text">设置刷新间隔</p>
+    <dialog class="glisse-dialog interval-dialog" id="intervalDialog">
+        <div class="glisse-dialog-header"><strong>设置刷新间隔</strong></div>
+        <div class="interval-options">
+            <button type="button" class="glisse-menu-item" onclick="setRefreshInterval(10)">10秒</button>
+            <button type="button" class="glisse-menu-item" onclick="setRefreshInterval(30)">30秒</button>
+            <button type="button" class="glisse-menu-item" onclick="setRefreshInterval(60)">60秒</button>
+            <button type="button" class="glisse-menu-item destructive" onclick="setRefreshInterval(999999)">暂停自动刷新</button>
         </div>
-        <div class="weui-actionsheet__menu">
-            <div class="weui-actionsheet__cell" onclick="setRefreshInterval(10)">10秒</div>
-            <div class="weui-actionsheet__cell" onclick="setRefreshInterval(30)">30秒</div>
-            <div class="weui-actionsheet__cell" onclick="setRefreshInterval(60)">60秒</div>
-            <div class="weui-actionsheet__cell" style="color: var(--weui-RED)" onclick="setRefreshInterval(999999)">暂停自动刷新</div>
-        </div>
-        <div class="weui-actionsheet__action">
-            <div class="weui-actionsheet__cell" onclick="toggleActionSheet(false)">取消</div>
-        </div>
-    </div>
+        <div class="glisse-dialog-footer"><button type="button" class="glisse-button" onclick="toggleActionSheet(false)">取消</button></div>
+    </dialog>
 
-    <div id="toast" style="display: none;">
-        <div class="weui-mask_transparent"></div>
-        <div class="weui-toast">
-            <i class="weui-icon-success-no-circle weui-icon_toast"></i>
-            <p class="weui-toast__content">已复制</p>
-        </div>
-    </div>
+    <div class="glisse-toast" id="toast" role="status">已复制</div>
 
     <script>
-        // --- 核心配置 ---
         const config = {
             imageUrl: 'https://fankui.sogou.com/index.php/web/uc/vcode?tag=',
             refreshInterval: parseInt(localStorage.getItem('refreshInterval')) || 10000
@@ -260,8 +104,8 @@
         let timer = null;
         let animationFrame = null;
         let startTime = 0;
+        let toastTimer;
 
-        // --- DOM 元素 ---
         const el = {
             html: document.documentElement,
             img: document.getElementById('captchaImage'),
@@ -271,66 +115,41 @@
             intervalText: document.getElementById('currentIntervalText'),
             toast: document.getElementById('toast'),
             loading: document.getElementById('topLoading'),
-            // ActionSheet
-            mask: document.getElementById('iosMask'),
-            sheet: document.getElementById('iosActionsheet')
+            sheet: document.getElementById('intervalDialog')
         };
 
-        // --- 初始化 ---
         function init() {
-            initTheme(); // 立即执行主题检测
+            initTheme();
             updateIntervalText(config.refreshInterval);
             refreshCaptcha();
-            
-            // 监听系统主题变化
-            window.matchMedia('(prefers-color-scheme: dark)').addListener(initTheme);
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', initTheme);
         }
 
-        // --- 修复暗黑模式 ---
         function initTheme() {
-            const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            // 关键：同时设置 HTML 标签和 Body 标签，确保兼容性
-            const theme = isDark ? 'dark' : 'light';
-            el.html.setAttribute('data-weui-theme', theme);
-            document.body.setAttribute('data-weui-theme', theme);
+            const theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            el.html.setAttribute('data-theme', theme);
         }
 
-        // --- 计时器逻辑 ---
         function startTimer() {
-            if (config.refreshInterval > 900000) return; 
-
+            if (config.refreshInterval > 900000) return;
             startTime = Date.now();
-            
             function tick() {
                 const elapsed = Date.now() - startTime;
                 const remaining = Math.max(0, config.refreshInterval - elapsed);
-                
-                // 进度条
                 const percent = (elapsed / config.refreshInterval) * 100;
                 el.progress.style.width = `${Math.min(percent, 100)}%`;
-                
-                // 倒计时文字
                 el.timerText.textContent = Math.ceil(remaining / 1000);
-
-                if (elapsed >= config.refreshInterval) {
-                    refreshCaptcha();
-                } else {
-                    animationFrame = requestAnimationFrame(tick);
-                }
+                if (elapsed >= config.refreshInterval) refreshCaptcha();
+                else animationFrame = requestAnimationFrame(tick);
             }
-            
             cancelAnimationFrame(animationFrame);
             animationFrame = requestAnimationFrame(tick);
         }
 
         function refreshCaptcha() {
-            // UI 状态
-            el.loading.style.display = 'block'; // 顶部显示loading
+            el.loading.style.display = 'inline-block';
             el.img.style.opacity = '0.5';
-            
-            // 加载新图
             const newSrc = `${config.imageUrl}${Math.random()}`;
-            // 预加载对象
             const tempImg = new Image();
             tempImg.onload = () => {
                 el.img.src = newSrc;
@@ -338,43 +157,19 @@
                 el.loading.style.display = 'none';
             };
             tempImg.src = newSrc;
-
-            // 重置输入
             el.input.value = '';
-
-            // 重置计时
             cancelAnimationFrame(animationFrame);
             el.progress.style.width = '0%';
-            
-            if (config.refreshInterval < 900000) {
-                startTimer();
-            } else {
-                el.timerText.textContent = '∞';
-            }
+            if (config.refreshInterval < 900000) startTimer();
+            else el.timerText.textContent = '∞';
         }
 
-        // --- 菜单交互 ---
         function toggleActionSheet(show) {
-            const display = show ? 'block' : 'none';
-            const opacity = show ? '1' : '0';
-            const method = show ? 'add' : 'remove';
-
-            if(show) {
-                el.mask.style.display = 'block';
-                el.sheet.style.display = 'block'; // 确保display block后添加class
-                // 强制重绘
-                el.sheet.offsetHeight; 
-                el.sheet.classList.add('weui-actionsheet_toggle');
-                el.mask.style.opacity = '1';
-            } else {
-                el.sheet.classList.remove('weui-actionsheet_toggle');
-                el.mask.style.opacity = '0';
-                setTimeout(() => {
-                    el.mask.style.display = 'none';
-                    el.sheet.style.display = 'none';
-                }, 300);
-            }
+            if (show) {
+                if (!el.sheet.open) el.sheet.showModal();
+            } else if (el.sheet.open) el.sheet.close();
         }
+        el.sheet.addEventListener('click', e => { if (e.target === el.sheet) toggleActionSheet(false); });
 
         function setRefreshInterval(seconds) {
             const ms = seconds === 999999 ? 999999000 : seconds * 1000;
@@ -382,45 +177,40 @@
             localStorage.setItem('refreshInterval', ms);
             updateIntervalText(ms);
             toggleActionSheet(false);
-            refreshCaptcha(); 
+            refreshCaptcha();
         }
 
         function updateIntervalText(ms) {
             if (ms > 900000) {
                 el.intervalText.textContent = '已暂停';
-                el.intervalText.style.color = 'var(--weui-RED)';
+                el.intervalText.style.color = 'var(--lg-destructive)';
                 el.timerText.textContent = '∞';
             } else {
                 el.intervalText.textContent = `${ms / 1000}秒`;
-                el.intervalText.style.color = 'var(--weui-FG-1)';
+                el.intervalText.style.color = 'var(--lg-muted)';
             }
         }
 
-        // --- 复制功能 ---
         function copyText() {
             el.input.select();
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(el.input.value || '').then(showToast);
-            } else {
-                document.execCommand('copy');
-                showToast();
-            }
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(el.input.value || '').then(showToast);
+            else { document.execCommand('copy'); showToast(); }
         }
 
         function showToast() {
+            clearTimeout(toastTimer);
+            el.toast.classList.remove('is-leaving');
             el.toast.style.display = 'block';
-            setTimeout(() => {
-                el.toast.classList.add('weui-animate-fade-out');
+            toastTimer = setTimeout(() => {
+                el.toast.classList.add('is-leaving');
                 setTimeout(() => {
                     el.toast.style.display = 'none';
-                    el.toast.classList.remove('weui-animate-fade-out');
+                    el.toast.classList.remove('is-leaving');
                 }, 200);
             }, 1000);
         }
 
-        // 启动
         window.onload = init;
-
     </script>
 </body>
 </html>
