@@ -154,7 +154,7 @@ export default function App() {
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       const onLoad = () => {
-        navigator.serviceWorker.register('/service-worker.js').catch(() => {})
+        navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`).catch(() => {})
       }
       window.addEventListener('load', onLoad)
       return () => window.removeEventListener('load', onLoad)
