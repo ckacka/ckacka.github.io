@@ -60,7 +60,6 @@ const dangerButton = 'bg-[#FF3B30] text-white dark:bg-[#FF453A]'
 
 export default function App() {
   const [page, setPage] = useState<Page>('homePage')
-  const [scrolled, setScrolled] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
   const [favorites, setFavorites] = useState<number[]>(() => readJson('favs', []))
   const [discoverCards, setDiscoverCards] = useState<DiscoverCard[]>(() =>
@@ -95,12 +94,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('cards', JSON.stringify(discoverCards))
   }, [discoverCards])
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -228,76 +221,99 @@ export default function App() {
     })
   }
 
-  const renderTools = (tools: Tool[]) => {
+  const iconGradients = [
+    'bg-gradient-to-br from-[#0A84FF] to-[#5E5CE6]',
+    'bg-gradient-to-br from-[#FF9F0A] to-[#FF453A]',
+    'bg-gradient-to-br from-[#BF5AF2] to-[#FF375F]',
+    'bg-gradient-to-br from-[#30D158] to-[#64D2FF]',
+    'bg-gradient-to-br from-[#64D2FF] to-[#0A84FF]',
+    'bg-gradient-to-br from-[#FFD60A] to-[#FF9F0A]',
+  ]
+  const gradientFor = (tool: Tool) => iconGradients[tool.id % iconGradients.length]
+
+  const renderTools = (tools: Tool[], ranked = false) => {
     if (tools.length === 0) {
       return (
-        <div className="col-span-full py-10 text-center text-neutral-500 dark:text-neutral-400">
+        <div className="py-10 text-center text-neutral-500 dark:text-neutral-400">
           未找到相关内容
         </div>
       )
     }
-    return tools.map((tool) => {
-      const isFavorite = favorites.includes(tool.id)
-      return (
-        <div
-          key={tool.id}
-          role="button"
-          tabIndex={0}
-          className="relative flex cursor-pointer flex-col items-center rounded-3xl bg-white/70 p-6 text-center shadow-sm ring-1 ring-black/5 transition-transform active:scale-[0.98] dark:bg-white/10 dark:ring-white/10"
-          onClick={() => window.open(tool.url, '_blank')}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') window.open(tool.url, '_blank')
-          }}
-        >
-          <span className="absolute top-2 right-2">
-            <GlassButton
-              size="sm"
-              material={isFavorite ? 'tinted' : undefined}
-              aria-label={isFavorite ? `取消收藏${tool.name}` : `收藏${tool.name}`}
-              className={`w-8 !px-0 ${isFavorite ? dangerButton : ''}`}
-              onClick={(event) => {
-                event.stopPropagation()
-                toggleFavorite(tool.id)
-              }}
-            >
-              <HugeiconsIcon icon={FavouriteIcon} />
-            </GlassButton>
-          </span>
-          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-[#007AFF]/10 text-[#007AFF] dark:bg-[#0A84FF]/20 dark:text-[#64D2FF]">
-            <ToolIcon name={tool.icon} className="size-7" />
-          </span>
-          <span className="mb-1 font-medium">{tool.name}</span>
-          <span className="line-clamp-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
-            {tool.desc}
-          </span>
-        </div>
-      )
-    })
+    return (
+      <ol>
+        {tools.map((tool, index) => {
+          const isFavorite = favorites.includes(tool.id)
+          return (
+            <li key={tool.id} className="flex items-center gap-3 py-3">
+              {ranked && (
+                <span className="w-5 shrink-0 text-center text-[15px] font-semibold text-neutral-500 dark:text-neutral-400">
+                  {index + 1}
+                </span>
+              )}
+              <span
+                className={`flex size-[60px] shrink-0 items-center justify-center rounded-[22%] text-white shadow-sm ${gradientFor(tool)}`}
+              >
+                <ToolIcon name={tool.icon} className="size-8" />
+              </span>
+              <span className="min-w-0 flex-1 border-b border-black/10 pb-3 dark:border-white/15">
+                <span className="block truncate text-[17px] leading-snug">{tool.name}</span>
+                <span className="block truncate text-[15px] leading-snug text-neutral-500 dark:text-neutral-400">
+                  {tool.desc}
+                </span>
+                <span className="mt-0.5 block text-[13px] text-neutral-400 dark:text-neutral-500">
+                  {tool.category}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <GlassButton
+                  size="sm"
+                  material={isFavorite ? 'tinted' : undefined}
+                  aria-label={isFavorite ? `取消收藏${tool.name}` : `收藏${tool.name}`}
+                  className={`w-8 !px-0 ${isFavorite ? dangerButton : ''}`}
+                  onClick={() => toggleFavorite(tool.id)}
+                >
+                  <HugeiconsIcon icon={FavouriteIcon} />
+                </GlassButton>
+                <GlassButton
+                  size="sm"
+                  material="tinted"
+                  className="min-w-[72px] bg-[#007AFF]/10 font-bold text-[#007AFF] dark:bg-[#0A84FF]/25 dark:text-[#64D2FF]"
+                  onClick={() => window.open(tool.url, '_blank')}
+                >
+                  打开
+                </GlassButton>
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    )
   }
 
-  const toolsGridClass =
-    'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-6'
-  const sectionTitleClass = 'mt-6 mb-4 px-1 text-xl font-medium'
+  const sectionTitleClass = 'mt-8 mb-1 text-[22px] font-bold tracking-tight'
+  const featuredTools = (favoriteTools.length > 0 ? favoriteTools : toolsData).slice(0, 3)
+  const todayLabel = new Intl.DateTimeFormat('zh-CN', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(new Date())
 
   return (
-    <div className="relative min-h-dvh bg-[#F2F2F7] pb-[100px] text-neutral-900 dark:bg-black dark:text-neutral-50">
-      <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-24 -left-24 size-72 rounded-full bg-[#007AFF]/25 blur-3xl dark:bg-[#0A84FF]/30" />
-        <div className="absolute top-1/3 -right-24 size-72 rounded-full bg-[#64D2FF]/25 blur-3xl dark:bg-[#5E5CE6]/30" />
-        <div className="absolute -bottom-24 left-1/4 size-72 rounded-full bg-[#FF9F0A]/20 blur-3xl dark:bg-[#BF5AF2]/25" />
-      </div>
-
-      <header
-        className={`sticky top-0 z-[1000] px-4 pt-[env(safe-area-inset-top)] transition-shadow ${
-          scrolled ? 'shadow-[0_1px_3px_rgba(0,0,0,0.05)]' : ''
-        }`}
-      >
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between">
-          <h1 className="text-[22px] font-normal">ckacka工具箱</h1>
+    <div className="relative min-h-dvh bg-white pb-[100px] text-neutral-900 dark:bg-black dark:text-neutral-50">
+      <header className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)]">
+        <div className="mx-auto flex max-w-[1024px] items-end justify-between gap-2">
+          <div>
+            <p className="text-[13px] font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
+              {todayLabel}
+            </p>
+            <h1 className="text-[34px] leading-tight font-bold tracking-tight">
+              {page === 'homePage' ? '工具箱' : page === 'discoverPage' ? '发现' : '我的'}
+            </h1>
+          </div>
           <GlassButton
             size="lg"
             aria-label="切换主题"
-            className="w-12 !px-0"
+            className="w-12 shrink-0 !px-0"
             onClick={toggleTheme}
           >
             <HugeiconsIcon icon={dark ? Sun03Icon : Moon02Icon} />
@@ -305,21 +321,21 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative mx-auto w-full max-w-[1200px] px-4">
+      <main className="relative mx-auto w-full max-w-[1024px] px-5">
         {page === 'homePage' && (
           <>
-            <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[900] pt-2 pb-4">
+            <div className="pt-3">
               <GlassInput
                 size="lg"
                 aria-label="搜索工具"
-                placeholder="搜索工具..."
+                placeholder="搜索工具"
                 value={searchText}
                 clearLabel="清除搜索"
                 start={<HugeiconsIcon icon={Search01Icon} />}
                 onValueChange={(value: string) => setSearchText(value)}
                 className="w-full"
               />
-              <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {categories.map((item) => (
                   <GlassButton
                     key={item}
@@ -333,17 +349,68 @@ export default function App() {
                 ))}
               </div>
             </div>
+
+            {category === '全部' && searchText.trim() === '' && (
+              <>
+                <h2 className={sectionTitleClass}>精选推荐</h2>
+                <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pt-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {featuredTools.map((tool) => (
+                    <article
+                      key={tool.id}
+                      className={`relative flex h-[420px] w-[min(320px,85vw)] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-6 text-white shadow-lg ${gradientFor(tool)}`}
+                    >
+                      <span className="absolute top-6 left-6 flex size-20 items-center justify-center rounded-[22%] bg-white/25">
+                        <ToolIcon name={tool.icon} className="size-11" />
+                      </span>
+                      <p className="text-[13px] font-semibold tracking-wide uppercase opacity-80">
+                        {tool.category}
+                      </p>
+                      <h3 className="mt-1 text-[28px] leading-tight font-bold tracking-tight">
+                        {tool.name}
+                      </h3>
+                      <p className="mt-1 text-[15px] opacity-90">{tool.desc}</p>
+                      <div className="mt-4 flex items-center gap-2">
+                        <GlassButton
+                          size="md"
+                          material="tinted"
+                          className="bg-white font-bold text-neutral-900"
+                          onClick={() => window.open(tool.url, '_blank')}
+                        >
+                          打开
+                        </GlassButton>
+                        <GlassButton
+                          size="md"
+                          material={favorites.includes(tool.id) ? 'tinted' : undefined}
+                          aria-label={
+                            favorites.includes(tool.id)
+                              ? `取消收藏${tool.name}`
+                              : `收藏${tool.name}`
+                          }
+                          className={`w-10 !px-0 ${favorites.includes(tool.id) ? dangerButton : ''}`}
+                          onClick={() => toggleFavorite(tool.id)}
+                        >
+                          <HugeiconsIcon icon={FavouriteIcon} />
+                        </GlassButton>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+
             <h2 className={sectionTitleClass}>
-              {category === '全部' ? '所有工具' : `${category} 工具`}
+              {category === '全部' ? '热门工具' : `${category}工具`}
             </h2>
-            <div className={toolsGridClass}>{renderTools(homeTools)}</div>
+            <p className="mb-1 text-[15px] text-neutral-500 dark:text-neutral-400">
+              {homeTools.length} 个工具
+            </p>
+            {renderTools(homeTools, true)}
           </>
         )}
 
         {page === 'discoverPage' && (
           <div className="pt-4">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-medium">发现</h2>
+            <div className="mb-4 flex items-center justify-end">
               <GlassButton
                 size="md"
                 onClick={() => {
@@ -418,7 +485,7 @@ export default function App() {
 
         {page === 'profilePage' && (
           <>
-            <div className="flex flex-col items-center rounded-b-3xl bg-white/70 px-4 pt-10 pb-8 shadow-sm ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
+            <div className="flex flex-col items-center rounded-b-3xl bg-[#F2F2F7] px-4 pt-10 pb-8 dark:bg-[#1C1C1E]">
               <span className="mb-4 flex size-24 items-center justify-center rounded-full bg-[#007AFF]/10 text-[#007AFF] dark:bg-[#0A84FF]/20 dark:text-[#64D2FF]">
                 <HugeiconsIcon icon={UserIcon} className="size-12" />
               </span>
@@ -427,11 +494,11 @@ export default function App() {
             </div>
 
             <h2 className={sectionTitleClass}>我的收藏</h2>
-            <div className={toolsGridClass}>{renderTools(favoriteTools)}</div>
+            {renderTools(favoriteTools)}
 
             <h2 className={sectionTitleClass}>设置</h2>
             <ul className="flex flex-col gap-2">
-              <li className="flex items-center rounded-3xl bg-white/70 p-4 shadow-sm ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
+              <li className="flex items-center rounded-3xl bg-[#F2F2F7] p-4 dark:bg-[#1C1C1E]">
                 <span className="mr-4 text-[#007AFF] dark:text-[#64D2FF]">
                   <HugeiconsIcon icon={PaletteIcon} className="size-6" />
                 </span>
@@ -441,7 +508,7 @@ export default function App() {
                 </span>
                 <Switch label="" checked={dark} onChange={toggleTheme} />
               </li>
-              <li className="flex items-center rounded-3xl bg-white/70 p-4 shadow-sm ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
+              <li className="flex items-center rounded-3xl bg-[#F2F2F7] p-4 dark:bg-[#1C1C1E]">
                 <span className="mr-4 text-[#007AFF] dark:text-[#64D2FF]">
                   <HugeiconsIcon icon={Download01Icon} className="size-6" />
                 </span>
