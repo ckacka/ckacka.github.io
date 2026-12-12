@@ -1,0 +1,19 @@
+{
+  "name": "ckacka工具箱",
+  "short_name": "ckacka工具箱",
+  "description": "ckacka工具箱",
+  "lang": "zh-CN",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#007AFF",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
