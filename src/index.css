@@ -2,13 +2,78 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Apple HIG design tokens.
+ * Colors: iOS system colors (label / secondaryLabel / separator /
+ * systemBackground / secondarySystemBackground / systemBlue …).
+ * Type: SF text styles — Large Title 34, Title 2 22, Headline 17,
+ * Body 17, Subheadline 15, Footnote 13, Caption 12.
+ * Layout: 16pt layout margins on iPhone, 20pt+ on larger sizes,
+ * 44pt minimum hit targets, safe-area insets respected.
+ */
+:root {
+  --label: #000000;
+  --secondary-label: rgb(60 60 67 / 0.6);
+  --tertiary-label: rgb(60 60 67 / 0.3);
+  --separator: rgb(60 60 67 / 0.29);
+  --system-background: #ffffff;
+  --secondary-system-background: #f2f2f7;
+  --tertiary-system-background: #ffffff;
+  --grouped-background: #f2f2f7;
+  --secondary-grouped-background: #ffffff;
+  --fill: rgb(120 120 128 / 0.2);
+  --tertiary-fill: rgb(118 118 128 / 0.12);
+  --system-blue: #007aff;
+  --system-red: #ff3b30;
+  --material: rgb(249 249 249 / 0.82);
+}
+
+.dark {
+  --label: #ffffff;
+  --secondary-label: rgb(235 235 245 / 0.6);
+  --tertiary-label: rgb(235 235 245 / 0.3);
+  --separator: rgb(84 84 88 / 0.65);
+  --system-background: #000000;
+  --secondary-system-background: #1c1c1e;
+  --tertiary-system-background: #2c2c2e;
+  --grouped-background: #000000;
+  --secondary-grouped-background: #1c1c1e;
+  --fill: rgb(120 120 128 / 0.36);
+  --tertiary-fill: rgb(118 118 128 / 0.24);
+  --system-blue: #0a84ff;
+  --system-red: #ff453a;
+  --material: rgb(28 28 30 / 0.82);
+}
+
 html {
   scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
-    "Microsoft YaHei", system-ui, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* iOS material (tab bar / toolbar): blur + saturation over content */
+.material {
+  background: var(--material);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Continuous-corner feel for app-icon tiles */
+.squircle {
+  border-radius: 22.37%;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
