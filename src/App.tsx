@@ -39,7 +39,7 @@ import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { defaultCards, toolsData, type DiscoverCard, type Tool } from './data'
 import { ToolIcon } from './icons'
 
-type Page = 'homePage' | 'discoverPage' | 'profilePage'
+type Page = 'homePage' | 'discoverPage' | 'profilePage' | 'searchPage'
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -134,6 +134,10 @@ export default function App() {
     [],
   )
   const homeTools = useMemo(
+    () => toolsData.filter((tool) => category === '全部' || tool.category === category),
+    [category],
+  )
+  const searchTools = useMemo(
     () =>
       toolsData.filter((tool) => {
         const matchCategory = category === '全部' || tool.category === category
@@ -240,7 +244,7 @@ export default function App() {
       )
     }
     return (
-      <ol>
+      <ol className="md:grid md:grid-cols-2 md:gap-x-10 xl:grid-cols-3">
         {tools.map((tool, index) => {
           const isFavorite = favorites.includes(tool.id)
           return (
@@ -298,17 +302,77 @@ export default function App() {
     weekday: 'long',
   }).format(new Date())
 
+  const pageTitle =
+    page === 'homePage'
+      ? '工具箱'
+      : page === 'discoverPage'
+        ? '发现'
+        : page === 'profilePage'
+          ? '我的'
+          : '搜索'
+  const navOptions = [
+    { value: 'homePage' as Page, label: '首页', icon: <HugeiconsIcon icon={Home01Icon} /> },
+    { value: 'discoverPage' as Page, label: '发现', icon: <HugeiconsIcon icon={Compass01Icon} /> },
+    { value: 'profilePage' as Page, label: '我的', icon: <HugeiconsIcon icon={UserIcon} /> },
+    { value: 'searchPage' as Page, label: '搜索', icon: <HugeiconsIcon icon={Search01Icon} /> },
+  ]
+  const categoryChips = (
+    <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {categories.map((item) => (
+        <GlassButton
+          key={item}
+          size="md"
+          material={category === item ? 'tinted' : undefined}
+          className={`shrink-0 ${category === item ? primaryButton : ''}`}
+          onClick={() => setCategory(item)}
+        >
+          {item}
+        </GlassButton>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="relative min-h-dvh bg-white pb-[100px] text-neutral-900 dark:bg-black dark:text-neutral-50">
-      <header className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)]">
-        <div className="mx-auto flex max-w-[1024px] items-end justify-between gap-2">
+    <div className="relative min-h-dvh bg-white pb-[100px] text-neutral-900 md:pb-12 dark:bg-black dark:text-neutral-50">
+      {/* 平板 / 电脑端：顶栏导航 */}
+      <header className="sticky top-0 z-[1000] hidden border-b border-black/5 bg-white/70 backdrop-blur-xl md:block dark:border-white/10 dark:bg-black/60">
+        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-8">
+          <button
+            type="button"
+            className="flex shrink-0 cursor-pointer items-baseline gap-2 text-left"
+            onClick={() => changePage('homePage')}
+          >
+            <span className="text-xl font-bold tracking-tight">ckacka工具箱</span>
+            <span className="hidden text-[13px] text-neutral-500 lg:inline dark:text-neutral-400">
+              {todayLabel}
+            </span>
+          </button>
+          <GlassTabs
+            aria-label="主导航"
+            size="lg"
+            value={page}
+            onValueChange={(value: Page) => changePage(value)}
+            options={navOptions}
+          />
+          <GlassButton
+            size="lg"
+            aria-label="切换主题"
+            className="w-12 shrink-0 !px-0"
+            onClick={toggleTheme}
+          >
+            <HugeiconsIcon icon={dark ? Sun03Icon : Moon02Icon} />
+          </GlassButton>
+        </div>
+      </header>
+
+      {/* 手机端：大标题头 */}
+      <header className="px-5 pt-[calc(env(safe-area-inset-top)+1rem)] md:hidden">
+        <div className="mx-auto flex items-end justify-between gap-2">
           <div>
             <p className="text-[13px] font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">
               {todayLabel}
             </p>
-            <h1 className="text-[34px] leading-tight font-bold tracking-tight">
-              {page === 'homePage' ? '工具箱' : page === 'discoverPage' ? '发现' : '我的'}
-            </h1>
+            <h1 className="text-[34px] leading-tight font-bold tracking-tight">{pageTitle}</h1>
           </div>
           <GlassButton
             size="lg"
@@ -321,43 +385,24 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative mx-auto w-full max-w-[1024px] px-5">
+      {/* 平板 / 电脑端：页标题 */}
+      <div className="mx-auto hidden w-full max-w-[1200px] px-8 pt-8 md:block">
+        <h1 className="text-[34px] leading-tight font-bold tracking-tight">{pageTitle}</h1>
+      </div>
+
+      <main className="relative mx-auto w-full max-w-[1200px] px-5 md:px-8">
         {page === 'homePage' && (
           <>
-            <div className="pt-3">
-              <GlassInput
-                size="lg"
-                aria-label="搜索工具"
-                placeholder="搜索工具"
-                value={searchText}
-                clearLabel="清除搜索"
-                start={<HugeiconsIcon icon={Search01Icon} />}
-                onValueChange={(value: string) => setSearchText(value)}
-                className="w-full"
-              />
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {categories.map((item) => (
-                  <GlassButton
-                    key={item}
-                    size="md"
-                    material={category === item ? 'tinted' : undefined}
-                    className={`shrink-0 ${category === item ? primaryButton : ''}`}
-                    onClick={() => setCategory(item)}
-                  >
-                    {item}
-                  </GlassButton>
-                ))}
-              </div>
-            </div>
+            <div className="pt-3">{categoryChips}</div>
 
-            {category === '全部' && searchText.trim() === '' && (
+            {category === '全部' && (
               <>
                 <h2 className={sectionTitleClass}>精选推荐</h2>
-                <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pt-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pt-3 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
                   {featuredTools.map((tool) => (
                     <article
                       key={tool.id}
-                      className={`relative flex h-[420px] w-[min(320px,85vw)] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-6 text-white shadow-lg ${gradientFor(tool)}`}
+                      className={`relative flex h-[420px] w-[min(320px,85vw)] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-6 text-white shadow-lg md:h-[380px] md:w-auto ${gradientFor(tool)}`}
                     >
                       <span className="absolute top-6 left-6 flex size-20 items-center justify-center rounded-[22%] bg-white/25">
                         <ToolIcon name={tool.icon} className="size-11" />
@@ -483,6 +528,29 @@ export default function App() {
           </div>
         )}
 
+        {page === 'searchPage' && (
+          <div className="pt-3 md:pt-5">
+            <GlassInput
+              size="lg"
+              aria-label="搜索工具"
+              placeholder="搜索工具"
+              value={searchText}
+              clearLabel="清除搜索"
+              start={<HugeiconsIcon icon={Search01Icon} />}
+              onValueChange={(value: string) => setSearchText(value)}
+              className="w-full md:max-w-[560px]"
+            />
+            {categoryChips}
+            <h2 className={sectionTitleClass}>
+              {searchText.trim() === '' ? '热门工具' : '搜索结果'}
+            </h2>
+            <p className="mb-1 text-[15px] text-neutral-500 dark:text-neutral-400">
+              {searchTools.length} 个工具
+            </p>
+            {renderTools(searchTools, searchText.trim() === '')}
+          </div>
+        )}
+
         {page === 'profilePage' && (
           <>
             <div className="flex flex-col items-center rounded-b-3xl bg-[#F2F2F7] px-4 pt-10 pb-8 dark:bg-[#1C1C1E]">
@@ -554,22 +622,16 @@ export default function App() {
         )}
       </main>
 
-      <nav className="pointer-events-none fixed right-0 bottom-0 left-0 z-[1000] flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {/* 手机端：悬浮玻璃底栏 */}
+      <nav className="pointer-events-none fixed right-0 bottom-0 left-0 z-[1000] flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
         <span className="pointer-events-auto">
           <GlassTabs
             aria-label="主导航"
-            size="lg"
+            size="md"
             value={page}
-            onValueChange={(value: string) => changePage(value as Page)}
-            options={[
-              { value: 'homePage', label: '首页', icon: <HugeiconsIcon icon={Home01Icon} /> },
-              {
-                value: 'discoverPage',
-                label: '发现',
-                icon: <HugeiconsIcon icon={Compass01Icon} />,
-              },
-              { value: 'profilePage', label: '我的', icon: <HugeiconsIcon icon={UserIcon} /> },
-            ]}
+            onValueChange={(value: Page) => changePage(value)}
+            options={navOptions}
+            className="shadow-lg shadow-black/10 dark:shadow-black/40"
           />
         </span>
       </nav>
@@ -748,7 +810,7 @@ export default function App() {
       </GlassDialog>
 
       {installPromptOpen && deferredPrompt && !isPwaInstalled && (
-        <GlassCard className="fixed bottom-28 left-1/2 z-[1100] w-[min(400px,calc(100%-2rem))] -translate-x-1/2 p-4">
+        <GlassCard className="fixed bottom-24 left-1/2 z-[1100] w-[min(400px,calc(100%-2rem))] -translate-x-1/2 p-4 md:bottom-8">
           <div className="flex items-center gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#007AFF]/10 text-[#007AFF] dark:bg-[#0A84FF]/20 dark:text-[#64D2FF]">
               <HugeiconsIcon icon={Download01Icon} className="size-5" />
