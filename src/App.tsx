@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
   ChevronDown,
@@ -9,17 +9,17 @@ import {
   Heart,
   House,
   Info,
-  Moon,
   Palette,
   Pencil,
   Search,
   SlidersHorizontal,
-  Sun,
   Trash2,
   X,
 } from 'lucide-react'
 import { defaultCards, toolsData, type DiscoverCard, type Tool } from './data'
 import { ToolIcon } from './icons'
+import { GlassTabs } from './components/liquid-glass'
+import { GlassInput } from './components/liquid-glass/glass-input'
 
 /*
  * ckacka工具箱 — rebuilt from scratch following Apple Human Interface
@@ -66,6 +66,11 @@ const NAV: { value: Page; label: string; icon: typeof House }[] = [
   { value: 'profile', label: '我的', icon: CircleUserRound },
   { value: 'search', label: '搜索', icon: Search },
 ]
+
+const navOptions = NAV.map((item) => {
+  const Icon = item.icon
+  return { value: item.value, label: item.label, icon: <Icon strokeWidth={1.8} /> }
+})
 
 const PAGE_TITLE: Record<Page, string> = {
   home: '工具箱',
@@ -334,16 +339,6 @@ export default function App() {
     </div>
   )
 
-  const themeButton = (
-    <button
-      type="button"
-      aria-label="切换主题"
-      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--system-blue) transition active:opacity-60"
-      onClick={toggleTheme}
-    >
-      {dark ? <Sun className="size-6" strokeWidth={1.8} /> : <Moon className="size-6" strokeWidth={1.8} />}
-    </button>
-  )
 
   /* ---------- pages ---------- */
 
@@ -483,26 +478,16 @@ export default function App() {
   const searchPage = (
     <>
       <div className="pt-2 md:max-w-[560px]">
-        <label className="flex h-10 items-center gap-1.5 rounded-[10px] bg-(--tertiary-fill) px-2.5">
-          <Search className="size-[18px] shrink-0 text-(--secondary-label)" strokeWidth={1.8} />
-          <input
-            aria-label="搜索工具"
-            placeholder="搜索"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-[17px] text-(--label) outline-none placeholder:text-(--secondary-label)"
-          />
-          {searchText && (
-            <button
-              type="button"
-              aria-label="清除搜索"
-              className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--secondary-label) transition active:opacity-60"
-              onClick={() => setSearchText('')}
-            >
-              <X className="size-[18px]" strokeWidth={1.8} />
-            </button>
-          )}
-        </label>
+        <GlassInput
+          aria-label="搜索工具"
+          placeholder="搜索"
+          value={searchText}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearchText(event.target.value)}
+          size="lg"
+          className="w-full"
+          start={<Search strokeWidth={1.8} />}
+          clearLabel="清除搜索"
+        />
       </div>
       <div className="mt-3">{categoryChips}</div>
       {sectionHeader(searchText.trim() === '' ? '热门工具' : '搜索结果')}
@@ -789,43 +774,22 @@ export default function App() {
             <span className="text-[20px] leading-[25px] font-bold tracking-tight">ckacka工具箱</span>
             <span className="hidden text-[13px] text-(--secondary-label) lg:inline">{todayLabel}</span>
           </button>
-          <nav aria-label="主导航" className="flex rounded-full bg-(--tertiary-fill) p-[3px]">
-            {NAV.map((item) => {
-              const Icon = item.icon
-              const selected = page === item.value
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-current={selected ? 'page' : undefined}
-                  className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[15px] transition ${
-                    selected
-                      ? 'bg-(--tertiary-system-background) font-semibold text-(--label) shadow-sm'
-                      : 'text-(--secondary-label) hover:text-(--label)'
-                  }`}
-                  onClick={() => changePage(item.value)}
-                >
-                  <Icon className="size-5" strokeWidth={1.8} />
-                  {item.label}
-                </button>
-              )
-            })}
-          </nav>
-          {themeButton}
+          <GlassTabs
+            aria-label="主导航"
+            value={page}
+            onValueChange={changePage}
+            options={navOptions}
+            size="lg"
+          />
         </div>
       </header>
 
       {/* Compact width (iPhone): large title header */}
       <header className="px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:hidden">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[13px] font-semibold tracking-wide text-(--secondary-label) uppercase">
-              {todayLabel}
-            </p>
-            <h1 className="text-[34px] leading-[41px] font-bold tracking-tight">{PAGE_TITLE[page]}</h1>
-          </div>
-          {themeButton}
-        </div>
+        <p className="text-[13px] font-semibold tracking-wide text-(--secondary-label) uppercase">
+          {todayLabel}
+        </p>
+        <h1 className="text-[34px] leading-[41px] font-bold tracking-tight">{PAGE_TITLE[page]}</h1>
       </header>
 
       <div className="mx-auto hidden w-full max-w-[1100px] px-6 pt-6 md:block">
@@ -840,33 +804,16 @@ export default function App() {
       </main>
 
       {/* Compact width: floating tab bar */}
-      <nav
-        aria-label="主导航"
-        className="material fixed right-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-4 z-[1000] mx-auto max-w-[420px] rounded-full border-[0.5px] border-(--separator) shadow-lg shadow-black/10 md:hidden dark:shadow-black/50"
-      >
-        <div className="flex">
-          {NAV.map((item) => {
-            const Icon = item.icon
-            const selected = page === item.value
-            return (
-              <button
-                key={item.value}
-                type="button"
-                aria-current={selected ? 'page' : undefined}
-                className={`flex min-h-[56px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full transition active:opacity-60 ${
-                  selected ? 'text-(--system-blue)' : 'text-(--secondary-label)'
-                }`}
-                onClick={() => changePage(item.value)}
-              >
-                <Icon className="size-[26px]" strokeWidth={selected ? 2.1 : 1.8} />
-                <span className={`text-[10px] leading-[13px] ${selected ? 'font-semibold' : ''}`}>
-                  {item.label}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </nav>
+      <div className="fixed right-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-4 z-[1000] mx-auto max-w-[420px] md:hidden">
+        <GlassTabs
+          aria-label="主导航"
+          value={page}
+          onValueChange={changePage}
+          options={navOptions}
+          size="lg"
+          className="w-full justify-between shadow-lg shadow-black/10 dark:shadow-black/50 [&>*]:flex-1 [&>*]:justify-center"
+        />
+      </div>
 
       {sheet === 'manage' && manageSheet}
       {sheet === 'about' &&
