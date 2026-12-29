@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassCard, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
@@ -570,7 +570,8 @@ async function streamChat(
   return out
 }
 
-function Md({ text }: { text: string }) {
+// memo：打字时父组件重渲染不重新解析全部消息的 Markdown，避免输入不跟手
+const Md = memo(function Md({ text }: { text: string }) {
   const inline = (s: string, k: number) => (
     <span key={k}>{s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i) =>
       p.startsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong>
@@ -586,8 +587,43 @@ function Md({ text }: { text: string }) {
       })}
     </div>
   )
-}
+})
 
+
+// 思考过程展示：思考中呼吸点+计时，折叠/展开顺滑，展开后限高内滚动不撑爆气泡
+function ReasoningBlock({ text, streaming }: { text: string; streaming: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [secs, setSecs] = useState(0)
+  const startRef = useRef(Date.now())
+  useEffect(() => {
+    if (!streaming) return
+    const id = window.setInterval(() => setSecs(Math.floor((Date.now() - startRef.current) / 1000)), 250)
+    return () => window.clearInterval(id)
+  }, [streaming])
+  return (
+    <div className="mb-1.5" data-reasoning="">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}
+        className="flex w-full items-center gap-1.5 rounded-xl py-0.5 text-left text-[12px] font-medium opacity-60 transition-opacity hover:opacity-90"
+        style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
+        <Brain className="size-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">
+          {streaming ? <>思考中<span className="typing-dots ml-1 align-middle" aria-hidden><i /><i /><i /></span></> : '思考过程'}
+          {secs > 0 && <span className="ml-1.5 tabular-nums opacity-70">{secs}s</span>}
+        </span>
+        <span className="shrink-0">{open ? '收起' : '展开'}</span>
+        <ChevronDown className={`size-3.5 shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      <div className="grid transition-[grid-template-rows] duration-300 ease-out"
+        style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
+        <div className="min-h-0 overflow-hidden">
+          <p className="mt-1 max-h-48 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words border-l-2 border-current/15 pl-2.5 text-[13px] leading-relaxed opacity-55">
+            {text}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 function PrivacyText() {
   const h = 'mt-5 text-[15px] font-semibold'
@@ -689,6 +725,7 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pressRef = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null)
   const suppressClickUntil = useRef(0)
+  const composingRef = useRef(false) // 中文拼音组合中：不回写受控值，防止重复上屏/打断组合
 
   const openBubbleMenu = useCallback((idx: number, el: HTMLElement) => {
     const r = el.getBoundingClientRect()
@@ -1185,7 +1222,8 @@ export default function App() {
   const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
   const hasText = input.trim().length > 0 || attachments.length > 0
 
-  const sidebar = (
+  // useMemo：输入框每键重渲染时侧边栏（含多块玻璃）不跟着重渲染，保证输入跟手
+  const sidebar = useMemo(() => (
     <Sidebar convs={convs} activeId={incognito ? '' : (active?.id ?? '')} page={page} setPage={p => { setPage(p); setDrawer(false) }}
       nav={nav} brand={brand} model={settings.model} kbOpen={kbOpen} incognito={incognito}
       onNew={newConv}
@@ -1194,7 +1232,91 @@ export default function App() {
         setActiveId(id); setPage('chat'); setDrawer(false)
       }}
       onDelete={deleteConv} onShare={shareConv} />
-  )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [convs, active?.id, page, brand, settings.model, kbOpen, incognito, newConv, deleteConv, shareConv])
+
+  // useMemo：打字时消息列表不重渲染（玻璃/Markdown 不重绘），输入跟手不重复
+  const msgList = useMemo(() => (
+      msgs.map((m, i) => {
+        const prev = msgs[i - 1]
+        const showTime = !prev || m.ts - prev.ts > 10 * 60 * 1000
+        const isLastUser = m.role === 'user' && !msgs.slice(i + 1).some(x => x.role === 'user')
+        return (
+          <div key={i} className="flex flex-col">
+            {showTime && (
+              <p className="py-2.5 text-center text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                {fmtTime(m.ts)}
+              </p>
+            )}
+            <div className={m.role === 'user' ? 'self-end max-w-[78%]' : 'self-start max-w-[82%]'}
+              style={{ marginTop: prev && prev.role === m.role && !showTime ? 2 : 8 }}>
+              <div
+                    className={(m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant') + (pressingIdx === i ? ' bubble-pressing' : '')}
+                    onPointerDown={e => { if (e.isPrimary && e.button === 0) startPress(i, e.currentTarget, e.clientX, e.clientY) }}
+                    onPointerMove={e => movePress(e.clientX, e.clientY)}
+                    onPointerUp={endPress}
+                    onPointerCancel={endPress}
+                    onPointerLeave={() => { if (!pressRef.current?.fired) cancelPress() }}
+                    onTouchStart={e => { if (!('PointerEvent' in window)) { const t = e.touches[0]; startPress(i, e.currentTarget, t.clientX, t.clientY) } }}
+                    onTouchMove={e => { if (!('PointerEvent' in window)) { const t = e.touches[0]; movePress(t.clientX, t.clientY) } }}
+                    onTouchEnd={() => { if (!('PointerEvent' in window)) endPress() }}
+                    onClickCapture={e => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation() } }}
+                    onContextMenu={e => { e.preventDefault(); suppressClickUntil.current = Date.now() + 1200; openBubbleMenu(i, e.currentTarget) }}>
+                    {(m.atts ?? []).map(a => a.kind === 'image' && a.dataUrl ? (
+                      <img key={a.id} src={a.dataUrl} alt={a.name}
+                        className="mb-1.5 block max-h-64 w-full rounded-2xl object-cover" />
+                    ) : (
+                      <span key={a.id} className={`mb-1.5 flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${m.role === 'user' ? 'bg-white/20' : 'bg-black/5 dark:bg-white/10'}`}>
+                        <FileText className="size-4 shrink-0" />
+                        <span className="min-w-0 truncate">{a.name}</span>
+                      </span>
+                    ))}
+                    {m.role === 'assistant' && m.reasoning && (
+                      <ReasoningBlock text={m.reasoning} streaming={busy && i === msgs.length - 1 && !m.content} />
+                    )}
+                    {m.content ? <Md text={m.content} />
+                      : m.atts?.length ? null
+                      : m.reasoning ? null
+                      : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
+                  </div>
+              {m.role === 'assistant' && (m.images?.length || m.sources?.length) ? (
+                <div className="mt-1.5 max-w-full">
+                  {!!m.images?.length && (
+                    <div className="grid grid-cols-3 gap-1.5" data-search-images="">
+                      {m.images.map((im, k) => (
+                        <a key={k} href={im.url} target="_blank" rel="noreferrer" title={im.title}
+                          className="block overflow-hidden rounded-2xl shadow-sm">
+                          <img src={im.thumb} alt={im.title ?? '搜索图片'} loading="lazy"
+                            className="aspect-square w-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {!!m.sources?.length && (
+                    <div className="mt-1.5 space-y-1" data-search-sources="">
+                      <p className="text-[11px] font-medium opacity-45">来源</p>
+                      {m.sources.map((src, k) => (
+                        <a key={k} href={src.url} target="_blank" rel="noreferrer"
+                          className="flex items-center gap-2 rounded-2xl bg-white/60 px-3 py-2 text-[13px] shadow-sm backdrop-blur-md dark:bg-white/10">
+                          {src.icon
+                            ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
+                            : <Globe className="size-4 shrink-0 opacity-50" />}
+                          <span className="min-w-0 flex-1 truncate">{src.title}</span>
+                          {src.site && <span className="shrink-0 text-[11px] opacity-45">{src.site}</span>}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+              {isLastUser && !busy && (
+                <p className="mt-0.5 text-right text-[11px] text-neutral-500 dark:text-neutral-400">已送达</p>
+              )}
+            </div>
+          </div>
+        )
+      })
+  ), [msgs, busy, pressingIdx, startPress, movePress, endPress, cancelPress, openBubbleMenu])
 
   if (!agreed) {
     return (
@@ -1236,7 +1358,7 @@ export default function App() {
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
       {/* 通知严格按官方 GlassToast 默认定位：顶部左上角、offset 默认 16px、默认宽度完整显示 */}
-      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手" tint={0.9} blur={20} className="z-[70]"
+      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手" tint={0.9} blur={20} className="app-toaster z-[95]"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -1327,88 +1449,7 @@ export default function App() {
                       </p>
                     </div>
                   )}
-                  {msgs.map((m, i) => {
-                    const prev = msgs[i - 1]
-                    const showTime = !prev || m.ts - prev.ts > 10 * 60 * 1000
-                    const isLastUser = m.role === 'user' && !msgs.slice(i + 1).some(x => x.role === 'user')
-                    return (
-                      <div key={i} className="flex flex-col">
-                        {showTime && (
-                          <p className="py-2.5 text-center text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                            {fmtTime(m.ts)}
-                          </p>
-                        )}
-                        <div className={m.role === 'user' ? 'self-end max-w-[78%]' : 'self-start max-w-[82%]'}
-                          style={{ marginTop: prev && prev.role === m.role && !showTime ? 2 : 8 }}>
-                          <div
-                                className={(m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant') + (pressingIdx === i ? ' bubble-pressing' : '')}
-                                onPointerDown={e => { if (e.isPrimary && e.button === 0) startPress(i, e.currentTarget, e.clientX, e.clientY) }}
-                                onPointerMove={e => movePress(e.clientX, e.clientY)}
-                                onPointerUp={endPress}
-                                onPointerCancel={endPress}
-                                onPointerLeave={() => { if (!pressRef.current?.fired) cancelPress() }}
-                                onTouchStart={e => { if (!('PointerEvent' in window)) { const t = e.touches[0]; startPress(i, e.currentTarget, t.clientX, t.clientY) } }}
-                                onTouchMove={e => { if (!('PointerEvent' in window)) { const t = e.touches[0]; movePress(t.clientX, t.clientY) } }}
-                                onTouchEnd={() => { if (!('PointerEvent' in window)) endPress() }}
-                                onClickCapture={e => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation() } }}
-                                onContextMenu={e => { e.preventDefault(); suppressClickUntil.current = Date.now() + 1200; openBubbleMenu(i, e.currentTarget) }}>
-                                {(m.atts ?? []).map(a => a.kind === 'image' && a.dataUrl ? (
-                                  <img key={a.id} src={a.dataUrl} alt={a.name}
-                                    className="mb-1.5 block max-h-64 w-full rounded-2xl object-cover" />
-                                ) : (
-                                  <span key={a.id} className={`mb-1.5 flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${m.role === 'user' ? 'bg-white/20' : 'bg-black/5 dark:bg-white/10'}`}>
-                                    <FileText className="size-4 shrink-0" />
-                                    <span className="min-w-0 truncate">{a.name}</span>
-                                  </span>
-                                ))}
-                                {m.role === 'assistant' && m.reasoning && (
-                                  <details className="mb-1.5" data-reasoning="">
-                                    <summary className="cursor-pointer select-none text-[12px] font-medium opacity-50">思考过程</summary>
-                                    <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed opacity-55">{m.reasoning}</p>
-                                  </details>
-                                )}
-                                {m.content ? <Md text={m.content} />
-                                  : m.atts?.length ? null
-                                  : m.reasoning ? null
-                                  : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
-                              </div>
-                          {m.role === 'assistant' && (m.images?.length || m.sources?.length) ? (
-                            <div className="mt-1.5 max-w-full">
-                              {!!m.images?.length && (
-                                <div className="grid grid-cols-3 gap-1.5" data-search-images="">
-                                  {m.images.map((im, k) => (
-                                    <a key={k} href={im.url} target="_blank" rel="noreferrer" title={im.title}
-                                      className="block overflow-hidden rounded-2xl shadow-sm">
-                                      <img src={im.thumb} alt={im.title ?? '搜索图片'} loading="lazy"
-                                        className="aspect-square w-full object-cover" />
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
-                              {!!m.sources?.length && (
-                                <div className="mt-1.5 space-y-1" data-search-sources="">
-                                  <p className="text-[11px] font-medium opacity-45">来源</p>
-                                  {m.sources.map((src, k) => (
-                                    <a key={k} href={src.url} target="_blank" rel="noreferrer"
-                                      className="flex items-center gap-2 rounded-2xl bg-white/60 px-3 py-2 text-[13px] shadow-sm backdrop-blur-md dark:bg-white/10">
-                                      {src.icon
-                                        ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
-                                        : <Globe className="size-4 shrink-0 opacity-50" />}
-                                      <span className="min-w-0 flex-1 truncate">{src.title}</span>
-                                      {src.site && <span className="shrink-0 text-[11px] opacity-45">{src.site}</span>}
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          ) : null}
-                          {isLastUser && !busy && (
-                            <p className="mt-0.5 text-right text-[11px] text-neutral-500 dark:text-neutral-400">已送达</p>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
+                  {msgList}
                 </div>
               </div>
 
@@ -1437,7 +1478,7 @@ export default function App() {
                   accept=".txt,.md,.json,.csv,.log,.xml,.html,.css,.js,.ts,.tsx,.py,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,text/*"
                   onChange={e => { pickFiles(e.target.files, 'file'); e.target.value = '' }} />
                 {attachments.length > 0 && (
-                  <div className="mx-auto mb-2 flex max-w-2xl gap-2.5 overflow-x-auto pb-0.5">
+                  <div className="mx-auto -mt-1 mb-1 flex max-w-2xl gap-2.5 overflow-x-auto px-1 pt-2.5 pr-3 pb-1">
                     {attachments.map(a => (
                       <span key={a.id} className="relative shrink-0">
                         {a.kind === 'image' && a.dataUrl ? (
@@ -1449,7 +1490,7 @@ export default function App() {
                           </span>
                         )}
                         <button aria-label={`移除附件 ${a.name}`}
-                          className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-neutral-800 text-white shadow-md dark:bg-white dark:text-neutral-900"
+                          className="absolute -right-2 -top-2 z-10 grid size-7 place-items-center rounded-full bg-neutral-800 text-white shadow-md ring-2 ring-[var(--system-background)] dark:bg-white dark:text-neutral-900"
                           onClick={() => setAttachments(prev => prev.filter(x => x.id !== a.id))}>
                           <X className="size-3.5" />
                         </button>
@@ -1484,8 +1525,11 @@ export default function App() {
                     <GlassInput size="lg" className="w-full" value={input}
                       placeholder={listening ? '正在听，说吧…' : incognito ? '隐身消息，不保存' : '请输入文本'}
                       clearLabel="清除"
-                      onChange={(e: any) => setInput(e.target.value)}
+                      onCompositionStart={() => { composingRef.current = true }}
+                      onCompositionEnd={(e: any) => { composingRef.current = false; setInput(e.currentTarget.value) }}
+                      onChange={(e: any) => { if (!composingRef.current && !e.nativeEvent?.isComposing) setInput(e.target.value) }}
                       onKeyDown={(e: any) => {
+                        if (composingRef.current || e.nativeEvent?.isComposing || e.keyCode === 229) return
                         if (e.key === 'Enter' && !busy && hasText) {
                           const t = input; const atts = attachments
                           setInput(''); setAttachments([]); send(t, atts)

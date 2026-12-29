@@ -182,3 +182,11 @@ body{background:var(--system-background)}
 /* install bubble: foam pop-in above the tab bar */
 .install-bubble{animation:install-bubble-in .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:bottom center}
 @keyframes install-bubble-in{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* 通知列表头（收起/清除按钮）与遮罩隔离：真机上按钮与 haze 遮罩/上层浮层重叠时
+   玻璃画布会被切掉一半。给通知区独立层叠上下文、头部内容层压在遮罩之上、
+   两按钮间距拉开到 14px（玻璃内聚不粘连），按钮完整显示。 */
+.app-toaster{isolation:isolate}
+.app-toaster>div.absolute.inset-x-0.h-11>span[aria-hidden]{z-index:0}
+.app-toaster>div.absolute.inset-x-0.h-11>div.relative{z-index:1;isolation:isolate;gap:14px}
+.app-toaster>div.absolute.inset-x-0.h-11 [data-glass-host]{position:relative;z-index:2;flex-shrink:0}
