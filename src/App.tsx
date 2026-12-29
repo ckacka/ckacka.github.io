@@ -47,7 +47,7 @@ type Settings = {
   voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: string; pitch: number; sfx: boolean
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
-const APP_VERSION = '1.0.0'
+const APP_VERSION = '3.3.0'
 const PRIVACY_KEY = 'ckacka-privacy-agreed-v1'
 const INSTALL_DISMISS_KEY = 'ckacka-install-dismissed-at'
 const INSTALL_QUIET_MS = 7 * 24 * 60 * 60 * 1000
