@@ -18,7 +18,7 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
   ArrowDown, ArrowUp, Brain, ExternalLink, Captions, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, PanelLeft, Phone, Play, Plus,
-  Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
+  Globe, RotateCcw, Search, Settings as SettingsIcon, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { LOGO } from './logo'
@@ -1350,7 +1350,21 @@ export default function App() {
   const [convs, setConvs] = useState<Conv[]>(loadConvs)
   const [activeId, setActiveId] = useState<string>(() =>
     localStorage.getItem(LS.active) ?? '')
-  const [drawer, setDrawer] = useState(false)
+  const [drawerState, setDrawerState] = useState<'closed' | 'open' | 'closing'>('closed')
+  const drawer = drawerState !== 'closed'
+  const drawerTimer = useRef<number | undefined>(undefined)
+  const openDrawer = useCallback(() => {
+    window.clearTimeout(drawerTimer.current)
+    setDrawerState('open')
+  }, [])
+  const closeDrawer = useCallback(() => {
+    setDrawerState(st => {
+      if (st !== 'open') return st
+      window.clearTimeout(drawerTimer.current)
+      drawerTimer.current = window.setTimeout(() => setDrawerState('closed'), 280)
+      return 'closing'
+    })
+  }, [])
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)')
@@ -1677,7 +1691,7 @@ export default function App() {
     const active = convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]
     const alreadyNew = incognitoRef.current ? incogRef.current.length === 0 : (active?.msgs.length ?? 0) === 0
     if (alreadyNew) {
-      setPage('chat'); setDrawer(false)
+      setPage('chat'); closeDrawer()
       toast('您当前已经在新对话里面了')
       return
     }
@@ -1685,8 +1699,8 @@ export default function App() {
     const now = Date.now()
     const c: Conv = { id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }
     setConvs(cs => [c, ...cs])
-    setActiveId(c.id); setPage('chat'); setDrawer(false)
-  }, [])
+    setActiveId(c.id); setPage('chat'); closeDrawer()
+  }, [closeDrawer])
 
   const toggleIncognito = useCallback(() => {
     if (incognitoRef.current) {
@@ -1707,19 +1721,21 @@ export default function App() {
     })
   }, [patch])
 
-  const deleteConv = useCallback((id: string) => {
+  const deleteConvs = useCallback((ids: string[]) => {
+    if (!ids.length) return
+    const idSet = new Set(ids)
     setConvs(cs => {
-      const rest = cs.filter(c => c.id !== id)
+      const rest = cs.filter(c => !idSet.has(c.id))
       if (!rest.length) {
         const now = Date.now()
         const c: Conv = { id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }
         setActiveId(c.id)
         return [c]
       }
-      if (activeRef.current === id) setActiveId(rest[0].id)
+      if (idSet.has(activeRef.current)) setActiveId(rest[0].id)
       return rest
     })
-    toast('对话已删除')
+    toast(ids.length > 1 ? `已删除 ${ids.length} 个对话` : '对话已删除')
   }, [])
 
   const deleteMsg = useCallback((idx: number) => {
@@ -1994,16 +2010,16 @@ export default function App() {
 
   // useMemo：输入框每键重渲染时侧边栏（含多块玻璃）不跟着重渲染，保证输入跟手
   const sidebar = useMemo(() => (
-    <Sidebar convs={convs} activeId={incognito ? '' : (active?.id ?? '')} page={page} setPage={p => { setPage(p); setDrawer(false) }}
+    <Sidebar convs={convs} activeId={incognito ? '' : (active?.id ?? '')} page={page} setPage={p => { setPage(p); closeDrawer() }}
       nav={nav} brand={brand} model={settings.model} kbOpen={kbOpen} incognito={incognito}
       onNew={newConv}
       onPick={id => {
         if (incognito) { setIncognito(false); setIncogMsgs([]) }
-        setActiveId(id); setPage('chat'); setDrawer(false)
+        setActiveId(id); setPage('chat'); closeDrawer()
       }}
-      onDelete={deleteConv} onShare={shareConv} />
+      onDelete={deleteConvs} onShare={shareConv} />
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [convs, active?.id, page, brand, settings.model, kbOpen, incognito, newConv, deleteConv, shareConv])
+  ), [convs, active?.id, page, brand, settings.model, kbOpen, incognito, newConv, deleteConvs, shareConv, closeDrawer])
 
   // useMemo：打字时消息列表不重渲染（玻璃/Markdown 不重绘），输入跟手不重复
   const msgList = useMemo(() => (
@@ -2129,10 +2145,10 @@ export default function App() {
         {!isDesktop && drawer && (
           <div className="fixed inset-x-0 top-0 z-30 md:hidden" style={{ height: 'var(--app-h, 100dvh)' }}>
             {/* 右侧普通遮罩，不做背景模糊；抽屉直接弹出，内部按钮保持不透明独立 */}
-            <button aria-label="关闭侧边栏" className="absolute inset-y-0 right-0 bg-black/20"
+            <button aria-label="关闭侧边栏" className={`absolute inset-y-0 right-0 bg-black/20 ${drawerState === 'closing' ? 'drawer-mask-out' : 'drawer-mask-in'}`}
               style={{ left: 'min(82vw, 20rem)' }}
-              onClick={() => setDrawer(false)} />
-            <div className="drawer-in absolute inset-y-0 left-0 isolate w-[82vw] max-w-80 bg-[var(--secondary-system-background)] shadow-2xl">{sidebar}</div>
+              onClick={() => closeDrawer()} />
+            <div className={`${drawerState === 'closing' ? 'drawer-out' : 'drawer-in'} absolute inset-y-0 left-0 isolate w-[82vw] max-w-80 bg-[var(--secondary-system-background)] shadow-2xl`}>{sidebar}</div>
           </div>
         )}
 
@@ -2145,7 +2161,7 @@ export default function App() {
                   <span className="flex w-[108px] shrink-0 justify-start">
                     <span className="md:hidden">
                       <Btn size="md" aria-label="历史对话" icon={<PanelLeft />}
-                        onClick={() => setDrawer(true)} />
+                        onClick={() => openDrawer()} />
                     </span>
                   </span>
                   <button type="button" aria-label="切换模型" aria-haspopup="menu" aria-expanded={!!modelMenu}
@@ -2333,7 +2349,7 @@ export default function App() {
           )}
           {page === 'settings' && (
             <SettingsPage settings={settings} patch={patch} installEvt={installEvt} onShowPrivacy={() => setShowPrivacy(true)}
-              openDrawer={() => setDrawer(true)} />
+              openDrawer={() => openDrawer()} />
           )}
           </ErrorBoundary>
         </main>
@@ -2588,9 +2604,11 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
   nav: { value: Page; label: React.ReactNode; icon: React.ReactNode }[]
   brand: string; model: string
   onNew: () => void; onPick: (id: string) => void
-  onDelete: (id: string) => void; onShare: (c: Conv) => void
+  onDelete: (ids: string[]) => void; onShare: (c: Conv) => void
 }) {
   const [q, setQ] = useState('')
+  const [selected, setSelected] = useState<string[]>([])
+  const searching = q.trim().length > 0
   const list = useMemo(() => {
     const sorted = [...convs].sort((a, b) => b.updatedAt - a.updatedAt)
     const kw = q.trim().toLowerCase()
@@ -2599,6 +2617,16 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
       c.title.toLowerCase().includes(kw) ||
       c.msgs.some(m => m.content.toLowerCase().includes(kw)))
   }, [convs, q])
+  // 对话被删后清掉失效的选中项
+  useEffect(() => {
+    setSelected(sel => {
+      const alive = sel.filter(id => convs.some(c => c.id === id))
+      return alive.length === sel.length ? sel : alive
+    })
+  }, [convs])
+  const toggleSelect = (id: string, on: boolean) =>
+    setSelected(sel => on ? (sel.includes(id) ? sel : [...sel, id]) : sel.filter(x => x !== id))
+  const selectedConvs = convs.filter(c => selected.includes(c.id))
   return (
     <div className={`sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pb-4 ${kbOpen ? 'pb-2' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
       {/* 形象胶囊与搜索框同宽同高（40px）、左右边缘齐平 */}
@@ -2623,8 +2651,40 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
           className="w-full [&_[role=radio]]:flex-1" />
       </div>
-      <h2 className="mb-1 mt-5 px-3 text-[13px] font-medium uppercase tracking-wide opacity-50">对话</h2>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="mb-1 mt-5 flex items-baseline justify-between px-3">
+        <h2 className="text-[13px] font-medium uppercase tracking-wide opacity-50">对话</h2>
+        {searching
+          ? <p className="text-[12px] opacity-50" aria-live="polite">搜索到 {list.length} 个对话</p>
+          : selected.length > 0 && <p className="text-[12px] opacity-50" aria-live="polite">已选 {selected.length} 个</p>}
+      </div>
+      {selected.length > 0 && (
+        <div className="mb-2 flex items-center gap-3 px-1" role="toolbar" aria-label="已选对话操作">
+          <Btn size="sm" className="px-3" onClick={() => setSelected(list.map(c => c.id))}>全选</Btn>
+          <Btn size="sm" className="px-3" onClick={() => setSelected([])}>全不选</Btn>
+          <GlassDialog alert>
+            <GlassDialogTrigger asChild>
+              <Btn size="sm" className="px-3 text-red-500">删除</Btn>
+            </GlassDialogTrigger>
+            <GlassDialogContent>
+              <GlassDialogTitle>{selected.length > 1 ? `删除选中的 ${selected.length} 个对话？` : '删除这个对话？'}</GlassDialogTitle>
+              <GlassDialogDescription>
+                {selected.length > 1
+                  ? `选中的 ${selected.length} 个对话将被删除，无法恢复。`
+                  : `「${selectedConvs[0]?.title ?? ''}」将被删除，无法恢复。`}
+              </GlassDialogDescription>
+              <GlassDialogFooter>
+                <GlassDialogClose variant="quiet">取消</GlassDialogClose>
+                <GlassDialogClose variant="destructive" value="confirm"
+                  onClick={() => { onDelete(selected); setSelected([]) }}>删除</GlassDialogClose>
+              </GlassDialogFooter>
+            </GlassDialogContent>
+          </GlassDialog>
+          {selected.length === 1 && (
+            <Btn size="sm" className="px-3" onClick={() => selectedConvs[0] && onShare(selectedConvs[0])}>分享</Btn>
+          )}
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1">
         {list.length === 0 && (
           <p className="px-2 py-8 text-center text-sm opacity-50">
             {q ? '没有匹配的对话' : '暂无历史对话'}
@@ -2633,10 +2693,20 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
         {list.map(c => {
           const last = c.msgs[c.msgs.length - 1]
           const activeRow = c.id === activeId && page === 'chat'
+          const checked = selected.includes(c.id)
           return (
             <div key={c.id}
-              className={`group flex min-h-11 items-start gap-3 rounded-2xl px-3 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
-              <button className="min-w-0 flex-1 text-left" onClick={() => onPick(c.id)}>
+              className={`group flex min-h-11 items-start gap-2.5 rounded-2xl px-3 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : checked ? 'bg-black/5 dark:bg-white/10' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
+              {/* 待选框：独立液态玻璃圆钮（官方 Checkbox 画布在无 WebGL 内核不绘制且无
+                  CSS 兜底，会看不见；圆钮全环境可见，选中蓝底白勾） */}
+              <Btn size="sm" role="checkbox" aria-checked={checked}
+                aria-label={`选择对话 ${c.title}`}
+                material={checked ? 'tinted' : 'clear'}
+                icon={checked ? <Check /> : undefined}
+                className={`mt-0.5 size-8 shrink-0 px-0 ${checked ? 'bg-[#0b84ff] text-white ring-1 ring-[#0b84ff]' : activeRow ? 'bg-white/25 text-white ring-1 ring-white/50' : 'ring-1 ring-black/15 dark:ring-white/25'}`}
+                onClick={() => toggleSelect(c.id, !checked)} />
+              <button className="min-w-0 flex-1 text-left"
+                onClick={() => selected.length > 0 ? toggleSelect(c.id, !checked) : onPick(c.id)}>
                 <span className="block min-w-0">
                   <span className="flex items-baseline gap-2">
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{c.title}</span>
@@ -2649,23 +2719,6 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
                   </span>
                 </span>
               </button>
-              <span className="flex shrink-0 flex-col gap-3">
-                <Btn size="sm" aria-label="分享对话" icon={<Share />} className="size-11 px-0" onClick={() => onShare(c)} />
-                <GlassDialog alert>
-                  <GlassDialogTrigger asChild><Btn size="sm" icon={<Trash2 />} aria-label="删除对话" className="size-11 px-0" /></GlassDialogTrigger>
-                  <GlassDialogContent>
-                    <GlassDialogTitle>删除这个对话？</GlassDialogTitle>
-                    <GlassDialogDescription>
-                      「{c.title}」将被删除，无法恢复。
-                    </GlassDialogDescription>
-                    <GlassDialogFooter>
-                      <GlassDialogClose variant="quiet">取消</GlassDialogClose>
-                      <GlassDialogClose variant="destructive" value="confirm"
-                        onClick={() => onDelete(c.id)}>删除</GlassDialogClose>
-                    </GlassDialogFooter>
-                  </GlassDialogContent>
-                </GlassDialog>
-              </span>
             </div>
           )
         })}
