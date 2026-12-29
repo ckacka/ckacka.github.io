@@ -126,3 +126,9 @@ body {
  radial-gradient(60% 40% at 85% 85%,rgb(139 92 246/.5),transparent 70%),
  radial-gradient(55% 40% at 10% 90%,rgb(14 116 233/.45),transparent 70%),
  linear-gradient(180deg,#1b2a4a,#14102b 60%,#0b0b18)}
+
+/* Long-press bubble menu: real-device touch behaviour */
+.bubble{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:transform .18s ease,filter .18s ease}
+.bubble-pressing{transform:scale(.97);filter:brightness(.94)}
+.bubble-menu{animation:bubble-menu-in .18s ease both;transform-origin:bottom center}
+@keyframes bubble-menu-in{from{opacity:0;transform:scale(.92) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}

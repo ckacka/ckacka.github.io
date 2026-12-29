@@ -217,7 +217,8 @@ export default function App() {
   const [incognito, setIncognito] = useState(false)
   const [incogMsgs, setIncogMsgs] = useState<Msg[]>([])
   const [attachments, setAttachments] = useState<Att[]>([])
-  const [menuIdx, setMenuIdx] = useState<number | null>(null)
+  const [bubbleMenu, setBubbleMenu] = useState<{ idx: number; top: number; bottom: number; left: number; right: number } | null>(null)
+  const [pressingIdx, setPressingIdx] = useState<number | null>(null)
   const [selectText, setSelectText] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const recRef = useRef<any>(null)
@@ -225,14 +226,52 @@ export default function App() {
   const imgInputRef = useRef<HTMLInputElement>(null)
   const camInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const pressTimer = useRef<number | undefined>(undefined)
-  const suppressMenuClose = useRef(0)
+  const pressRef = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null)
+  const suppressClickUntil = useRef(0)
+
+  const openBubbleMenu = useCallback((idx: number, el: HTMLElement) => {
+    const r = el.getBoundingClientRect()
+    setBubbleMenu({ idx, top: r.top, bottom: r.bottom, left: r.left, right: r.right })
+  }, [])
+  const cancelPress = useCallback(() => {
+    if (pressRef.current) window.clearTimeout(pressRef.current.timer)
+    pressRef.current = null
+    setPressingIdx(null)
+  }, [])
+  const startPress = useCallback((idx: number, el: HTMLElement, x: number, y: number) => {
+    cancelPress()
+    setPressingIdx(idx)
+    const timer = window.setTimeout(() => {
+      if (pressRef.current) pressRef.current.fired = true
+      suppressClickUntil.current = Date.now() + 1200
+      try { navigator.vibrate?.(12) } catch { /* 不支持震动 */ }
+      openBubbleMenu(idx, el)
+    }, 450)
+    pressRef.current = { timer, x, y, fired: false }
+  }, [cancelPress, openBubbleMenu])
+  const movePress = useCallback((x: number, y: number) => {
+    const p = pressRef.current
+    if (p && !p.fired && Math.hypot(x - p.x, y - p.y) > 10) cancelPress()
+  }, [cancelPress])
+  const endPress = useCallback(() => {
+    if (pressRef.current?.fired) suppressClickUntil.current = Date.now() + 1200
+    cancelPress()
+  }, [cancelPress])
   const selectRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef(settings); settingsRef.current = settings
   const convsRef = useRef(convs); convsRef.current = convs
   const activeRef = useRef(activeId); activeRef.current = activeId
   const incognitoRef = useRef(incognito); incognitoRef.current = incognito
   const incogRef = useRef(incogMsgs); incogRef.current = incogMsgs
+
+  useEffect(() => {
+    if (!bubbleMenu) return
+    const close = () => setBubbleMenu(null)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('resize', close)
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('resize', close); window.removeEventListener('keydown', onKey) }
+  }, [bubbleMenu])
 
   const active = convs.find(c => c.id === activeId) ?? convs[0]
   const msgs = incognito ? incogMsgs : (active?.msgs ?? [])
@@ -538,7 +577,7 @@ export default function App() {
                 </div>
               )}
 
-              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4">
+              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4" onScroll={() => { if (bubbleMenu) setBubbleMenu(null) }}>
                 <div className="mx-auto flex max-w-2xl flex-col pb-3 pt-3">
                   {msgs.length === 0 && (
                     <div className="mt-16 text-center">
@@ -566,22 +605,18 @@ export default function App() {
                         )}
                         <div className={m.role === 'user' ? 'self-end max-w-[78%]' : 'self-start max-w-[82%]'}
                           style={{ marginTop: prev && prev.role === m.role && !showTime ? 2 : 8 }}>
-                          <GlassMenu open={menuIdx === i}
-                            onOpenChange={(o: boolean) => {
-                              if (!o && Date.now() > suppressMenuClose.current) setMenuIdx(null)
-                            }}>
-                            <GlassMenuTrigger asChild>
-                              <div
-                                className={m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant'}
-                                style={{ WebkitTouchCallout: 'none', userSelect: 'none' }}
-                                onPointerDown={() => {
-                                  window.clearTimeout(pressTimer.current)
-                                  pressTimer.current = window.setTimeout(() => { suppressMenuClose.current = Date.now() + 800; setMenuIdx(i) }, 450)
-                                }}
-                                onPointerUp={() => window.clearTimeout(pressTimer.current)}
-                                onPointerLeave={() => window.clearTimeout(pressTimer.current)}
-                                onPointerCancel={() => window.clearTimeout(pressTimer.current)}
-                                onContextMenu={e => { e.preventDefault(); suppressMenuClose.current = Date.now() + 800; setMenuIdx(i) }}>
+                          <div
+                                className={(m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant') + (pressingIdx === i ? ' bubble-pressing' : '')}
+                                onPointerDown={e => { if (e.isPrimary && e.button === 0) startPress(i, e.currentTarget, e.clientX, e.clientY) }}
+                                onPointerMove={e => movePress(e.clientX, e.clientY)}
+                                onPointerUp={endPress}
+                                onPointerCancel={endPress}
+                                onPointerLeave={() => { if (!pressRef.current?.fired) cancelPress() }}
+                                onTouchStart={e => { if (!('PointerEvent' in window)) { const t = e.touches[0]; startPress(i, e.currentTarget, t.clientX, t.clientY) } }}
+                                onTouchMove={e => { if (!('PointerEvent' in window)) { const t = e.touches[0]; movePress(t.clientX, t.clientY) } }}
+                                onTouchEnd={() => { if (!('PointerEvent' in window)) endPress() }}
+                                onClickCapture={e => { if (Date.now() < suppressClickUntil.current) { e.preventDefault(); e.stopPropagation() } }}
+                                onContextMenu={e => { e.preventDefault(); suppressClickUntil.current = Date.now() + 1200; openBubbleMenu(i, e.currentTarget) }}>
                                 {(m.atts ?? []).map(a => a.kind === 'image' && a.dataUrl ? (
                                   <img key={a.id} src={a.dataUrl} alt={a.name}
                                     className="mb-1.5 block max-h-64 w-full rounded-2xl object-cover" />
@@ -595,24 +630,6 @@ export default function App() {
                                   : m.atts?.length ? null
                                   : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
                               </div>
-                            </GlassMenuTrigger>
-                            <GlassMenuContent side="top" align={m.role === 'user' ? 'end' : 'start'} sideOffset={10}>
-                              <GlassMenuItem onSelect={() => { setMenuIdx(null); copyMsg(m.content) }}>
-                                <Copy className="size-4" /> 复制
-                              </GlassMenuItem>
-                              <GlassMenuItem onSelect={() => { setMenuIdx(null); setSelectText(m.content) }}>
-                                <TextSelect className="size-4" /> 选择文本
-                              </GlassMenuItem>
-                              <GlassMenuItem onSelect={() => { setMenuIdx(null); speak(m.content, settingsRef.current) }}>
-                                <Volume2 className="size-4" /> 朗读
-                              </GlassMenuItem>
-                              {m.role === 'assistant' && (
-                                <GlassMenuItem onSelect={() => { setMenuIdx(null); regenerate(i) }}>
-                                  <RotateCcw className="size-4" /> 重新生成
-                                </GlassMenuItem>
-                              )}
-                            </GlassMenuContent>
-                          </GlassMenu>
                           {m.role === 'assistant' && m.content && (
                             <button className="mt-0.5 ml-1.5 inline-flex items-center gap-1 text-xs opacity-50 hover:opacity-100"
                               onClick={() => speak(m.content, settingsRef.current)}>
@@ -721,6 +738,35 @@ export default function App() {
           )}
         </main>
       </div>
+      {bubbleMenu && msgs[bubbleMenu.idx] && (() => {
+        const m = msgs[bubbleMenu.idx]
+        const W = 224, itemH = 48, n = m.role === 'assistant' ? 4 : 3, H = n * itemH
+        const vw = window.innerWidth, vh = window.innerHeight
+        const left = Math.min(Math.max(12, m.role === 'user' ? bubbleMenu.right - W : bubbleMenu.left), vw - W - 12)
+        const above = bubbleMenu.top - H - 10
+        const top = above >= 12 ? above : Math.min(bubbleMenu.bottom + 10, vh - H - 12)
+        const item = 'flex h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-medium active:bg-black/5 dark:active:bg-white/10'
+        const act = (fn: () => void) => () => { setBubbleMenu(null); fn() }
+        return (
+          <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
+            onPointerDown={e => { if (e.target === e.currentTarget) setBubbleMenu(null) }}
+            onContextMenu={e => e.preventDefault()}>
+            <div role="menu" aria-label="消息菜单" data-bubble-menu=""
+              className="bubble-menu fixed overflow-hidden rounded-3xl bg-white/95 text-neutral-900 shadow-2xl ring-1 ring-black/10 backdrop-blur-xl dark:bg-neutral-800/95 dark:text-white dark:ring-white/15"
+              style={{ left, top, width: W }}>
+              <button role="menuitem" className={item} onClick={act(() => copyMsg(m.content))}><Copy className="size-4.5 shrink-0 opacity-70" /> 复制</button>
+              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
+              <button role="menuitem" className={item} onClick={act(() => setSelectText(m.content))}><TextSelect className="size-4.5 shrink-0 opacity-70" /> 选择文本</button>
+              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
+              <button role="menuitem" className={item} onClick={act(() => speak(m.content, settingsRef.current))}><Volume2 className="size-4.5 shrink-0 opacity-70" /> 朗读</button>
+              {m.role === 'assistant' && (<>
+                <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
+                <button role="menuitem" className={item} onClick={act(() => regenerate(bubbleMenu.idx))}><RotateCcw className="size-4.5 shrink-0 opacity-70" /> 重新生成</button>
+              </>)}
+            </div>
+          </div>
+        )
+      })()}
       <GlassDialog open={selectText !== null}
         onOpenChange={(o: boolean) => { if (!o) setSelectText(null) }}>
         <GlassDialogContent>
