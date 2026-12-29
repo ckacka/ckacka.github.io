@@ -16,7 +16,7 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowDown, ArrowUp, Brain, Captions, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
+  ArrowDown, ArrowUp, Brain, ExternalLink, Captions, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, PanelLeft, Phone, Play, Plus,
   Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
@@ -60,9 +60,9 @@ const getSynth = (): SpeechSynthesis | null => {
   try { return window.speechSynthesis ?? null } catch { return null }
 }
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
-// 已安装到桌面后，设置「应用」组在网页版和 PWA 版同时消失：安装状态持久记住
-// （同源 localStorage 网页/PWA 共用），standalone 打开或 appinstalled 时写入；
-// 浏览器版打开读到标记同样隐藏。卸载后浏览器会重新给出安装提示，届时清除标记恢复。
+// 应用安装成功后：PWA 内设置「应用」组隐藏；网页端「应用」选项变成「在应用内打开」。
+// 安装状态持久记住（同源 localStorage 网页/PWA 共用），standalone 打开或 appinstalled 时写入；
+// 卸载后浏览器会重新给出安装提示，届时清除标记恢复安装入口。
 const INSTALLED_KEY = 'ckacka-installed-v1'
 const wasInstalled = () => { try { return localStorage.getItem(INSTALLED_KEY) === '1' } catch { return false } }
 const markInstalled = () => {
@@ -2843,16 +2843,20 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   }
   const masked = settings.apiKey ? `${settings.apiKey.slice(0, 3)}****${settings.apiKey.slice(-4)}` : ''
   const kind = platformKind()
-  // 已安装到桌面后「应用」组消失，网页版和 PWA 版同时生效：
-  // standalone 打开、appinstalled、已记住的安装标记、系统已装检测，任一成立即隐藏
-  const [standalone, setStandalone] = useState(() => isStandalone() || wasInstalled())
+  // 区分「已安装」与「正在 PWA 内」：已安装时网页端显示「在应用内打开」，PWA 内整组隐藏
+  const [inApp, setInApp] = useState(() => isStandalone())
+  const [installed, setInstalled] = useState(() => isStandalone() || wasInstalled())
   useEffect(() => {
     const mq = window.matchMedia?.('(display-mode: standalone)')
-    const onMq = () => { if (mq?.matches) { markInstalled(); setStandalone(true) } }
-    const onInstalled = () => { markInstalled(); setStandalone(true) }
-    const onChange = () => setStandalone(isStandalone() || wasInstalled())
+    const onMq = () => {
+      const nowInApp = !!mq?.matches || isStandalone()
+      setInApp(nowInApp)
+      if (nowInApp) { markInstalled(); setInstalled(true) }
+    }
+    const onInstalled = () => { markInstalled(); setInstalled(true) }
+    const onChange = () => { setInApp(isStandalone()); setInstalled(isStandalone() || wasInstalled()) }
     if (isStandalone()) markInstalled()
-    void checkRelatedInstalled().then(ok => { if (ok) { markInstalled(); setStandalone(true) } })
+    void checkRelatedInstalled().then(ok => { if (ok) { markInstalled(); setInstalled(true) } })
     mq?.addEventListener?.('change', onMq)
     window.addEventListener('appinstalled', onInstalled)
     window.addEventListener('ckacka-installed-change', onChange)
@@ -2874,7 +2878,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
     { value: 'deepseek', label: '模型' },
     { value: 'voice', label: '语音' },
     { value: 'look', label: '外观' },
-    ...(standalone ? [] : [{ value: 'app', label: '应用' }]),
+    ...(inApp ? [] : [{ value: 'app', label: '应用' }]),
   ]
   const [cat, setCat] = useState('deepseek')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -3063,15 +3067,20 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           )}
         </section>
 
-        {!standalone && (<>
+        {!inApp && (<>
         <h2 ref={el => { secRefs.current.app = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3.5`}>
             <span className="flex items-center gap-2 text-[16px]">
-              <Download className="size-4.5 opacity-60" /> 添加到桌面 / 安装应用
+              {installed
+                ? <><ExternalLink className="size-4.5 opacity-60" /> 在应用内打开</>
+                : <><Download className="size-4.5 opacity-60" /> 添加到桌面 / 安装应用</>}
             </span>
-            {standalone ? (
-              <p className="text-sm opacity-60">已经是桌面应用模式，正在以独立应用运行。</p>
+            {installed ? (
+              <Btn size="lg" className="w-full" icon={<ExternalLink />}
+                onClick={() => toast('请从桌面打开肥嘟嘟助手', { description: '点桌面上的肥嘟嘟助手图标即可在应用内打开', duration: 3500 })}>
+                在应用内打开
+              </Btn>
             ) : installEvt ? (
               <Btn size="lg" className="w-full" icon={<Download />} onClick={install}>
                 一键安装到桌面
