@@ -1,6 +1,6 @@
-// ckacka助手 service worker: app-shell cache for installability + offline open,
+// 肥嘟嘟助手 service worker: app-shell cache for installability + offline open,
 // network-first so GitHub Pages updates land immediately when online.
-const CACHE = 'ckacka-assistant-v3';
+const CACHE = 'feitutu-assistant-v4';
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)

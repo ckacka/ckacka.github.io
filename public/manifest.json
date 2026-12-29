@@ -1,7 +1,7 @@
 {
-  "name": "ckacka助手",
-  "short_name": "ckacka助手",
-  "description": "ckacka助手：接入 DeepSeek 的语音 AI 助手，支持对话、语音输入与语音电话",
+  "name": "肥嘟嘟助手",
+  "short_name": "肥嘟嘟助手",
+  "description": "肥嘟嘟助手：接入 DeepSeek 的语音 AI 助手，支持对话、语音输入与语音",
   "lang": "zh-CN",
   "start_url": ".",
   "scope": ".",

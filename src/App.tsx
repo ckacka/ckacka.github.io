@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassCard, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
@@ -341,7 +341,7 @@ async function streamChat(
   const clean = history.filter(m => m.content.trim() || (m.atts?.length ?? 0) > 0).slice(-20)
   while (clean.length && clean[0].role === 'assistant') clean.shift()
   const messages = [
-    { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。联网搜索时基于搜索结果回答并标注来源。' },
+    { role: 'system', content: '你是 肥嘟嘟助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。联网搜索时基于搜索结果回答并标注来源。' },
     ...clean.map((m, i, arr) => ({
       role: m.role,
       content: m.role === 'user'
@@ -609,7 +609,7 @@ export default function App() {
   }, [])
   useEffect(() => {
     const onBip = (e: any) => { e.preventDefault(); setInstallEvt(e) }
-    const onInstalled = () => { setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 ckacka助手' }) }
+    const onInstalled = () => { setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 肥嘟嘟助手' }) }
     window.addEventListener('beforeinstallprompt', onBip)
     window.addEventListener('appinstalled', onInstalled)
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {})
@@ -704,8 +704,8 @@ export default function App() {
   }, [])
 
   const shareConv = useCallback(async (c: Conv) => {
-    const text = c.msgs.map(m => `${m.role === 'user' ? '我' : 'ckacka助手'}：${m.content}`).join('\n\n')
-    const payload = { title: `ckacka助手 · ${c.title}`, text: text || c.title, url: location.href }
+    const text = c.msgs.map(m => `${m.role === 'user' ? '我' : '肥嘟嘟助手'}：${m.content}`).join('\n\n')
+    const payload = { title: `肥嘟嘟助手 · ${c.title}`, text: text || c.title, url: location.href }
     try {
       if (navigator.share) { await navigator.share(payload); return }
       throw new Error('no-share')
@@ -916,17 +916,17 @@ export default function App() {
 
   const nav = [
     { value: 'chat' as Page, label: '对话', icon: <MessageCircle /> },
-    { value: 'call' as Page, label: '语音电话', icon: <Phone /> },
+    { value: 'call' as Page, label: '语音', icon: <Phone /> },
     { value: 'settings' as Page, label: '设置', icon: <SettingsIcon /> },
   ]
   const status = incognito ? '隐身模式 · 不保存'
     : searching ? '正在联网搜索…' : busy ? '正在输入…' : (settings.apiKey || settings.demo) ? settings.model : '未填 API Key'
-  const brand = settings.demo ? '演示模式' : 'ckacka助手'
+  const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
   const hasText = input.trim().length > 0 || attachments.length > 0
 
   const sidebar = (
     <Sidebar convs={convs} activeId={incognito ? '' : (active?.id ?? '')} page={page} setPage={p => { setPage(p); setDrawer(false) }}
-      nav={nav} brand={brand} model={settings.model}
+      nav={nav} brand={brand} model={settings.model} kbOpen={kbOpen} incognito={incognito}
       onNew={newConv}
       onPick={id => {
         if (incognito) { setIncognito(false); setIncogMsgs([]) }
@@ -939,14 +939,14 @@ export default function App() {
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
       {/* 通知严格按官方 GlassToast 默认定位：顶部左上角、offset 默认 16px、默认宽度完整显示 */}
-      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70]"
+      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手" tint={0.9} blur={20} className="z-[70]"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
           <aside className="h-full w-72 shrink-0">{sidebar}</aside>
         )}
         {!isDesktop && drawer && (
-          <div className="fixed inset-0 z-30 md:hidden">
+          <div className="fixed inset-x-0 top-0 z-30 md:hidden" style={{ height: 'var(--app-h, 100dvh)' }}>
             <button aria-label="关闭侧边栏" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
               onClick={() => setDrawer(false)} />
             <div className="drawer-in absolute inset-y-0 left-0 w-[82vw] max-w-80 shadow-2xl">{sidebar}</div>
@@ -972,8 +972,8 @@ export default function App() {
                       const r = e.currentTarget.getBoundingClientRect()
                       setModelMenu(m => m ? null : { top: r.bottom + 8, centerX: r.left + r.width / 2 })
                     }}>
-                    <span className="grid size-11 place-items-center overflow-hidden rounded-full bg-white text-white shadow-md ring-1 ring-black/5">
-                      {incognito ? <EyeOff className="size-5 text-neutral-500" /> : <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />}
+                    <span className={`grid size-11 place-items-center overflow-hidden rounded-full shadow-md ring-1 ring-black/5 ${incognito ? 'bg-neutral-300 dark:bg-neutral-600' : 'bg-white'}`}>
+                      {incognito ? <EyeOff className="size-5 text-neutral-500" /> : <img src={LOGO} alt="肥嘟嘟助手" className="size-full object-cover" />}
                     </span>
                     <span className="mt-0.5 flex items-center justify-center gap-0.5 text-center text-[13px] font-medium leading-tight">
                       {brand}
@@ -1018,14 +1018,14 @@ export default function App() {
                 <div className="mx-auto flex max-w-2xl flex-col pb-3 pt-3">
                   {msgs.length === 0 && (
                     <div className="mt-16 text-center">
-                      <span className="mx-auto grid size-16 place-items-center overflow-hidden rounded-full bg-white shadow-xl ring-1 ring-black/5">
-                        <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />
+                      <span className={`mx-auto grid size-16 place-items-center overflow-hidden rounded-full shadow-xl ring-1 ring-black/5 ${incognito ? 'bg-neutral-300 dark:bg-neutral-600' : 'bg-white'}`}>
+                        {incognito ? <EyeOff className="size-7 text-neutral-500 dark:text-neutral-300" /> : <img src={LOGO} alt="肥嘟嘟助手" className="size-full object-cover" />}
                       </span>
                       <p className="mt-4 text-lg font-semibold">
-                        {incognito ? '隐身模式' : '你好，我是 ckacka助手'}
+                        {incognito ? '隐身模式' : '你好，我是 肥嘟嘟助手'}
                       </p>
                       <p className="mt-1 text-sm opacity-60">
-                        {incognito ? '这个对话不会保存，切换或刷新后消失' : '打字、按麦克风说话，或去「语音电话」直接聊'}
+                        {incognito ? '这个对话不会保存，切换或刷新后消失' : '打字、按麦克风说话，或去「语音」直接聊'}
                       </p>
                     </div>
                   )}
@@ -1206,7 +1206,9 @@ export default function App() {
                         setInput(''); setAttachments([]); send(t, atts)
                       }} />
                   ) : (
-                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />} className={`w-12 px-0 ${listening ? '!bg-red-500/85 text-white animate-pulse' : ''}`}
+                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />} material={listening ? 'tinted' : undefined}
+                      style={listening ? { '--glass-tint': '#0b84ff' } as any : undefined}
+                      className={`w-12 px-0 ${listening ? '!rounded-full !bg-[#0b84ff] text-white animate-pulse' : ''}`}
                       onClick={toggleVoiceInput} />
                   )}
                 </div>
@@ -1214,7 +1216,7 @@ export default function App() {
             </>
           )}
           {page === 'call' && (
-            <CallPage settings={settings} send={t => send(t, [], false)} />
+            <CallPage settings={settings} incognito={incognito} send={t => send(t, [], false)} />
           )}
           {page === 'settings' && (
             <SettingsPage settings={settings} patch={patch} installEvt={installEvt}
@@ -1224,30 +1226,30 @@ export default function App() {
       </div>
       {bubbleMenu && msgs[bubbleMenu.idx] && (() => {
         const m = msgs[bubbleMenu.idx]
-        const W = 224, itemH = 48, n = m.role === 'assistant' ? 4 : 3, H = n * itemH
+        const W = 224, n = m.role === 'assistant' ? 4 : 3, H = n * 40 + (n - 1) * 9 + 12
         const vw = window.innerWidth, vh = window.innerHeight
         const left = Math.min(Math.max(12, m.role === 'user' ? bubbleMenu.right - W : bubbleMenu.left), vw - W - 12)
         const above = bubbleMenu.top - H - 10
         const top = above >= 12 ? above : Math.min(bubbleMenu.bottom + 10, vh - H - 12)
-        const item = 'flex h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-medium active:bg-black/5 dark:active:bg-white/10'
+        const item = 'relative flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 text-left font-medium whitespace-nowrap outline-none select-none active:bg-current/10 [&_svg]:size-4 [&_svg]:shrink-0'
         const act = (fn: () => void) => () => { setBubbleMenu(null); fn() }
         return (
           <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
             onPointerDown={e => { if (e.target === e.currentTarget) setBubbleMenu(null) }}
             onContextMenu={e => e.preventDefault()}>
-            <div role="menu" aria-label="消息菜单" data-bubble-menu=""
-              className="bubble-menu fixed overflow-hidden rounded-3xl bg-white/95 text-neutral-900 shadow-2xl ring-1 ring-black/10 backdrop-blur-xl dark:bg-neutral-800/95 dark:text-white dark:ring-white/15"
+            <GlassCard role="menu" aria-label="消息菜单" data-bubble-menu=""
+              className="bubble-menu fixed min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 dark:text-white"
               style={{ left, top, width: W }}>
-              <button role="menuitem" className={item} onClick={act(() => copyMsg(m.content))}><Copy className="size-4.5 shrink-0 opacity-70" /> 复制</button>
-              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
-              <button role="menuitem" className={item} onClick={act(() => setSelectText(m.content))}><TextSelect className="size-4.5 shrink-0 opacity-70" /> 选择文本</button>
-              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
-              <button role="menuitem" className={item} onClick={act(() => speak(m.content, settingsRef.current))}><Volume2 className="size-4.5 shrink-0 opacity-70" /> 朗读</button>
+              <button role="menuitem" className={item} onClick={act(() => copyMsg(m.content))}><Copy /> 复制</button>
+              <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+              <button role="menuitem" className={item} onClick={act(() => setSelectText(m.content))}><TextSelect /> 选择文本</button>
+              <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+              <button role="menuitem" className={item} onClick={act(() => speak(m.content, settingsRef.current))}><Volume2 /> 朗读</button>
               {m.role === 'assistant' && (<>
-                <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
-                <button role="menuitem" className={item} onClick={act(() => regenerate(bubbleMenu.idx))}><RotateCcw className="size-4.5 shrink-0 opacity-70" /> 重新生成</button>
+                <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+                <button role="menuitem" className={item} onClick={act(() => regenerate(bubbleMenu.idx))}><RotateCcw /> 重新生成</button>
               </>)}
-            </div>
+            </GlassCard>
           </div>
         )
       })()}
@@ -1255,34 +1257,34 @@ export default function App() {
         const W = 264
         const left = Math.min(Math.max(12, modelMenu.centerX - W / 2), window.innerWidth - W - 12)
         const options = [
-          { value: 'deepseek-flash', name: 'deepseek-flash', desc: '快速模型 · 回复快', icon: <Zap className="size-5" /> },
-          { value: 'deepseek-v4-pro', name: 'deepseek-v4-pro', desc: '专业模型 · 更强', icon: <Brain className="size-5" /> },
+          { value: 'deepseek-flash', name: 'deepseek-flash', desc: '快速模型 · 回复快', icon: <Zap /> },
+          { value: 'deepseek-v4-pro', name: 'deepseek-v4-pro', desc: '专业模型 · 更强', icon: <Brain /> },
         ]
         return (
           <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
             onPointerDown={e => { if (e.target === e.currentTarget) setModelMenu(null) }}
             onContextMenu={e => e.preventDefault()}>
-            <div role="menu" aria-label="切换模型" data-model-menu=""
-              className="bubble-menu fixed overflow-hidden rounded-3xl bg-white/95 text-neutral-900 shadow-2xl ring-1 ring-black/10 backdrop-blur-xl dark:bg-neutral-800/95 dark:text-white dark:ring-white/15"
+            <GlassCard role="menu" aria-label="切换模型" data-model-menu=""
+              className="bubble-menu fixed min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 dark:text-white"
               style={{ left, top: modelMenu.top, width: W, transformOrigin: 'top center' }}>
-              <p className="px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide opacity-45">切换模型</p>
+              <p className="px-3.5 pt-2 pb-1 text-xs font-medium opacity-55 select-none">切换模型</p>
               {options.map((o, i) => (
                 <div key={o.value}>
-                  {i > 0 && <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />}
+                  {i > 0 && <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />}
                   <button role="menuitemradio" aria-checked={settings.model === o.value}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-black/5 dark:active:bg-white/10"
+                    className="relative flex w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 py-2 text-left font-medium outline-none select-none active:bg-current/10 [&_svg]:size-4 [&_svg]:shrink-0"
                     onClick={() => switchModel(o.value)}>
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white">{o.icon}</span>
+                    {o.icon}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-medium leading-tight">{o.name}</span>
                       <span className="block text-xs leading-tight opacity-50">{o.desc}</span>
                     </span>
-                    {settings.model === o.value && <Check className="size-5 shrink-0 text-[#0b84ff]" />}
+                    {settings.model === o.value && <span className="ml-auto pl-4"><Check /></span>}
                   </button>
                 </div>
               ))}
-              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
-              <div className="flex items-center gap-3 px-4 py-3">
+              <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+              <div className="relative flex items-center gap-2.5 rounded-2xl px-3.5 py-2 font-medium">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium leading-tight">深度思考</span>
                   <span className="block text-xs leading-tight opacity-50">开则先思考再回答，关则快速回答</span>
@@ -1290,8 +1292,8 @@ export default function App() {
                 <Switch label="" labelSide="left" size="md"
                   checked={settings.thinking} onChange={v => patch({ thinking: v })} />
               </div>
-              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
-              <div className="flex items-center gap-3 px-4 py-3">
+              <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+              <div className="relative flex items-center gap-2.5 rounded-2xl px-3.5 py-2 font-medium">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium leading-tight">联网搜索</span>
                   <span className="block text-xs leading-tight opacity-50">服务端搜索不另计费 · 图片搜索约0.005元/次</span>
@@ -1299,7 +1301,7 @@ export default function App() {
                 <Switch label="" labelSide="left" size="md"
                   checked={settings.webSearch} onChange={v => patch({ webSearch: v })} />
               </div>
-            </div>
+            </GlassCard>
           </div>
         )
       })()}
@@ -1328,8 +1330,9 @@ export default function App() {
   )
 }
 
-function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onPick, onDelete, onShare }: {
+function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito, onNew, onPick, onDelete, onShare }: {
   convs: Conv[]; activeId: string; page: Page; setPage: (p: Page) => void
+  kbOpen?: boolean; incognito?: boolean
   nav: { value: Page; label: string; icon: React.ReactNode }[]
   brand: string; model: string
   onNew: () => void; onPick: (id: string) => void
@@ -1345,11 +1348,11 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
       c.msgs.some(m => m.content.toLowerCase().includes(kw)))
   }, [convs, q])
   return (
-    <div className="sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4">
+    <div className={`sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4 ${kbOpen ? 'pb-2' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
       {/* 形象胶囊与搜索框同宽同高（40px）、左右边缘齐平 */}
-      <div data-brand-capsule="" className="flex h-10 w-full items-center gap-2 rounded-full bg-black/5 pl-4 pr-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
-        <p className="min-w-0 truncate text-[15px] font-semibold leading-none">{brand}</p>
-        <p className="ml-auto shrink-0 text-xs leading-none opacity-55">{model}</p>
+      <div data-brand-capsule="" className="flex h-10 w-full items-center gap-2 rounded-full bg-black/5 pl-1.5 pr-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
+        {incognito ? <span className="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-300 dark:bg-neutral-600"><EyeOff className="size-4 text-neutral-500 dark:text-neutral-300" /></span> : <img src={LOGO} alt="肥嘟嘟助手" className="size-7 shrink-0 rounded-full object-cover" />}
+        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-none">{brand}</p>
         <button type="button" aria-label="新对话" title="新对话" onClick={onNew}
           className="grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15"
           style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
@@ -1421,8 +1424,8 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
   )
 }
 
-function CallPage({ settings, send }: {
-  settings: Settings; send: (t: string) => Promise<string>
+function CallPage({ settings, incognito, send }: {
+  settings: Settings; incognito?: boolean; send: (t: string) => Promise<string>
 }) {
   type Phase = 'idle' | 'listening' | 'thinking' | 'speaking'
   const [phase, setPhase] = useState<Phase>('idle')
@@ -1433,7 +1436,7 @@ function CallPage({ settings, send }: {
   const [level, setLevel] = useState(0)
   const state = useRef({ alive: false, muted: false, speaker: true, rec: null as any, stream: null as MediaStream | null, raf: 0, ctx: null as AudioContext | null })
   const settingsRef = useRef(settings); settingsRef.current = settings
-  const brand = settings.demo ? '演示模式' : 'ckacka助手'
+  const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
 
   const hangUp = useCallback(() => {
     const st = state.current; st.alive = false
@@ -1448,8 +1451,8 @@ function CallPage({ settings, send }: {
   useEffect(() => {
     if (settings.demo && phase !== 'idle') {
       hangUp()
-      setSubtitle('演示模式下语音通话不可用，请先关闭演示模式并填写 API Key')
-      toast('演示模式下语音通话不可用', { description: '通话已挂断，请先关闭演示模式并填写 API Key' })
+      setSubtitle('演示模式下语音不可用，请先关闭演示模式并填写 API Key')
+      toast('演示模式下语音不可用', { description: '通话已挂断，请先关闭演示模式并填写 API Key' })
     }
   }, [settings.demo, phase, hangUp])
   useEffect(() => {
@@ -1508,13 +1511,13 @@ function CallPage({ settings, send }: {
   const start = async () => {
     const st = state.current
     if (settingsRef.current.demo) {
-      setSubtitle('演示模式下语音通话不可用，请先关闭演示模式并填写 API Key')
-      toast('演示模式下语音通话不可用', { description: '请先关闭演示模式并填写 API Key' })
+      setSubtitle('演示模式下语音不可用，请先关闭演示模式并填写 API Key')
+      toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' })
       return
     }
     if (!settingsRef.current.apiKey) {
-      setSubtitle('语音通话需要 API Key，识别和朗读都走 DeepSeek 官方接口。请先去设置填写。')
-      toast('语音通话需要 API Key', { description: '请先去设置填写 DeepSeek API Key' })
+      setSubtitle('语音需要 API Key，识别和朗读都走 DeepSeek 官方接口。请先去设置填写。')
+      toast('语音需要 API Key', { description: '请先去设置填写 DeepSeek API Key' })
       return
     }
     if (!dsVoiceReady(settingsRef.current) && !srSupported) {
@@ -1530,6 +1533,7 @@ function CallPage({ settings, send }: {
       return
     }
     st.alive = true; setSecs(0)
+    toast('已接通，开始说话吧', { description: srHint, duration: 5000 })
     try {
       const ctx = new AudioContext(); st.ctx = ctx
       const src = ctx.createMediaStreamSource(st.stream)
@@ -1561,7 +1565,7 @@ function CallPage({ settings, send }: {
 
   const inCall = phase !== 'idle'
   const timer = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
-  const phaseText = !inCall ? '语音电话'
+  const phaseText = !inCall ? '语音'
     : muted ? '已静音'
     : phase === 'listening' ? '聆听中'
     : phase === 'thinking' ? '思考中…' : '说话中（点头像可打断）'
@@ -1574,18 +1578,18 @@ function CallPage({ settings, send }: {
           style={{ opacity: phase === 'speaking' ? 0.8 : phase === 'listening' ? 0.35 + level * 0.65 : inCall ? 0.5 : 0.3 }} />
         <span className={`relative grid size-32 md:size-40 place-items-center overflow-hidden rounded-full bg-white shadow-2xl ring-1 ring-white/30 transition-transform ${phase === 'thinking' ? 'animate-pulse' : ''}`}
           style={{ transform: `scale(${1 + (phase === 'listening' ? level * 0.1 : 0)})` }}>
-          <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />
+          {incognito ? <span className="grid size-full place-items-center bg-neutral-300 dark:bg-neutral-600"><EyeOff className="size-16 text-neutral-500 dark:text-neutral-300" /></span> : <img src={LOGO} alt="肥嘟嘟助手" className="size-full object-cover" />}
         </span>
       </button>
       <h1 className="mt-6 text-[32px] font-semibold leading-tight tracking-tight">{brand}</h1>
       <p className="mt-1.5 text-[15px] text-white/70">
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
-      <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音通话不可用，请先关闭演示模式并填写 API Key' : '')}</p>
+      <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音不可用，请先关闭演示模式并填写 API Key' : '')}</p>
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
-          <div onPointerDown={settings.demo ? () => toast('演示模式下语音通话不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
+          <div onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
           <GlassSlideToConfirm
             size="lg"
             hint
@@ -1628,7 +1632,6 @@ function CallPage({ settings, send }: {
             </div>
           </div>
         )}
-        <p className="max-w-md text-center text-[11px] leading-relaxed text-white/45">{srHint}</p>
       </div>
     </div>
   )
@@ -1703,7 +1706,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
     if (!installEvt) return
     installEvt.prompt()
     const choice = await installEvt.userChoice.catch(() => null)
-    if (choice?.outcome === 'accepted') toast('正在安装 ckacka助手')
+    if (choice?.outcome === 'accepted') toast('正在安装 肥嘟嘟助手')
   }
 
   const cats = [
@@ -1749,9 +1752,10 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   const kindName = { ios: '苹果 iPhone / iPad', android: '安卓', harmony: '鸿蒙', other: '电脑 / 其他' }[kind]
 
   return (
-    <div ref={scrollRef} onScroll={spyCat} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 md:pb-8">
-      <div className="mx-auto max-w-2xl">
-        <div className="settings-head sticky top-0 z-20 -mx-4 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:pt-5">
+    <div ref={scrollRef} onScroll={spyCat} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
+      {/* 粘性顶栏遮罩横向铺满整个内容区，左右不留空隙 */}
+      <div className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:px-5 md:pt-5">
+        <div className="mx-auto max-w-2xl">
           <div className="flex items-center gap-2.5">
             <span className="md:hidden">
               <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
@@ -1762,6 +1766,8 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
             highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
             className="settings-tabs mt-2.5 w-full [&_[role=radio]]:flex-1" />
         </div>
+      </div>
+      <div className="mx-auto max-w-2xl px-4 md:px-5">
 
         <h2 ref={el => { secRefs.current.deepseek = el }} className="mb-2 mt-6 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
         <section className={group}>
@@ -1814,7 +1820,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>深度思考
-              <span className="block text-xs opacity-50">开则先思考再回答（思考过程可折叠查看），关则快速回答；语音通话默认关</span>
+              <span className="block text-xs opacity-50">开则先思考再回答（思考过程可折叠查看），关则快速回答；语音默认关</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.thinking} onChange={v => patch({ thinking: v })} />
@@ -1874,7 +1880,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
           <div className={`${rowCls} ${sep}`}>
             <GlassButton size="md" icon={<Play />}
-              onClick={() => speak('你好，我是 ckacka助手，这是当前音色。', settings)}>试听</GlassButton>
+              onClick={() => speak('你好，我是 肥嘟嘟助手，这是当前音色。', settings)}>试听</GlassButton>
           </div>
           <p className={hint}>{srHint}</p>
         </section>
