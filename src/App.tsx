@@ -30,9 +30,9 @@ type Msg = { role: 'user' | 'assistant'; content: string; ts: number; atts?: Att
 type Conv = { id: string; title: string; createdAt: number; updatedAt: number; msgs: Msg[] }
 type Page = 'chat' | 'call' | 'settings'
 type Settings = {
-  apiKey: string; model: string; voiceURI: string; rate: number; pitch: number
+  apiKey: string; model: string; rate: number
   dark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
-  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: 'stella' | 'tide' | 'system'
+  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: 'stella' | 'tide'
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const APP_VERSION = '1.0.0'
@@ -41,7 +41,7 @@ const INSTALL_DISMISS_KEY = 'ckacka-install-dismissed-at'
 const INSTALL_QUIET_MS = 7 * 24 * 60 * 60 * 1000
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
 const defaultSettings: Settings = {
-  apiKey: '', model: 'deepseek-flash', voiceURI: '', rate: 1, pitch: 1,
+  apiKey: '', model: 'deepseek-flash', rate: 1,
   dark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella',
 }
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
@@ -100,6 +100,8 @@ function loadSettings(): Settings {
     if (parsed.model === 'deepseek-chat') parsed.model = 'deepseek-flash'
     else if (parsed.model === 'deepseek-reasoner') parsed.model = 'deepseek-v4-pro'
     else if (!['deepseek-flash', 'deepseek-v4-pro'].includes(parsed.model)) parsed.model = 'deepseek-flash'
+    // 朗读只用 DeepSeek 自带音色：旧版选的系统音色迁移回 stella，不再读取系统音色
+    if (parsed.dsVoice !== 'stella' && parsed.dsVoice !== 'tide') parsed.dsVoice = 'stella'
     return parsed
   } catch { return defaultSettings }
 }
@@ -140,9 +142,6 @@ function fmtListTime(ts: number) {
 
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 const srSupported = !!SR
-// 微信内置环境等旧内核可能没有 speechSynthesis，直接引用会抛错导致整页白屏，一律走守卫
-const getSynth = (): SpeechSynthesis | undefined =>
-  typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : undefined
 // 语音识别走 DeepSeek 官方 ASR（与对话同一个 Key、大陆直连），不再依赖 Chrome 的 Google 识别服务
 const srHint = '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；朗读走 DeepSeek 音色（stella 女声 / tide 男声）。没填 Key 或演示模式时语音不可用。'
 const dsVoiceReady = (s: Settings) => !!s.apiKey && !s.demo && s.voiceEngine !== 'browser'
@@ -235,7 +234,7 @@ async function dsTranscribe(s: Settings, wav: Blob): Promise<string> {
   return String(data?.text ?? '').trim()
 }
 
-// ---- 朗读：优先 DeepSeek TTS（stella/tide），失败或选系统音色时回退 speechSynthesis ----
+// ---- 朗读：只用 DeepSeek TTS 自带音色（stella 女声 / tide 男声），不读取系统音色、不回退系统语音 ----
 let currentAudio: HTMLAudioElement | null = null
 let speakSeq = 0
 let speakDone: (() => void) | null = null
@@ -243,21 +242,7 @@ function stopSpeak() {
   speakSeq++
   try { currentAudio?.pause() } catch { /* noop */ }
   currentAudio = null
-  try { getSynth()?.cancel() } catch { /* noop */ }
   const done = speakDone; speakDone = null; done?.()
-}
-function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1) {
-  const synth = getSynth()
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { onend?.(); return }
-  try {
-    synth.cancel()
-    const u = new SpeechSynthesisUtterance(text.replace(/[*#`>_-]/g, '').slice(0, 600))
-    u.lang = 'zh-CN'; u.rate = s.rate; u.pitch = s.pitch; u.volume = volume
-    const v = synth.getVoices().find(v => v.voiceURI === s.voiceURI)
-    if (v) u.voice = v
-    if (onend) { u.onend = onend; u.onerror = onend }
-    synth.speak(u)
-  } catch { onend?.() }
 }
 function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   stopSpeak()
@@ -265,7 +250,10 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   const seq = speakSeq
   const clean = text.replace(/[*#`>_-]/g, '').trim().slice(0, 1500)
   if (!clean) { onend?.(); return }
-  if (!dsVoiceReady(s) || s.dsVoice === 'system') { speakSystem(clean, s, onend, volume); return }
+  if (s.demo || !s.apiKey) {
+    toast('朗读需要 API Key', { description: '朗读走 DeepSeek 自带音色。去设置填 Key 并关闭演示模式' })
+    onend?.(); return
+  }
   fetch('https://api.deepseek.com/v1/tools/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
@@ -279,9 +267,17 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
     audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
     currentAudio = audio
     audio.onended = () => { if (seq === speakSeq) onend?.() }
-    audio.onerror = () => { if (seq === speakSeq) speakSystem(clean, s, onend, volume) }
+    audio.onerror = () => {
+      if (seq !== speakSeq) return
+      toast('朗读失败', { description: 'DeepSeek 语音播放失败，请稍后再试' })
+      onend?.()
+    }
     await audio.play()
-  }).catch(() => { if (seq === speakSeq) speakSystem(clean, s, onend, volume) })
+  }).catch(() => {
+    if (seq !== speakSeq) return
+    toast('朗读失败', { description: 'DeepSeek 语音接口没连上，请检查网络和 API Key' })
+    onend?.()
+  })
 }
 
 type SearchHit = {
@@ -696,13 +692,10 @@ export default function App() {
     window.addEventListener('beforeinstallprompt', onBip)
     window.addEventListener('appinstalled', onInstalled)
     if ('serviceWorker' in navigator) {
-      if (/MicroMessenger/i.test(navigator.userAgent)) {
-        // 微信内不注册 SW 并清掉旧缓存，避免旧版本页面残留导致显示异常
-        navigator.serviceWorker.getRegistrations?.().then(rs => rs.forEach(r => r.unregister())).catch(() => {})
-        if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {})
-      } else {
-        navigator.serviceWorker.register('service-worker.js').catch(() => {})
-      }
+      // 不走 HTTP 缓存拿 SW 脚本并主动查更新，避免微信等环境缓存旧版页面一直不更新
+      navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
+        .then(reg => reg.update())
+        .catch(() => {})
     }
     return () => {
       window.removeEventListener('beforeinstallprompt', onBip)
@@ -1969,7 +1962,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   settings: Settings; patch: (p: Partial<Settings>) => void
   installEvt: any; openDrawer: () => void; onShowPrivacy: () => void
 }) {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
   const [keyDraft, setKeyDraft] = useState('')
   const extractKey = (text: string) => text.match(/sk-[A-Za-z0-9_-]{8,}/)?.[0] ?? ''
   const saveKey = (raw: string) => {
@@ -2014,17 +2006,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
       mq?.removeEventListener?.('change', onMq)
       window.removeEventListener('appinstalled', onInstalled)
     }
-  }, [])
-  useEffect(() => {
-    // 微信等环境可能没有 speechSynthesis：没有就保持空音色列表，绝不能抛错白屏
-    const synth = getSynth()
-    if (!synth) return
-    const upd = () => {
-      try { setVoices(synth.getVoices().filter(v => v.lang.startsWith('zh'))) } catch { /* ignore */ }
-    }
-    upd()
-    try { synth.addEventListener?.('voiceschanged', upd) } catch { /* ignore */ }
-    return () => { try { synth.removeEventListener?.('voiceschanged', upd) } catch { /* ignore */ } }
   }, [])
 
   const install = async () => {
@@ -2170,31 +2151,18 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           </div>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="朗读音色" className="!w-full"
-              value={settings.dsVoice === 'system' ? (settings.voiceURI || '__default') : settings.dsVoice}
-              onValueChange={v => {
-                if (!v) return
-                if (v === 'stella' || v === 'tide') patch({ dsVoice: v })
-                else patch({ dsVoice: 'system', voiceURI: v === '__default' ? '' : v })
-              }}
+              value={settings.dsVoice}
+              onValueChange={v => { if (v === 'stella' || v === 'tide') patch({ dsVoice: v }) }}
               options={[
                 { value: 'stella', label: 'stella（DeepSeek 女声）' },
                 { value: 'tide', label: 'tide（DeepSeek 男声）' },
-                { value: '__default', label: '系统默认' },
-                ...voices.map(v => ({ value: v.voiceURI, label: `系统 · ${v.name}` })),
               ]} />
           </div>
-          {voices.length === 0 && <p className={hint}>没检测到中文音色，将使用系统默认语音。</p>}
           <div className={`${rowCls} ${sep}`}>
             <RangeSlider label="语速" size="md" showValue={false} min={5} max={20} step={1}
               value={Math.round(settings.rate * 10)}
               onChange={v => patch({ rate: v / 10 })} />
             <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.rate.toFixed(1)}</span>
-          </div>
-          <div className={`${rowCls} ${sep}`}>
-            <RangeSlider label="音调" size="md" showValue={false} min={5} max={20} step={1}
-              value={Math.round(settings.pitch * 10)}
-              onChange={v => patch({ pitch: v / 10 })} />
-            <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.pitch.toFixed(1)}</span>
           </div>
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>语音播报
