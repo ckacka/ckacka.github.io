@@ -2671,7 +2671,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
               onChange={v => patch({ rate: v / 10 })} />
             <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.rate.toFixed(1)}</span>
           </div>
-          {canSystemVoice && (
+          {canSystemVoice && settings.dsVoice.startsWith('sys:') && (
           <div className={`${rowCls} ${sep}`}>
             <RangeSlider label="音调" size="md" showValue={false} min={5} max={20} step={1}
               value={Math.round((settings.pitch || 1) * 10)}
