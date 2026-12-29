@@ -60,6 +60,27 @@ const getSynth = (): SpeechSynthesis | null => {
   try { return window.speechSynthesis ?? null } catch { return null }
 }
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
+// 已安装到桌面后，设置「应用」组在网页版和 PWA 版同时消失：安装状态持久记住
+// （同源 localStorage 网页/PWA 共用），standalone 打开或 appinstalled 时写入；
+// 浏览器版打开读到标记同样隐藏。卸载后浏览器会重新给出安装提示，届时清除标记恢复。
+const INSTALLED_KEY = 'ckacka-installed-v1'
+const wasInstalled = () => { try { return localStorage.getItem(INSTALLED_KEY) === '1' } catch { return false } }
+const markInstalled = () => {
+  try { localStorage.setItem(INSTALLED_KEY, '1') } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event('ckacka-installed-change')) } catch { /* ignore */ }
+}
+const clearInstalled = () => {
+  try { localStorage.removeItem(INSTALLED_KEY) } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event('ckacka-installed-change')) } catch { /* ignore */ }
+}
+const checkRelatedInstalled = async (): Promise<boolean> => {
+  try {
+    const fn = (navigator as any).getInstalledRelatedApps
+    if (typeof fn !== 'function') return false
+    const apps = await fn.call(navigator)
+    return Array.isArray(apps) && apps.length > 0
+  } catch { return false }
+}
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-flash', rate: 1,
   dark: false, autoDark: true, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella', pitch: 1, sfx: true,
@@ -350,32 +371,85 @@ function listSystemVoices(): SpeechSynthesisVoice[] {
     return zh.length ? zh : all
   } catch { return [] }
 }
-function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1): boolean {
+let systemSpeakToken = 0
+function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1, onfail?: () => void): boolean {
   const synth = getSynth()
   if (!synth) return false
-  try {
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'zh-CN'
-    u.rate = Math.min(2, Math.max(0.5, s.rate))
-    u.pitch = Math.min(2, Math.max(0.5, s.pitch || 1))
-    u.volume = volume
-    if (s.dsVoice.startsWith('sys:') && s.dsVoice !== 'sys:default') {
-      const uri = s.dsVoice.slice(4)
-      const v = listSystemVoices().find(x => x.voiceURI === uri)
-      if (v) { u.voice = v; u.lang = v.lang }
+  const token = ++systemSpeakToken
+  let done = false
+  let keepAlive = 0
+  const finish = () => {
+    if (done) return; done = true
+    window.clearTimeout(wd); window.clearInterval(keepAlive); onend?.()
+  }
+  const fail = () => {
+    if (done) return; done = true
+    window.clearTimeout(wd); window.clearInterval(keepAlive)
+    if (onfail) onfail(); else onend?.()
+  }
+  // 看门狗：部分浏览器系统语音 onend 永不触发，不兜底通话队列会永久卡住
+  const wd = window.setTimeout(finish, Math.max(20000, text.length * 700 / Math.max(0.5, s.rate)) + 3000)
+  const attempt = async (useVoice: boolean) => {
+    if (done || token !== systemSpeakToken) return
+    // 音色列表异步加载：首次 getVoices 常为空，等 voiceschanged 再选音色，
+    // 否则选中的系统音色找不到、默认音色又可能不是中文，直接没声
+    if (useVoice && listSystemVoices().length === 0) {
+      await new Promise<void>(res => {
+        const t = window.setTimeout(res, 600)
+        const h = () => { window.clearTimeout(t); res() }
+        try { synth.addEventListener('voiceschanged', h, { once: true }) } catch { res() }
+      })
+      if (done || token !== systemSpeakToken) return
     }
-    // 看门狗：部分浏览器系统语音 onend 永不触发，不兜底通话队列会永久卡住
-    let done = false
-    const finish = () => { if (!done) { done = true; window.clearTimeout(wd); onend?.() } }
-    const wd = window.setTimeout(finish, Math.max(20000, text.length * 700 / Math.max(0.5, s.rate)))
-    u.onend = finish
-    u.onerror = finish
-    synth.speak(u)
-    return true
-  } catch { return false }
+    try {
+      const u = new SpeechSynthesisUtterance(text)
+      u.lang = 'zh-CN'
+      u.rate = Math.min(2, Math.max(0.5, s.rate))
+      u.pitch = Math.min(2, Math.max(0.5, s.pitch || 1))
+      u.volume = volume
+      if (useVoice) {
+        const voices = listSystemVoices()
+        const picked = (s.dsVoice.startsWith('sys:') && s.dsVoice !== 'sys:default')
+          ? voices.find(x => x.voiceURI === s.dsVoice.slice(4))
+          : voices.find(x => /^zh/i.test(x.lang))
+        if (picked) { u.voice = picked; u.lang = picked.lang }
+      }
+      let started = false
+      u.onstart = () => { started = true }
+      u.onend = finish
+      u.onerror = (e: any) => {
+        if (done || token !== systemSpeakToken) return
+        const err = String(e?.error ?? '')
+        if (err === 'canceled' || err === 'interrupted') { finish(); return }
+        // 选中音色不可用/语言不支持：退回系统默认音色重试一次，再失败才上报
+        if (useVoice) { void attempt(false); return }
+        fail()
+      }
+      // 安卓 Chrome 已知问题：cancel() 后立刻 speak() 会把新句一起丢掉，
+      // 且 pause 过的状态会让新句一直排队不出声——先 resume，忙时稍等再说
+      try { synth.resume() } catch { /* noop */ }
+      if (synth.speaking || synth.pending) await sleepMs(80)
+      if (done || token !== systemSpeakToken) return
+      synth.speak(u)
+      try { synth.resume() } catch { /* noop */ }
+      // 长句防自动暂停：朗读期间定时 resume
+      window.clearInterval(keepAlive)
+      keepAlive = window.setInterval(() => { try { if (synth.speaking) synth.resume() } catch { /* noop */ } }, 5000)
+      // 启动看门狗：1.2 秒还没 onstart 说明这句被系统吞了，换默认音色重试/上报失败
+      window.setTimeout(() => {
+        if (done || token !== systemSpeakToken || started) return
+        try { synth.cancel() } catch { /* noop */ }
+        if (useVoice) void attempt(false); else fail()
+      }, 1200)
+    } catch {
+      if (useVoice) void attempt(false); else fail()
+    }
+  }
+  void attempt(true)
+  return true
 }
 function stopSpeak() {
-  speakSeq++
+  speakSeq++; systemSpeakToken++
   try { ttsAbort?.abort() } catch { /* noop */ }
   ttsAbort = null
   try { currentAudio?.pause() } catch { /* noop */ }
@@ -383,7 +457,7 @@ function stopSpeak() {
   try { getSynth()?.cancel() } catch { /* noop */ }
   const done = speakDone; speakDone = null; done?.()
 }
-function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
+function speak(text: string, s: Settings, onend?: () => void, volume = 1, forceDs = false) {
   stopSpeak()
   speakDone = onend ?? null
   const seq = speakSeq
@@ -397,9 +471,25 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   if (!clean) { onend?.(); return }
   // 扬声器静音：后续不合成、不播放，直接收尾让通话队列继续
   if (outputGain === 0) { speakDone = null; onend?.(); return }
-  // 选了系统音色且在系统浏览器：直接用系统语音朗读
-  if (s.dsVoice.startsWith('sys:') && canSystemVoice) {
-    if (speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain)) return
+  // 系统原生：语音引擎选「系统原生」或朗读音色选了系统音色，且在系统浏览器，
+  // 直接用系统语音朗读（以前只看音色，选了系统原生引擎朗读仍走 DeepSeek，
+  // 没 Key 时直接被拦，系统原生等于用不了）
+  const wantSystem = canSystemVoice && (s.voiceEngine === 'browser' || s.dsVoice.startsWith('sys:'))
+  if (wantSystem && !forceDs) {
+    const ok = speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain, () => {
+      if (seq !== speakSeq) return
+      if (s.apiKey && !s.demo) {
+        toast('系统语音没能启动', { description: '已切换 DeepSeek 音色朗读' })
+        speak(clean, { ...s, dsVoice: 'stella', voiceEngine: 'deepseek' }, onend, volume, true)
+      } else {
+        toast('系统语音没能启动', { description: '请检查手机文字转语音（TTS）引擎是否可用，或切换 DeepSeek 音色' })
+        onend?.()
+      }
+    })
+    if (ok) return
+  }
+  if (s.voiceEngine === 'browser' && !canSystemVoice && !forceDs) {
+    toast('当前环境不支持系统原生语音', { description: '微信等内置浏览器不读取系统音色，已改走 DeepSeek 音色' })
   }
   if (s.demo || !s.apiKey) {
     // 没 Key/演示模式：系统浏览器回退系统语音，内置 WebView 明确提示
@@ -1066,7 +1156,7 @@ export default function App() {
   const [agreed, setAgreed] = useState(() => { try { return localStorage.getItem(PRIVACY_KEY) === '1' } catch { return false } })
   const [declined, setDeclined] = useState(false)
   const [showPrivacy, setShowPrivacy] = useState(false)
-  const [standaloneApp, setStandaloneApp] = useState(isStandalone)
+  const [standaloneApp, setStandaloneApp] = useState(() => isStandalone() || wasInstalled())
   const [showInstallBubble, setShowInstallBubble] = useState(false)
   const [showInstallSteps, setShowInstallSteps] = useState(false)
   const [incognito, setIncognito] = useState(false)
@@ -1274,8 +1364,14 @@ export default function App() {
     scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' })
   }, [])
   useEffect(() => {
-    const onBip = (e: any) => { e.preventDefault(); setInstallEvt(e) }
-    const onInstalled = () => { setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 肥嘟嘟助手' }) }
+    const onBip = (e: any) => {
+      e.preventDefault(); setInstallEvt(e)
+      // 浏览器重新给出安装提示说明当前未安装（如已卸载）：清除旧标记，应用组恢复
+      if (!isStandalone() && wasInstalled()) { clearInstalled(); setStandaloneApp(false) }
+    }
+    const onInstalled = () => { markInstalled(); setStandaloneApp(true); setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 肥嘟嘟助手' }) }
+    if (isStandalone()) markInstalled()
+    void checkRelatedInstalled().then(ok => { if (ok) { markInstalled(); setStandaloneApp(true) } })
     window.addEventListener('beforeinstallprompt', onBip)
     window.addEventListener('appinstalled', onInstalled)
     if ('serviceWorker' in navigator) {
@@ -1291,7 +1387,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const onInstalled2 = () => { setStandaloneApp(true); setShowInstallBubble(false) }
+    const onInstalled2 = () => { markInstalled(); setStandaloneApp(true); setShowInstallBubble(false) }
     window.addEventListener('appinstalled', onInstalled2)
     return () => window.removeEventListener('appinstalled', onInstalled2)
   }, [])
@@ -1634,7 +1730,7 @@ export default function App() {
       }
       return
     }
-    if (s.demo || !s.apiKey) {
+    if (s.demo || (!s.apiKey && s.voiceEngine !== 'browser')) {
       toast('语音识别需要 API Key', { description: '识别走 DeepSeek 官方接口。去设置填 Key 并关闭演示模式，或直接打字' })
       return
     }
@@ -2462,7 +2558,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
       toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' })
       return
     }
-    if (!settingsRef.current.apiKey) {
+    if (!settingsRef.current.apiKey && settingsRef.current.voiceEngine !== 'browser') {
       setSubtitle('语音需要 API Key，识别和朗读都走 DeepSeek 官方接口。请先去设置填写。')
       toast('语音需要 API Key', { description: '请先去设置填写 DeepSeek API Key' })
       return
@@ -2747,19 +2843,23 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   }
   const masked = settings.apiKey ? `${settings.apiKey.slice(0, 3)}****${settings.apiKey.slice(-4)}` : ''
   const kind = platformKind()
-  // 已安装为应用（standalone）后「应用」组自动消失；appinstalled 后即时隐藏
-  const [standalone, setStandalone] = useState(() =>
-    window.matchMedia?.('(display-mode: standalone)').matches
-    || (navigator as any).standalone === true)
+  // 已安装到桌面后「应用」组消失，网页版和 PWA 版同时生效：
+  // standalone 打开、appinstalled、已记住的安装标记、系统已装检测，任一成立即隐藏
+  const [standalone, setStandalone] = useState(() => isStandalone() || wasInstalled())
   useEffect(() => {
     const mq = window.matchMedia?.('(display-mode: standalone)')
-    const onMq = () => { if (mq?.matches) setStandalone(true) }
-    const onInstalled = () => setStandalone(true)
+    const onMq = () => { if (mq?.matches) { markInstalled(); setStandalone(true) } }
+    const onInstalled = () => { markInstalled(); setStandalone(true) }
+    const onChange = () => setStandalone(isStandalone() || wasInstalled())
+    if (isStandalone()) markInstalled()
+    void checkRelatedInstalled().then(ok => { if (ok) { markInstalled(); setStandalone(true) } })
     mq?.addEventListener?.('change', onMq)
     window.addEventListener('appinstalled', onInstalled)
+    window.addEventListener('ckacka-installed-change', onChange)
     return () => {
       mq?.removeEventListener?.('change', onMq)
       window.removeEventListener('appinstalled', onInstalled)
+      window.removeEventListener('ckacka-installed-change', onChange)
     }
   }, [])
 
@@ -2898,7 +2998,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
                 { value: 'browser', label: '系统原生' },
               ]} />
             <p className="text-xs leading-relaxed opacity-55">
-              当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '系统原生识别' : 'DeepSeek 官方识别+朗读'}
+              当前状态：{settings.demo ? '演示模式，语音不可用' : settings.voiceEngine === 'browser' ? '系统原生识别+朗读' : !settings.apiKey ? '未填 API Key，语音不可用' : 'DeepSeek 官方识别+朗读'}
             </p>
           </div>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
@@ -2920,7 +3020,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
               onChange={v => patch({ rate: v / 10 })} />
             <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.rate.toFixed(1)}</span>
           </div>
-          {canSystemVoice && settings.dsVoice.startsWith('sys:') && (
+          {canSystemVoice && (settings.dsVoice.startsWith('sys:') || settings.voiceEngine === 'browser') && (
           <div className={`${rowCls} ${sep}`}>
             <RangeSlider label="音调" size="md" showValue={false} min={5} max={20} step={1}
               value={Math.round((settings.pitch || 1) * 10)}
