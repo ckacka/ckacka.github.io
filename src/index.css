@@ -178,3 +178,38 @@ body{background:var(--system-background)}
   [data-glass-toast][data-ending-style][data-swipe-direction="down"] { transform: translate(0, calc(var(--y) + 100%)); }
   [data-slot="toast-region"] > div.absolute.inset-x-0.h-11.translate-y-2 { transform: translateY(8px); }
 }
+
+/* 通知列表头「收起 / 清除」两玻璃按钮：官方行内间距只有 8px，玻璃内聚会融连切形。
+   不改官方组件源码，在应用层给清除按钮加外边距把间距拉到 20px，并给列表头
+   独立层叠上下文、按钮抬到遮罩之上，保证各自完整成形、不融连、不被切。 */
+[data-slot="toast-region"] div:has(> button[aria-label="收起"]) {
+  isolation: isolate;
+  padding-right: 10px;
+  /* 列表头近实底材质隔离：背后页面不再透出与两按钮融连 */
+  background: rgb(255 255 255 / 0.9);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 999px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.08);
+}
+.dark [data-slot="toast-region"] div:has(> button[aria-label="收起"]) {
+  background: rgb(28 28 30 / 0.92);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.4);
+}
+[data-slot="toast-region"] button[aria-label="收起"],
+[data-slot="toast-region"] button[aria-label="清除"] {
+  position: relative;
+  z-index: 1;
+  /* 实底 + 裁切玻璃画布到胶囊内：形状完整独立，背后内容不再透出融连 */
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+}
+.dark [data-slot="toast-region"] button[aria-label="收起"],
+.dark [data-slot="toast-region"] button[aria-label="清除"] {
+  background: rgb(44 44 46 / 0.96);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+}
+[data-slot="toast-region"] button[aria-label="清除"] {
+  margin-left: 12px;
+}

@@ -1496,8 +1496,9 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      {/* 通知严格按官方 GlassToaster 默认：顶部左上角、offset 默认 16px、默认宽度/材质/层级，不加自定义覆盖 */}
-      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手"
+      {/* 通知按官方 GlassToaster：顶部左上角、offset 默认 16px、默认宽度/层级；
+          背景用官方 tint 参数调到近实底，不透明、文字清晰 */}
+      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手" tint={0.95}
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -1641,11 +1642,13 @@ export default function App() {
                   </div>
                 )}
                 <div className="mx-auto flex max-w-2xl items-end gap-3">
-                  <span className="shrink-0 overflow-hidden transition-all duration-300 ease-out"
+                  {/* 静止时 overflow visible：玻璃按钮的圆润阴影不被外层裁成方形；收起动画时才裁切 */}
+                  <span className="shrink-0 transition-all duration-300 ease-out"
                     style={{
                       width: hasText ? 0 : 48,
                       opacity: hasText ? 0 : 1,
                       marginRight: hasText ? -12 : 0,
+                      overflow: hasText ? 'hidden' : 'visible',
                       pointerEvents: hasText ? 'none' : 'auto',
                     }}>
                     <GlassMenu>
@@ -1899,7 +1902,9 @@ export default function App() {
         </GlassDialogContent>
       </GlassDialog>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={kbOpen ? { visibility: 'hidden' } : undefined}>
+        {/* 底栏轨道用官方 className 定制：近实底 tinted 背景，未选中图标文字也清晰可读 */}
         <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav}
+          className="bg-neutral-100/95 shadow-[0_8px_28px_rgb(0_0_0/.14)] ring-1 ring-black/5 backdrop-blur-xl dark:bg-zinc-800/95 dark:shadow-[0_8px_28px_rgb(0_0_0/.45)] dark:ring-white/10"
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
            />
       </nav>
