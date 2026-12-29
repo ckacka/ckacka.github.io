@@ -32,11 +32,12 @@ type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; voiceURI: string; rate: number; pitch: number
   dark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
+  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: 'stella' | 'tide' | 'system'
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-flash', voiceURI: '', rate: 1, pitch: 1,
-  dark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true,
+  dark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella',
 }
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
 function modelContent(m: Msg, extra = ''): unknown {
@@ -134,8 +135,102 @@ function fmtListTime(ts: number) {
 
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 const srSupported = !!SR
-const srHint = '语音识别用的是浏览器自带服务：Chrome 的识别走 Google，中国大陆可能连不上；Edge / Safari 相对可用。识别失败时请换 Edge/Safari，或直接打字。'
-function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
+// 语音识别走 DeepSeek 官方 ASR（与对话同一个 Key、大陆直连），不再依赖 Chrome 的 Google 识别服务
+const srHint = '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；朗读走 DeepSeek 音色（stella 女声 / tide 男声）。没填 Key 或演示模式时语音不可用。'
+const dsVoiceReady = (s: Settings) => !!s.apiKey && !s.demo && s.voiceEngine !== 'browser'
+
+// ---- 录音：getUserMedia + PCM 采集，16k 重采样，音量 VAD 自动断句，编码 16-bit WAV ----
+function encodeWav(samples: Float32Array, sampleRate: number): Blob {
+  const buf = new ArrayBuffer(44 + samples.length * 2)
+  const v = new DataView(buf)
+  const wstr = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)) }
+  wstr(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); wstr(8, 'WAVEfmt ')
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true)
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); wstr(36, 'data')
+  v.setUint32(40, samples.length * 2, true)
+  for (let i = 0; i < samples.length; i++) {
+    const x = Math.max(-1, Math.min(1, samples[i]))
+    v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true)
+  }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+function resample16k(input: Float32Array, fromRate: number): Float32Array {
+  if (fromRate === 16000) return input
+  const ratio = fromRate / 16000
+  const out = new Float32Array(Math.floor(input.length / ratio))
+  for (let i = 0; i < out.length; i++) {
+    const pos = i * ratio, i0 = Math.floor(pos), frac = pos - i0
+    out[i] = (input[i0] ?? 0) * (1 - frac) + (input[i0 + 1] ?? input[i0] ?? 0) * frac
+  }
+  return out
+}
+type RecHandle = { stop: () => void; abort: () => void; done: Promise<Blob | null> }
+// 在已有 stream 上录一段：说完静音 silenceMs 自动结束；最长 maxMs；无声超时 noSpeechMs 返回 null
+function recordSegment(stream: MediaStream, opts: {
+  onLevel?: (lv: number) => void; silenceMs?: number; maxMs?: number; noSpeechMs?: number
+} = {}): RecHandle {
+  const silenceMs = opts.silenceMs ?? 1000, maxMs = opts.maxMs ?? 60000, noSpeechMs = opts.noSpeechMs ?? 8000
+  const ctx = new AudioContext()
+  const src = ctx.createMediaStreamSource(stream)
+  const proc = ctx.createScriptProcessor(4096, 1, 1)
+  const chunks: Float32Array[] = []
+  let resolveDone: (b: Blob | null) => void = () => {}
+  const done = new Promise<Blob | null>(r => { resolveDone = r })
+  let finished = false, heardSpeech = false, lastVoice = performance.now()
+  const started = performance.now()
+  const finish = (keep: boolean) => {
+    if (finished) return; finished = true
+    try { proc.disconnect(); src.disconnect() } catch { /* noop */ }
+    ctx.close().catch(() => {})
+    if (!keep || !heardSpeech) { resolveDone(null); return }
+    const total = chunks.reduce((n, c) => n + c.length, 0)
+    const all = new Float32Array(total)
+    let off = 0; for (const c of chunks) { all.set(c, off); off += c.length }
+    resolveDone(encodeWav(resample16k(all, ctx.sampleRate), 16000))
+  }
+  proc.onaudioprocess = e => {
+    const data = e.inputBuffer.getChannelData(0)
+    chunks.push(new Float32Array(data))
+    let sum = 0; for (let i = 0; i < data.length; i += 4) sum += data[i] * data[i]
+    const rms = Math.sqrt(sum / (data.length / 4))
+    opts.onLevel?.(Math.min(1, rms * 6))
+    const now = performance.now()
+    if (rms > 0.012) { heardSpeech = true; lastVoice = now }
+    if (heardSpeech && now - lastVoice > silenceMs) finish(true)
+    else if (!heardSpeech && now - started > noSpeechMs) finish(false)
+    else if (now - started > maxMs) finish(true)
+  }
+  src.connect(proc); proc.connect(ctx.destination)
+  return { stop: () => finish(true), abort: () => finish(false), done }
+}
+async function dsTranscribe(s: Settings, wav: Blob): Promise<string> {
+  const fd = new FormData()
+  fd.append('file', wav, 'voice.wav')
+  const res = await fetch('https://api.deepseek.com/v1/tools/asr', {
+    method: 'POST', headers: { Authorization: `Bearer ${s.apiKey}` }, body: fd,
+  })
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null)
+    const msg = detail?.error?.message ?? ''
+    throw new Error(res.status === 401 ? 'API Key 无效（401）'
+      : res.status === 402 ? 'DeepSeek 余额不足（402）'
+      : `语音识别失败（${res.status}${msg ? '：' + String(msg).slice(0, 120) : ''}）`)
+  }
+  const data = await res.json().catch(() => null)
+  return String(data?.text ?? '').trim()
+}
+
+// ---- 朗读：优先 DeepSeek TTS（stella/tide），失败或选系统音色时回退 speechSynthesis ----
+let currentAudio: HTMLAudioElement | null = null
+let speakSeq = 0
+function stopSpeak() {
+  speakSeq++
+  try { currentAudio?.pause() } catch { /* noop */ }
+  currentAudio = null
+  try { speechSynthesis.cancel() } catch { /* noop */ }
+}
+function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1) {
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text.replace(/[*#`>_-]/g, '').slice(0, 600))
   u.lang = 'zh-CN'; u.rate = s.rate; u.pitch = s.pitch; u.volume = volume
@@ -143,6 +238,29 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   if (v) u.voice = v
   if (onend) { u.onend = onend; u.onerror = onend }
   speechSynthesis.speak(u)
+}
+function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
+  stopSpeak()
+  const seq = speakSeq
+  const clean = text.replace(/[*#`>_-]/g, '').trim().slice(0, 1500)
+  if (!clean) { onend?.(); return }
+  if (!dsVoiceReady(s) || s.dsVoice === 'system') { speakSystem(clean, s, onend, volume); return }
+  fetch('https://api.deepseek.com/v1/tools/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+    body: JSON.stringify({ text: clean, voice_id: s.dsVoice, format: 'wav', filter_markdown: true }),
+  }).then(async res => {
+    if (!res.ok) throw new Error(String(res.status))
+    const blob = await res.blob()
+    if (seq !== speakSeq) return
+    const audio = new Audio(URL.createObjectURL(blob))
+    audio.volume = volume
+    audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
+    currentAudio = audio
+    audio.onended = () => { if (seq === speakSeq) onend?.() }
+    audio.onerror = () => { if (seq === speakSeq) speakSystem(clean, s, onend, volume) }
+    await audio.play()
+  }).catch(() => { if (seq === speakSeq) speakSystem(clean, s, onend, volume) })
 }
 
 type SearchHit = {
@@ -564,7 +682,7 @@ export default function App() {
   const toggleAutoSpeak = useCallback(() => {
     const next = !settingsRef.current.autoSpeak
     patch({ autoSpeak: next })
-    if (!next) speechSynthesis.cancel()
+    if (!next) stopSpeak()
     toast(next ? '语音播报已开启' : '语音播报已关闭', {
       description: next ? '助手的每一句回复都会自动播放' : '回复不再自动播放，仍可手动朗读',
     })
@@ -750,8 +868,35 @@ export default function App() {
     }
   }, [])
 
-  const toggleVoiceInput = () => {
+  const toggleVoiceInput = async () => {
     if (listening) { recRef.current?.stop(); return }
+    const s = settingsRef.current
+    if (dsVoiceReady(s)) {
+      let stream: MediaStream
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
+      catch { toast('麦克风没授权', { description: '请允许浏览器使用麦克风（需 HTTPS），再重试' }); return }
+      setListening(true)
+      const handle = recordSegment(stream, { silenceMs: 1200, maxMs: 60000, noSpeechMs: 10000 })
+      recRef.current = handle
+      const wav = await handle.done
+      stream.getTracks().forEach(t => t.stop())
+      if (!wav) { setListening(false); toast('没听清', { description: '没有检测到说话声，靠近麦克风再试一次' }); return }
+      setInput('识别中…')
+      try {
+        const text = await dsTranscribe(settingsRef.current, wav)
+        setInput(text)
+        if (!text) toast('没听清', { description: '识别结果为空，再说一次试试' })
+      } catch (e: any) {
+        setInput('')
+        toast('语音识别失败', { description: `${e?.message ?? e}。可以打字，或到设置切换语音引擎` })
+      }
+      setListening(false)
+      return
+    }
+    if (s.demo || !s.apiKey) {
+      toast('语音识别需要 API Key', { description: '识别走 DeepSeek 官方接口。去设置填 Key 并关闭演示模式，或直接打字' })
+      return
+    }
     if (!srSupported) { toast('这个浏览器不支持语音识别', { description: srHint }); return }
     const rec = new SR()
     rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false
@@ -762,7 +907,7 @@ export default function App() {
     }
     rec.onerror = (e: any) => {
       setListening(false)
-      toast(`语音识别失败（${e.error}）`, { description: srHint })
+      toast(`语音识别失败（${e.error}）`, { description: '浏览器原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek' })
     }
     rec.onend = () => setListening(false)
     recRef.current = rec; setListening(true)
@@ -1298,7 +1443,7 @@ function CallPage({ settings, send }: {
     try { st.rec?.abort() } catch { /* noop */ }
     st.stream?.getTracks().forEach(t => t.stop())
     cancelAnimationFrame(st.raf); st.ctx?.close().catch(() => {})
-    speechSynthesis.cancel()
+    stopSpeak()
     setPhase('idle'); setLevel(0); setSecs(0); setSubtitle('')
   }, [])
 
@@ -1316,27 +1461,52 @@ function CallPage({ settings, send }: {
     return () => clearInterval(t)
   }, [phase === 'idle'])
 
-  const listenOnce = (): Promise<string> => new Promise(resolve => {
+  const listenOnce = async (): Promise<string> => {
     const st = state.current
-    if (!srSupported) { resolve(''); return }
-    const rec = new SR(); st.rec = rec
-    rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false
-    let final = ''
-    rec.onresult = (e: any) => {
-      let t = ''
-      for (const r of e.results) { t += r[0].transcript; if (r.isFinal) final = t }
-      if (t) setSubtitle(`你：${t}`)
-    }
-    rec.onerror = (e: any) => {
-      if (st.alive && e.error !== 'aborted') {
-        setSubtitle(`识别失败（${e.error}）。${srHint}`)
-        toast(`语音识别失败（${e.error}）`, { description: srHint })
+    if (dsVoiceReady(settingsRef.current) && st.stream) {
+      const handle = recordSegment(st.stream, {
+        silenceMs: 900, maxMs: 30000, noSpeechMs: 15000,
+        onLevel: lv => setLevel(lv),
+      })
+      st.rec = handle
+      const wav = await handle.done
+      setLevel(0)
+      if (!wav || !st.alive) return ''
+      setPhase('thinking'); setSubtitle('识别中…')
+      try {
+        const text = await dsTranscribe(settingsRef.current, wav)
+        if (text) setSubtitle(`你：${text}`)
+        return text
+      } catch (e: any) {
+        if (st.alive) {
+          setSubtitle(`识别失败：${e?.message ?? e}`)
+          toast('语音识别失败', { description: String(e?.message ?? e) })
+          await new Promise(r => setTimeout(r, 1200))
+        }
+        return ''
       }
-      resolve('')
     }
-    rec.onend = () => resolve(final.trim())
-    try { rec.start() } catch { resolve('') }
-  })
+    return new Promise(resolve => {
+      if (!srSupported) { resolve(''); return }
+      const rec = new SR(); st.rec = rec
+      rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false
+      let final = ''
+      rec.onresult = (e: any) => {
+        let t = ''
+        for (const r of e.results) { t += r[0].transcript; if (r.isFinal) final = t }
+        if (t) setSubtitle(`你：${t}`)
+      }
+      rec.onerror = (e: any) => {
+        if (st.alive && e.error !== 'aborted') {
+          setSubtitle(`识别失败（${e.error}）。浏览器原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek`)
+          toast(`语音识别失败（${e.error}）`, { description: '建议到设置把语音引擎切到 DeepSeek' })
+        }
+        resolve('')
+      }
+      rec.onend = () => resolve(final.trim())
+      try { rec.start() } catch { resolve('') }
+    })
+  }
 
   const start = async () => {
     const st = state.current
@@ -1345,7 +1515,12 @@ function CallPage({ settings, send }: {
       toast('演示模式下语音通话不可用', { description: '请先关闭演示模式并填写 API Key' })
       return
     }
-    if (!srSupported) {
+    if (!settingsRef.current.apiKey) {
+      setSubtitle('语音通话需要 API Key，识别和朗读都走 DeepSeek 官方接口。请先去设置填写。')
+      toast('语音通话需要 API Key', { description: '请先去设置填写 DeepSeek API Key' })
+      return
+    }
+    if (!dsVoiceReady(settingsRef.current) && !srSupported) {
       setSubtitle('这个浏览器不支持语音识别。' + srHint)
       toast('这个浏览器不支持语音识别', { description: srHint })
       return
@@ -1396,7 +1571,7 @@ function CallPage({ settings, send }: {
 
   return (
     <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10">
-      <button onClick={() => { if (phase === 'speaking') speechSynthesis.cancel() }}
+      <button onClick={() => { if (phase === 'speaking') stopSpeak() }}
         aria-label="打断播报" className="relative mt-4 md:mt-10">
         <span className="absolute inset-0 -m-8 rounded-full bg-sky-400/50 blur-3xl transition-opacity duration-150"
           style={{ opacity: phase === 'speaking' ? 0.8 : phase === 'listening' ? 0.35 + level * 0.65 : inCall ? 0.5 : 0.3 }} />
@@ -1606,6 +1781,30 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
         <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
+            <GlassSelect label="语音引擎" className="!w-full"
+              value={settings.voiceEngine}
+              onValueChange={v => v && patch({ voiceEngine: v as Settings['voiceEngine'] })}
+              options={[
+                { value: 'auto', label: '自动（推荐：DeepSeek 官方语音）' },
+                { value: 'deepseek', label: 'DeepSeek 官方（大陆直连）' },
+                { value: 'browser', label: '浏览器原生（大陆可能连不上）' },
+              ]} />
+            <p className="text-xs leading-relaxed opacity-55">
+              当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '浏览器原生识别（Chrome 走 Google，大陆可能失败）' : 'DeepSeek 官方识别+朗读，大陆直连可用'}
+              。识别约0.39元/小时语音，朗读约3元/万字（限时价，以官网为准）。
+            </p>
+          </div>
+          <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
+            <GlassSelect label="朗读音色" className="!w-full"
+              value={settings.dsVoice}
+              onValueChange={v => v && patch({ dsVoice: v as Settings['dsVoice'] })}
+              options={[
+                { value: 'stella', label: 'stella（DeepSeek 女声）' },
+                { value: 'tide', label: 'tide（DeepSeek 男声）' },
+                { value: 'system', label: '系统音色（下方选择）' },
+              ]} />
+          </div>
+          <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="音色（系统中文语音）" className="!w-full"
               value={settings.voiceURI || '__default'}
               onValueChange={v => patch({ voiceURI: !v || v === '__default' ? '' : v })}
