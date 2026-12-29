@@ -199,3 +199,9 @@ body{background:var(--system-background)}
 .download-dialog{animation:download-dialog-in .6s linear(0,0.094,0.303,0.54,0.752,0.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,0.993,0.991,0.991,0.993,0.995,1) both}
 @keyframes download-dialog-in{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
 @media (prefers-reduced-motion:reduce){.download-backdrop,.download-dialog{animation:none}}
+
+/* 长按气泡只选正文：气泡下方的来源/搜索图片不参与系统文本选择，
+   长按不弹系统选中菜单，复制/选择文本也只含正文（m.content）。 */
+[data-search-sources],[data-search-sources] *,[data-search-images],[data-search-images] *,
+.bubble,.bubble *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-search-sources] a,[data-search-images] img{-webkit-user-drag:none}

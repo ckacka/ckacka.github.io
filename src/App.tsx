@@ -169,6 +169,35 @@ const srHint = canSystemVoice
   : '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；当前环境朗读走 DeepSeek 音色（stella 女声 / tide 男声）。没填 Key 或演示模式时语音不可用。'
 const dsVoiceReady = (s: Settings) => !!s.apiKey && !s.demo && s.voiceEngine !== 'browser'
 
+// ---- 接口稳定性：所有 DeepSeek 请求带超时 + 瞬时故障自动重试 ----
+// 以前 ASR/TTS/对话 fetch 全无超时：任一请求在弱网下挂住，识别永远「识别中」、
+// 朗读 onend 永不触发、通话队列卡死，表现就是掉线/读不出话。
+const sleepMs = (ms: number) => new Promise(r => setTimeout(r, ms))
+const retryableStatus = (st: number) => st === 408 || st === 425 || st === 429 || st >= 500
+class TimeoutError extends Error { constructor(label: string) { super(`${label}超时，已自动重试仍未成功，请检查网络后再试`) } }
+// 带超时的 fetch：timeoutMs 内没拿到响应头就中止；external 为用户主动中止信号（停止/打断）
+async function fetchTimed(url: string, init: RequestInit, timeoutMs: number, label: string, external?: AbortSignal): Promise<Response> {
+  const ctrl = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => { timedOut = true; try { ctrl.abort() } catch { /* noop */ } }, timeoutMs)
+  const onExt = () => { try { ctrl.abort() } catch { /* noop */ } }
+  if (external) {
+    if (external.aborted) onExt()
+    else external.addEventListener('abort', onExt, { once: true })
+  }
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal })
+  } catch (e: any) {
+    if (timedOut) throw new TimeoutError(label)
+    if (external?.aborted) throw e
+    // 网络层失败（断网/DNS/连接重置）统一成可读信息
+    throw new Error(`${label}连不上（网络异常），请检查网络后再试`)
+  } finally {
+    clearTimeout(timer)
+    external?.removeEventListener('abort', onExt)
+  }
+}
+
 // ---- 录音：getUserMedia + PCM 采集，16k 重采样，音量 VAD 自动断句，编码 16-bit WAV ----
 function encodeWav(samples: Float32Array, sampleRate: number): Blob {
   const buf = new ArrayBuffer(44 + samples.length * 2)
@@ -220,8 +249,10 @@ function recordSegment(stream: MediaStream, opts: {
   const done = new Promise<Blob | null>(r => { resolveDone = r })
   let finished = false, heardSpeech = false, lastVoice = performance.now(), loudFrames = 0
   const started = performance.now()
+  let lastProcess = started
   const finish = (keep: boolean) => {
     if (finished) return; finished = true
+    window.clearInterval(watchdog)
     try { proc.disconnect(); src.disconnect() } catch { /* noop */ }
     // 共享上下文不关闭，下一段录音直接复用
     if (!keep || !heardSpeech) { resolveDone(null); return }
@@ -230,7 +261,22 @@ function recordSegment(stream: MediaStream, opts: {
     let off = 0; for (const c of chunks) { all.set(c, off); off += c.length }
     resolveDone(encodeWav(resample16k(all, ctx.sampleRate), 16000))
   }
+  // 看门狗：onaudioprocess 停摆（上下文挂起/麦克风轨道被系统收回/切后台）时
+  // done 也必须有结果，否则通话循环永久卡在这一段录音上（假死掉线）。
+  const watchdog = window.setInterval(() => {
+    if (finished) return
+    if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted')
+      ctx.resume().catch(() => {})
+    const now = performance.now()
+    const trackDead = stream.getAudioTracks().every(t => t.readyState === 'ended')
+    if (trackDead) { finish(heardSpeech); return }
+    if (now - lastProcess > 4000) { finish(heardSpeech); return }
+    if (heardSpeech && now - lastVoice > silenceMs) finish(true)
+    else if (!heardSpeech && now - started > noSpeechMs) finish(false)
+    else if (now - started > maxMs) finish(true)
+  }, 500)
   proc.onaudioprocess = e => {
+    lastProcess = performance.now()
     const data = e.inputBuffer.getChannelData(0)
     chunks.push(new Float32Array(data))
     let sum = 0; for (let i = 0; i < data.length; i += 4) sum += data[i] * data[i]
@@ -250,20 +296,31 @@ function recordSegment(stream: MediaStream, opts: {
   return { stop: () => finish(true), abort: () => finish(false), done }
 }
 async function dsTranscribe(s: Settings, wav: Blob): Promise<string> {
-  const fd = new FormData()
-  fd.append('file', wav, 'voice.wav')
-  const res = await fetch('https://api.deepseek.com/v1/tools/asr', {
-    method: 'POST', headers: { Authorization: `Bearer ${s.apiKey}` }, body: fd,
-  })
-  if (!res.ok) {
+  // 超时 20 秒、瞬时故障（网络/429/5xx）自动重试 2 次；401/402 等不重试。
+  // 单次失败不挂断通话，调用方拿到最终错误后继续下一轮聆听。
+  let lastErr: Error = new Error('语音识别失败，请稍后再试')
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await sleepMs(attempt * 900)
+    const fd = new FormData()
+    fd.append('file', wav, 'voice.wav')
+    let res: Response
+    try {
+      res = await fetchTimed('https://api.deepseek.com/v1/tools/asr', {
+        method: 'POST', headers: { Authorization: `Bearer ${s.apiKey}` }, body: fd,
+      }, 20000, '语音识别')
+    } catch (e: any) { lastErr = e; continue }
+    if (res.ok) {
+      const data = await res.json().catch(() => null)
+      return String(data?.text ?? '').trim()
+    }
     const detail = await res.json().catch(() => null)
     const msg = detail?.error?.message ?? ''
-    throw new Error(res.status === 401 ? 'API Key 无效（401）'
+    lastErr = new Error(res.status === 401 ? 'API Key 无效（401）'
       : res.status === 402 ? 'DeepSeek 余额不足（402）'
       : `语音识别失败（${res.status}${msg ? '：' + String(msg).slice(0, 120) : ''}）`)
+    if (!retryableStatus(res.status)) break
   }
-  const data = await res.json().catch(() => null)
-  return String(data?.text ?? '').trim()
+  throw lastErr
 }
 
 // ---- 朗读：DeepSeek TTS 音色（stella/tide）+ 系统音色（仅系统浏览器环境读取使用，
@@ -295,8 +352,12 @@ function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1):
       const v = listSystemVoices().find(x => x.voiceURI === uri)
       if (v) { u.voice = v; u.lang = v.lang }
     }
-    u.onend = () => onend?.()
-    u.onerror = () => onend?.()
+    // 看门狗：部分浏览器系统语音 onend 永不触发，不兜底通话队列会永久卡住
+    let done = false
+    const finish = () => { if (!done) { done = true; window.clearTimeout(wd); onend?.() } }
+    const wd = window.setTimeout(finish, Math.max(20000, text.length * 700 / Math.max(0.5, s.rate)))
+    u.onend = finish
+    u.onerror = finish
     synth.speak(u)
     return true
   } catch { return false }
@@ -334,33 +395,53 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   }
   // DeepSeek 音色（内置 WebView 选过系统音色时也走这里，用 stella）
   const dsVoice = s.dsVoice === 'tide' ? 'tide' : 'stella'
-  ttsAbort = new AbortController()
-  fetch('https://api.deepseek.com/v1/tools/tts', {
-    method: 'POST', signal: ttsAbort.signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-    body: JSON.stringify({ text: clean, voice_id: dsVoice, format: 'wav', filter_markdown: true }),
-  }).then(async res => {
-    if (!res.ok) throw new Error(String(res.status))
-    const blob = await res.blob()
+  const ctrl = new AbortController(); ttsAbort = ctrl
+  // onend 只触发一次且必触发：失败/超时/播放卡死都走 finish，通话队列不卡死
+  let finished = false
+  const finish = () => { if (!finished && seq === speakSeq) { finished = true; onend?.() } }
+  const fallback = () => {
     if (seq !== speakSeq) return
-    const audio = new Audio(URL.createObjectURL(blob))
-    audio.volume = volume
-    audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
-    currentAudio = audio
-    audio.onended = () => { if (seq === speakSeq) onend?.() }
-    audio.onerror = () => {
+    if (canSystemVoice && speakSystem(clean, s, finish, volume)) return
+    toast('朗读失败', { description: 'DeepSeek 语音接口没连上，已自动重试，请检查网络和 API Key' })
+    finish()
+  }
+  void (async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
       if (seq !== speakSeq) return
-      if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
-      toast('朗读失败', { description: 'DeepSeek 语音播放失败，请稍后再试' })
-      onend?.()
+      if (attempt) await sleepMs(attempt * 800)
+      try {
+        const res = await fetchTimed('https://api.deepseek.com/v1/tools/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+          body: JSON.stringify({ text: clean, voice_id: dsVoice, format: 'wav', filter_markdown: true }),
+        }, 15000, '朗读', ctrl.signal)
+        if (!res.ok) {
+          if (retryableStatus(res.status) && attempt < 2) continue
+          throw new Error(String(res.status))
+        }
+        const blob = await Promise.race([res.blob(),
+          sleepMs(15000).then(() => { throw new TimeoutError('朗读') })])
+        if (seq !== speakSeq) return
+        if (!blob.size) { if (attempt < 2) continue; throw new Error('empty-audio') }
+        const url = URL.createObjectURL(blob)
+        const audio = new Audio(url)
+        audio.volume = volume
+        audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
+        currentAudio = audio
+        const cleanup = () => { try { URL.revokeObjectURL(url) } catch { /* noop */ } }
+        // 播放看门狗：ended 不触发（解码卡死/被系统打断）时按文本长度估时兜底收尾
+        const wd = window.setTimeout(() => { cleanup(); finish() },
+          Math.max(20000, clean.length * 700 / Math.max(0.5, s.rate)))
+        audio.onended = () => { window.clearTimeout(wd); cleanup(); finish() }
+        audio.onerror = () => { window.clearTimeout(wd); cleanup(); fallback() }
+        try { await audio.play() } catch { window.clearTimeout(wd); cleanup(); fallback() }
+        return
+      } catch {
+        if (seq !== speakSeq || ctrl.signal.aborted) return
+        if (attempt === 2) fallback()
+      }
     }
-    await audio.play()
-  }).catch(() => {
-    if (seq !== speakSeq) return
-    if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
-    toast('朗读失败', { description: 'DeepSeek 语音接口没连上，请检查网络和 API Key' })
-    onend?.()
-  })
+  })()
 }
 
 type SearchHit = {
@@ -369,11 +450,19 @@ type SearchHit = {
   image?: { originurl?: string; url?: string; thumbnail_url?: string }
 }
 async function dsSearch(s: Settings, body: Record<string, unknown>, signal: AbortSignal): Promise<SearchHit[]> {
-  const res = await fetch('https://api.deepseek.com/v1/tools/search', {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-    body: JSON.stringify(body),
-  })
+  let res: Response | null = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await sleepMs(800)
+    try {
+      res = await fetchTimed('https://api.deepseek.com/v1/tools/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+        body: JSON.stringify(body),
+      }, 20000, '联网搜索', signal)
+    } catch (e) { if (signal.aborted || attempt === 1) throw e; continue }
+    if (res.ok || !retryableStatus(res.status) || attempt === 1) break
+  }
+  res = res!
   if (!res.ok) throw new Error(
     res.status === 400 ? '搜索请求被拒（400，参数或内容审核）'
     : res.status === 401 ? 'API Key 无效（401）'
@@ -537,11 +626,28 @@ async function streamChat(
     ...(withTitle ? { title: { enabled: true } } : {}),
     messages,
   })
-  const doFetch = (b: Record<string, unknown>) => fetch('https://api.deepseek.com/chat/completions', {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-    body: JSON.stringify(b),
-  })
+  const doFetch = async (b: Record<string, unknown>): Promise<Response> => {
+    // 连接超时 60 秒（深度思考/联网搜索首字慢，给足时间）；网络/429/5xx 自动重试 2 次，
+    // 此时还没输出任何内容，重试不会重复生成。用户主动停止（signal）不重试。
+    let lastErr: Error = new Error('对话接口连不上，请检查网络后再试')
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleepMs(attempt * 1000)
+      if (signal.aborted) throw new Error('已停止')
+      try {
+        const r = await fetchTimed('https://api.deepseek.com/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+          body: JSON.stringify(b),
+        }, 60000, '对话接口', signal)
+        if (r.ok || !retryableStatus(r.status) || attempt === 2) return r
+        lastErr = new Error(`DeepSeek 返回 ${r.status}，已自动重试仍未成功，请稍后再试`)
+      } catch (e: any) {
+        if (signal.aborted) throw e
+        lastErr = e
+      }
+    }
+    throw lastErr
+  }
   const errText = async (r: Response) => {
     try {
       const j: any = await r.clone().json()
@@ -580,7 +686,18 @@ async function streamChat(
   let buf = '', out = downgradeNote, reasoning = ''
   if (out) ev.onDelta(out)
   for (;;) {
-    const { done, value } = await reader.read()
+    // 流式空闲超时：45 秒没新数据判定连接已断（弱网假死），不再无限等；
+    // 已生成的部分由 runReply 保留展示，通话不因单次断流掉线。
+    let idleTimer = 0
+    const chunk = await Promise.race([
+      reader.read(),
+      new Promise<never>((_, rej) => {
+        idleTimer = window.setTimeout(() =>
+          rej(new Error('连接中断（长时间无响应），已保留生成内容，请重试')), 45000)
+      }),
+    ]).catch(e => { try { reader.cancel() } catch { /* noop */ } throw e })
+      .finally(() => window.clearTimeout(idleTimer))
+    const { done, value } = chunk
     if (done) break
     buf += dec.decode(value, { stream: true })
     const lines = buf.split('\n'); buf = lines.pop() ?? ''
@@ -824,7 +941,9 @@ function ReasoningBlock({ text, streaming }: { text: string; streaming: boolean 
 function SourcesBlock({ sources }: { sources: Source[] }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="mt-1.5" data-search-sources="">
+    <div className="mt-1.5 select-none" data-search-sources=""
+      style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } as any}
+      onContextMenu={e => e.preventDefault()}>
       <button type="button" aria-expanded={open} aria-label={open ? '收起来源' : '展开来源'}
         onClick={() => setOpen(o => !o)}
         className="flex w-full items-center gap-1.5 rounded-xl py-1 text-left text-[12px] font-medium opacity-55 transition-opacity hover:opacity-90"
@@ -839,7 +958,7 @@ function SourcesBlock({ sources }: { sources: Source[] }) {
         <div className="min-h-0 overflow-hidden">
           <div className="space-y-1 pt-1">
             {sources.map((src, k) => (
-              <a key={k} href={src.url} target="_blank" rel="noreferrer" tabIndex={open ? undefined : -1}
+              <a key={k} href={src.url} target="_blank" rel="noreferrer" draggable={false} tabIndex={open ? undefined : -1}
                 className="flex items-center gap-2 rounded-2xl bg-white/60 px-3 py-2 text-[13px] shadow-sm backdrop-blur-md dark:bg-white/10">
                 {src.icon
                   ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
@@ -973,6 +1092,8 @@ export default function App() {
 
   const openBubbleMenu = useCallback((idx: number, el: HTMLElement) => {
     playSfx('pop')
+    // 长按只针对气泡正文：清掉系统可能已选中的下方来源/图片，复制与选择文本也只含正文
+    try { window.getSelection()?.removeAllRanges() } catch { /* noop */ }
     const r = el.getBoundingClientRect()
     setBubbleMenu({ idx, top: r.top, bottom: r.bottom, left: r.left, right: r.right })
   }, [])
@@ -983,6 +1104,7 @@ export default function App() {
   }, [])
   const startPress = useCallback((idx: number, el: HTMLElement, x: number, y: number) => {
     cancelPress()
+    try { window.getSelection()?.removeAllRanges() } catch { /* noop */ }
     setPressingIdx(idx)
     const timer = window.setTimeout(() => {
       if (pressRef.current) pressRef.current.fired = true
@@ -1007,6 +1129,20 @@ export default function App() {
   const incognitoRef = useRef(incognito); incognitoRef.current = incognito
   const incogRef = useRef(incogMsgs); incogRef.current = incogMsgs
 
+  // 长按气泡时禁止系统文本选择（否则移动端会选中下方「来源」并弹系统复制菜单，
+  // 与自定义长按菜单冲突）；「选择文本」弹窗内不受影响，仍可正常选择复制。
+  useEffect(() => {
+    const onSelectStart = (e: Event) => {
+      const t = e.target as Element | null
+      if (t && typeof t.closest === 'function' &&
+        t.closest('.bubble, [data-search-sources], [data-search-images]')) {
+        e.preventDefault()
+        try { window.getSelection()?.removeAllRanges() } catch { /* noop */ }
+      }
+    }
+    document.addEventListener('selectstart', onSelectStart)
+    return () => document.removeEventListener('selectstart', onSelectStart)
+  }, [])
   useEffect(() => {
     if (!bubbleMenu) return
     const close = () => setBubbleMenu(null)
@@ -1354,6 +1490,13 @@ export default function App() {
     } catch (e: any) {
       // 主动中止（聊天点停止 / 语音打断）：保留已生成的部分，不报错不弹通知
       if (ctrl.signal.aborted) return partial
+      // 已生成一部分才断流：保留内容并注明，不整段丢弃（语音里也能把已生成的念完）
+      if (partial.trim()) {
+        const kept = `${partial}\n\n（连接中断，以上为已生成内容）`
+        apply(ms => [...ms.slice(0, -1), { role: 'assistant', content: kept, ts: Date.now(), sources, images }])
+        toast('连接中断', { description: String(e?.message ?? e) })
+        return partial
+      }
       const msg = `出错了：${e?.message ?? e}`
       apply(ms => [...ms.slice(0, -1), { role: 'assistant', content: msg, ts: Date.now() }])
       toast('发送失败', { description: String(e?.message ?? e) })
@@ -1571,7 +1714,9 @@ export default function App() {
                       : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
                   </div>
               {m.role === 'assistant' && (m.images?.length || m.sources?.length) ? (
-                <div className="mt-1.5 max-w-full">
+                <div className="mt-1.5 max-w-full select-none"
+                  style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } as any}
+      onContextMenu={e => e.preventDefault()}>
                   {!!m.images?.length && (
                     <div className="grid grid-cols-3 gap-1.5" data-search-images="">
                       {m.images.map((im, k) => (
@@ -1941,7 +2086,7 @@ export default function App() {
         return (
           <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
             onPointerDown={e => { if (e.target === e.currentTarget) setBubbleMenu(null) }}
-            onContextMenu={e => e.preventDefault()}>
+      onContextMenu={e => e.preventDefault()}>
             <GlassCard role="menu" aria-label="消息菜单" data-bubble-menu=""
               className="bubble-menu fixed min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 dark:text-white"
               style={{ left, top, width: W }}>
@@ -1970,7 +2115,7 @@ export default function App() {
         return (
           <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
             onPointerDown={e => { if (e.target === e.currentTarget) setModelMenu(null) }}
-            onContextMenu={e => e.preventDefault()}>
+      onContextMenu={e => e.preventDefault()}>
             <GlassCard role="menu" aria-label="切换模型" data-model-menu=""
               className="bubble-menu fixed min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 dark:text-white"
               style={{ left, top: modelMenu.top, width: W, transformOrigin: 'top center' }}>
@@ -2336,6 +2481,16 @@ function CallPage({ settings, incognito, send, abortSend }: {
 
     let pendingWav: Blob | null = null
     while (st.alive) {
+      // 麦克风轨道被系统收回（来电/切后台/设备切换）时自动重新获取，不直接掉线
+      if (dsVoiceReady(settingsRef.current) && (!st.stream || st.stream.getAudioTracks().every(t => t.readyState === 'ended'))) {
+        try {
+          st.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+          sharedAudioCtx()
+        } catch {
+          setPhase('listening'); setSubtitle('麦克风暂时不可用，正在重试…')
+          await new Promise(r => setTimeout(r, 2000)); continue
+        }
+      }
       if (st.muted) { setPhase('listening'); setSubtitle('已静音，点取消静音恢复'); await new Promise(r => setTimeout(r, 600)); continue }
       setPhase('listening'); setSubtitle('聆听中，说吧…')
       const heard = await listenOnce(pendingWav); pendingWav = null
