@@ -183,10 +183,19 @@ body{background:var(--system-background)}
 .install-bubble{animation:install-bubble-in .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:bottom center}
 @keyframes install-bubble-in{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 
-/* 通知列表头（收起/清除按钮）与遮罩隔离：真机上按钮与 haze 遮罩/上层浮层重叠时
-   玻璃画布会被切掉一半。给通知区独立层叠上下文、头部内容层压在遮罩之上、
-   两按钮间距拉开到 14px（玻璃内聚不粘连），按钮完整显示。 */
-.app-toaster{isolation:isolate}
-.app-toaster>div.absolute.inset-x-0.h-11>span[aria-hidden]{z-index:0}
-.app-toaster>div.absolute.inset-x-0.h-11>div.relative{z-index:1;isolation:isolate;gap:14px}
-.app-toaster>div.absolute.inset-x-0.h-11 [data-glass-host]{position:relative;z-index:2;flex-shrink:0}
+/* 通知对齐兜底（仅旧内核）：官方 GlassToast 用 CSS translate/scale 属性与
+   inset-inline-start 定位，微信 X5 等旧内核不认会整排错位/重叠。现代内核
+   走官方写法不受影响；旧内核用等价 transform/left 对齐到同一位置。 */
+@supports not (translate: 1px) {
+  [data-slot="toast-region"] { left: calc(env(safe-area-inset-left, 0px) + 16px); }
+  [data-glass-toast] {
+    transform: translate(var(--toast-swipe-x, 0px), calc(var(--y) + var(--toast-swipe-y, 0px)))
+      scale(calc(1 - (1 - var(--glass-toast-open)) * var(--glass-toast-index, var(--toast-index)) * 0.05));
+    transition: transform .45s cubic-bezier(.22,1,.36,1), height .45s cubic-bezier(.22,1,.36,1), opacity .25s ease-out;
+  }
+  [data-glass-toast][data-ending-style][data-swipe-direction="left"] { transform: translate(-110%, var(--y)); }
+  [data-glass-toast][data-ending-style][data-swipe-direction="right"] { transform: translate(110%, var(--y)); }
+  [data-glass-toast][data-ending-style][data-swipe-direction="up"] { transform: translate(0, calc(var(--y) - 100%)); }
+  [data-glass-toast][data-ending-style][data-swipe-direction="down"] { transform: translate(0, calc(var(--y) + 100%)); }
+  [data-slot="toast-region"] > div.absolute.inset-x-0.h-11.translate-y-2 { transform: translateY(8px); }
+}

@@ -640,14 +640,10 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
         <div className="fixed inset-0 z-[100] flex flex-col bg-[#f2f2f7] text-black dark:bg-black dark:text-white"
           role="dialog" aria-modal="true" aria-label="代码运行结果" data-code-run-page="">
           <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
-            <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-              <GlassCard className="flex items-center gap-3 !rounded-full py-2 pr-2 pl-5">
-                <span className="min-w-0 flex-1 truncate text-left text-[16px] font-semibold">运行结果 · {language}</span>
-                <GlassButton size="md" aria-label="关闭运行结果" onClick={() => setRunDoc(null)}
-                  className="!size-10 shrink-0 rounded-full !px-0 [&_svg]:size-5">
-                  <X />
-                </GlassButton>
-              </GlassCard>
+            <div className="flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+              <span className="min-w-0 flex-1 truncate text-left text-[16px] font-semibold">运行结果 · {language}</span>
+              <GlassButton size="md" aria-label="关闭运行结果" icon={<X />} onClick={() => setRunDoc(null)}
+                className="w-10 shrink-0 px-0 !gap-0" />
             </div>
             <iframe ref={frameRef} title="代码运行预览" sandbox="allow-scripts" srcDoc={runDoc}
               className="min-h-0 w-full flex-1 bg-white sm:rounded-t-2xl" />
@@ -1495,8 +1491,8 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      {/* 通知严格按官方 GlassToast 默认定位：顶部左上角、offset 默认 16px、默认宽度完整显示 */}
-      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手" tint={0.9} blur={20} className="app-toaster z-[95]"
+      {/* 通知严格按官方 GlassToaster 默认：顶部左上角、offset 默认 16px、默认宽度/材质/层级，不加自定义覆盖 */}
+      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -1504,13 +1500,15 @@ export default function App() {
         )}
         {!isDesktop && drawer && (
           <div className="fixed inset-x-0 top-0 z-30 md:hidden" style={{ height: 'var(--app-h, 100dvh)' }}>
-            <button aria-label="关闭侧边栏" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
+            {/* 右侧空余位置实时背景模糊：底层内容模糊透出，不是纯色遮罩 */}
+            <button aria-label="关闭侧边栏" className="absolute inset-0 bg-black/15"
+              style={{ backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' }}
               onClick={() => setDrawer(false)} />
             <div className="drawer-in absolute inset-y-0 left-0 w-[82vw] max-w-80 shadow-2xl">{sidebar}</div>
           </div>
         )}
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col" style={drawer && !isDesktop ? { visibility: 'hidden' } : undefined}>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ErrorBoundary key={page} onBack={() => setPage('chat')}>
           {page === 'chat' && (
             <>
@@ -1894,7 +1892,7 @@ export default function App() {
           </GlassDialogFooter>
         </GlassDialogContent>
       </GlassDialog>
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={drawer || kbOpen ? { visibility: 'hidden' } : undefined}>
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={kbOpen ? { visibility: 'hidden' } : undefined}>
         <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav}
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
           className="bottom-tabs" />
