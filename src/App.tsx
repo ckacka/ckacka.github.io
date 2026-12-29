@@ -938,8 +938,8 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      {/* 通知用官方默认宽度完整显示，下移到顶栏下方避让右上胶囊，不压窄变形 */}
-      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70] mt-14"
+      {/* 通知严格按官方 GlassToast 默认定位：顶部左上角、offset 默认 16px、默认宽度完整显示 */}
+      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70]"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -1677,8 +1677,21 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   }
   const masked = settings.apiKey ? `${settings.apiKey.slice(0, 3)}****${settings.apiKey.slice(-4)}` : ''
   const kind = platformKind()
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches
-    || (navigator as any).standalone === true
+  // 已安装为应用（standalone）后「应用」组自动消失；appinstalled 后即时隐藏
+  const [standalone, setStandalone] = useState(() =>
+    window.matchMedia?.('(display-mode: standalone)').matches
+    || (navigator as any).standalone === true)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(display-mode: standalone)')
+    const onMq = () => { if (mq?.matches) setStandalone(true) }
+    const onInstalled = () => setStandalone(true)
+    mq?.addEventListener?.('change', onMq)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      mq?.removeEventListener?.('change', onMq)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
   useEffect(() => {
     const upd = () => setVoices(speechSynthesis.getVoices().filter(v => v.lang.startsWith('zh')))
     upd(); speechSynthesis.addEventListener('voiceschanged', upd)
@@ -1696,7 +1709,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
     { value: 'deepseek', label: '模型' },
     { value: 'voice', label: '语音' },
     { value: 'look', label: '外观' },
-    { value: 'app', label: '应用' },
+    ...(standalone ? [] : [{ value: 'app', label: '应用' }]),
   ]
   const [cat, setCat] = useState('deepseek')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -1814,9 +1827,9 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
               value={settings.voiceEngine}
               onValueChange={v => v && patch({ voiceEngine: v as Settings['voiceEngine'] })}
               options={[
-                { value: 'auto', label: '自动（推荐：DeepSeek 官方语音）' },
-                { value: 'deepseek', label: 'DeepSeek 官方（大陆直连）' },
-                { value: 'browser', label: '浏览器原生（大陆可能连不上）' },
+                { value: 'auto', label: '自动' },
+                { value: 'deepseek', label: 'DeepSeek 官方' },
+                { value: 'browser', label: '浏览器原生' },
               ]} />
             <p className="text-xs leading-relaxed opacity-55">
               当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '浏览器原生识别（Chrome 走 Google，大陆可能失败）' : 'DeepSeek 官方识别+朗读，大陆直连可用'}
@@ -1825,20 +1838,18 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="朗读音色" className="!w-full"
-              value={settings.dsVoice}
-              onValueChange={v => v && patch({ dsVoice: v as Settings['dsVoice'] })}
+              value={settings.dsVoice === 'system' ? (settings.voiceURI || '__default') : settings.dsVoice}
+              onValueChange={v => {
+                if (!v) return
+                if (v === 'stella' || v === 'tide') patch({ dsVoice: v })
+                else patch({ dsVoice: 'system', voiceURI: v === '__default' ? '' : v })
+              }}
               options={[
                 { value: 'stella', label: 'stella（DeepSeek 女声）' },
                 { value: 'tide', label: 'tide（DeepSeek 男声）' },
-                { value: 'system', label: '系统音色（下方选择）' },
+                { value: '__default', label: '系统默认' },
+                ...voices.map(v => ({ value: v.voiceURI, label: `系统 · ${v.name}` })),
               ]} />
-          </div>
-          <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
-            <GlassSelect label="音色（系统中文语音）" className="!w-full"
-              value={settings.voiceURI || '__default'}
-              onValueChange={v => patch({ voiceURI: !v || v === '__default' ? '' : v })}
-              options={[{ value: '__default', label: '系统默认' },
-                ...voices.map(v => ({ value: v.voiceURI, label: v.name }))]} />
           </div>
           {voices.length === 0 && <p className={hint}>没检测到中文音色，将使用系统默认语音。Edge / Safari 的中文音色通常更全。</p>}
           <div className={`${rowCls} ${sep}`}>
@@ -1876,6 +1887,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
         </section>
 
+        {!standalone && (<>
         <h2 ref={el => { secRefs.current.app = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3.5`}>
@@ -1922,6 +1934,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
             </p>
           </div>
         </section>
+        </>)}
       </div>
     </div>
   )
