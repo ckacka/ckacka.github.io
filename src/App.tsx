@@ -254,6 +254,47 @@ function sharedAudioCtx(): AudioContext {
   if (sharedCtx.state === 'suspended') sharedCtx.resume().catch(() => {})
   return sharedCtx
 }
+
+// 微信等内置 WebView 的自动播放策略：通话朗读是在用户滑动接听数秒后、
+// 异步拿到 TTS 音频才 play() 的，每句新建 Audio 元素从未被手势解锁，
+// play() 会被拒（NotAllowedError）或静默无声——这就是微信里通话读不出话的根因。
+// 解法：手势当下解锁共享 AudioContext（播一帧静音）并预热一个复用音频元素；
+// TTS 优先走 WebAudio 解码播放（不走媒体元素自动播放策略），失败再退回复用元素。
+let elementPrimed = false
+let ttsAudioEl: HTMLAudioElement | null = null
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+function unlockPlayback() {
+  try {
+    const ctx = sharedAudioCtx()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    if (ctx.state !== 'running') {
+      const buf = ctx.createBuffer(1, 1, ctx.sampleRate)
+      const src = ctx.createBufferSource(); src.buffer = buf
+      src.connect(ctx.destination); src.start(0)
+    }
+  } catch { /* 音频不可用时忽略，后续播放走兜底 */ }
+  try {
+    if (!ttsAudioEl) {
+      ttsAudioEl = new Audio()
+      ;(ttsAudioEl as any).playsInline = true
+      ttsAudioEl.setAttribute('playsinline', 'true')
+      ttsAudioEl.preload = 'auto'
+    }
+    if (!elementPrimed && ttsAudioEl.paused) {
+      ttsAudioEl.src = SILENT_WAV
+      const pr = ttsAudioEl.play()
+      if (pr) pr.then(() => { elementPrimed = true; try { ttsAudioEl?.pause() } catch { /* noop */ } }).catch(() => {})
+    }
+  } catch { /* noop */ }
+}
+if (typeof window !== 'undefined') {
+  // 任意手势都解锁（滑动接听本身就是手势，通话开始前已解锁）；
+  // 微信 JSBridge 就绪后再补一次，iOS 微信靠这个时机放行音频。
+  window.addEventListener('pointerdown', unlockPlayback, { capture: true, passive: true })
+  window.addEventListener('touchend', unlockPlayback, { capture: true, passive: true })
+  document.addEventListener('WeixinJSBridgeReady', unlockPlayback, false)
+  if ((window as any).WeixinJSBridge) unlockPlayback()
+}
 // 在已有 stream 上录一段：说完静音 silenceMs 自动结束；最长 maxMs；无声超时 noSpeechMs 返回 null
 function recordSegment(stream: MediaStream, opts: {
   onLevel?: (lv: number) => void; silenceMs?: number; maxMs?: number; noSpeechMs?: number
@@ -347,6 +388,8 @@ async function dsTranscribe(s: Settings, wav: Blob): Promise<string> {
 // ---- 朗读：DeepSeek TTS 音色（stella/tide）+ 系统音色（仅系统浏览器环境读取使用，
 // 微信等内置 WebView 不调用 getVoices、只走 DeepSeek；DeepSeek 失败时系统浏览器可回退系统语音）----
 let currentAudio: HTMLAudioElement | null = null
+let currentSource: AudioBufferSourceNode | null = null
+let currentGain: GainNode | null = null
 let speakSeq = 0
 let speakDone: (() => void) | null = null
 let ttsAbort: AbortController | null = null
@@ -357,6 +400,7 @@ let outputGain = 1
 function setSpeakerOutput(on: boolean) {
   outputGain = on ? 1 : 0
   if (currentAudio) currentAudio.volume = outputGain
+  try { if (currentGain) currentGain.gain.value = outputGain } catch { /* noop */ }
   try {
     const synth = getSynth()
     if (synth) { if (on) synth.resume(); else if (synth.speaking) synth.pause() }
@@ -454,6 +498,8 @@ function stopSpeak() {
   ttsAbort = null
   try { currentAudio?.pause() } catch { /* noop */ }
   currentAudio = null
+  try { currentSource?.stop() } catch { /* noop */ }
+  currentSource = null; currentGain = null
   try { getSynth()?.cancel() } catch { /* noop */ }
   const done = speakDone; speakDone = null; done?.()
 }
@@ -527,11 +573,42 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1, forceD
           sleepMs(15000).then(() => { throw new TimeoutError('朗读') })])
         if (seq !== speakSeq) return
         if (!blob.size) { if (attempt < 2) continue; throw new Error('empty-audio') }
+        const rate = Math.min(2, Math.max(0.5, s.rate))
+        // 首选 WebAudio 解码播放：共享上下文已在滑动接听手势时解锁，
+        // 不受微信等 WebView 媒体元素自动播放策略限制，异步拿到音频也能出声。
+        let played = false
+        try {
+          const ctx = sharedAudioCtx()
+          if (ctx.state === 'suspended') await Promise.race([ctx.resume(), sleepMs(600)])
+          if (seq !== speakSeq) return
+          if (ctx.state === 'running') {
+            const buf = await ctx.decodeAudioData(await blob.arrayBuffer())
+            if (seq !== speakSeq) return
+            const srcNode = ctx.createBufferSource(); srcNode.buffer = buf
+            srcNode.playbackRate.value = rate
+            const gain = ctx.createGain(); gain.gain.value = volume * outputGain
+            srcNode.connect(gain); gain.connect(ctx.destination)
+            currentSource = srcNode; currentGain = gain
+            const wd = window.setTimeout(() => finish(), buf.duration * 1000 / rate + 5000)
+            srcNode.onended = () => {
+              window.clearTimeout(wd)
+              if (currentSource === srcNode) { currentSource = null; currentGain = null }
+              finish()
+            }
+            srcNode.start(0)
+            played = true
+          }
+        } catch { played = false }
+        if (played) return
+        if (seq !== speakSeq) return
+        // 兜底：复用手势时已预热解锁的同一个音频元素（不再每句新建未解锁元素）
         const url = URL.createObjectURL(blob)
-        const audio = new Audio(url)
+        if (!ttsAudioEl) unlockPlayback()
+        const audio = ttsAudioEl ?? new Audio()
+        audio.src = url
         // 创建时读最新扬声器开/静音状态：合成期间切换也生效
         audio.volume = volume * outputGain
-        audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
+        audio.playbackRate = rate
         currentAudio = audio
         const cleanup = () => { try { URL.revokeObjectURL(url) } catch { /* noop */ } }
         // 播放看门狗：ended 不触发（解码卡死/被系统打断）时按文本长度估时兜底收尾
@@ -2575,6 +2652,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
       toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
       return
     }
+    unlockPlayback()
     st.alive = true; setSecs(0); setSpeakerOutput(st.speaker); playSfx('callStart')
     try {
       const ctx = sharedAudioCtx(); st.ctx = ctx
