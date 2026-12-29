@@ -3,6 +3,25 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App, { ErrorBoundary } from './App.tsx'
 
+// 除输入框与可选择内容外，全站长按不弹系统复制菜单（气泡长按走自定义菜单）
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target as HTMLElement | null
+  if (t?.closest('input, textarea, [contenteditable="true"], .select-text')) return
+  e.preventDefault()
+})
+
+// 禁止放大缩小窗口：双指手势、Ctrl+滚轮、双击缩放全部拦截
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false })
+}
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1) e.preventDefault()
+}, { passive: false })
+document.addEventListener('wheel', (e) => {
+  if (e.ctrlKey) e.preventDefault()
+}, { passive: false })
+document.addEventListener('dblclick', (e) => e.preventDefault())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
