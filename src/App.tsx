@@ -640,16 +640,14 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
         <div className="fixed inset-0 z-[100] flex flex-col bg-[#f2f2f7] text-black dark:bg-black dark:text-white"
           role="dialog" aria-modal="true" aria-label="代码运行结果" data-code-run-page="">
           <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
-            <div className="flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-              <button type="button" aria-label="返回" onClick={() => setRunDoc(null)}
-                className="flex h-10 items-center gap-0.5 rounded-full bg-black/5 pr-3.5 pl-2 text-[15px] font-medium dark:bg-white/10">
-                <ChevronLeft className="size-5" />返回
-              </button>
-              <span className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold">运行结果 · {language}</span>
-              <button type="button" aria-label="关闭运行结果" onClick={() => setRunDoc(null)}
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-black/5 dark:bg-white/10">
-                <X className="size-5" />
-              </button>
+            <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+              <GlassCard className="flex items-center gap-3 !rounded-full py-2 pr-2 pl-5">
+                <span className="min-w-0 flex-1 truncate text-left text-[16px] font-semibold">运行结果 · {language}</span>
+                <GlassButton size="md" aria-label="关闭运行结果" onClick={() => setRunDoc(null)}
+                  className="!size-10 shrink-0 rounded-full !px-0 [&_svg]:size-5">
+                  <X />
+                </GlassButton>
+              </GlassCard>
             </div>
             <iframe ref={frameRef} title="代码运行预览" sandbox="allow-scripts" srcDoc={runDoc}
               className="min-h-0 w-full flex-1 bg-white sm:rounded-t-2xl" />
@@ -1864,6 +1862,18 @@ export default function App() {
                 <Switch label="" labelSide="left" size="md"
                   checked={settings.webSearch} onChange={v => patch({ webSearch: v })} />
               </div>
+              {settings.demo && (<>
+                <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+                <button role="menuitem"
+                  className="relative flex w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 py-2 text-left font-medium outline-none select-none active:bg-current/10 [&_svg]:size-4 [&_svg]:shrink-0"
+                  onClick={() => { patch({ demo: false }); setModelMenu(null); toast('已关闭演示模式', settings.apiKey ? undefined : { description: '去设置填写 API Key 后即可正常对话' }) }}>
+                  <X />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-medium leading-tight">关闭演示模式</span>
+                    <span className="block text-xs leading-tight opacity-50">一键关闭，恢复正常对话</span>
+                  </span>
+                </button>
+              </>)}
             </GlassCard>
           </div>
         )
