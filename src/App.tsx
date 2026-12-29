@@ -1587,9 +1587,6 @@ export default function App() {
                       <p className="mt-4 text-lg font-semibold">
                         {incognito ? '隐身模式' : '你好，我是 肥嘟嘟助手'}
                       </p>
-                      <p className="mt-1 text-sm opacity-60">
-                        {incognito ? '这个对话不会保存，切换或刷新后消失' : '打字、按麦克风说话，或去「语音」直接聊'}
-                      </p>
                     </div>
                   )}
                   {msgList}
@@ -1785,7 +1782,6 @@ export default function App() {
                   查看来源
                 </a>
               </div>
-              <p className="mt-2.5 text-xs text-white/50">左右滑动切换 · 长按图片也可保存</p>
             </div>
           </div>
         )
@@ -1845,7 +1841,6 @@ export default function App() {
                     {o.icon}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-medium leading-tight">{o.name}</span>
-                      <span className="block text-xs leading-tight opacity-50">{o.desc}</span>
                     </span>
                     {settings.model === o.value && <span className="ml-auto pl-4"><Check /></span>}
                   </button>
@@ -1855,7 +1850,6 @@ export default function App() {
               <div className="relative flex items-center gap-2.5 rounded-2xl px-3.5 py-2 font-medium">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium leading-tight">深度思考</span>
-                  <span className="block text-xs leading-tight opacity-50">开则先思考再回答，关则快速回答</span>
                 </span>
                 <Switch label="" labelSide="left" size="md"
                   checked={settings.thinking} onChange={v => patch({ thinking: v })} />
@@ -1864,7 +1858,6 @@ export default function App() {
               <div className="relative flex items-center gap-2.5 rounded-2xl px-3.5 py-2 font-medium">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium leading-tight">联网搜索</span>
-                  <span className="block text-xs leading-tight opacity-50">服务端搜索不另计费 · 图片搜索约0.005元/次</span>
                 </span>
                 <Switch label="" labelSide="left" size="md"
                   checked={settings.webSearch} onChange={v => patch({ webSearch: v })} />
@@ -1877,7 +1870,6 @@ export default function App() {
                   <X />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-medium leading-tight">关闭演示模式</span>
-                    <span className="block text-xs leading-tight opacity-50">一键关闭，恢复正常对话</span>
                   </span>
                 </button>
               </>)}
@@ -1915,7 +1907,6 @@ export default function App() {
               <img src={LOGO} alt="" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-black/5" />
               <button className="min-w-0 flex-1 text-left" onClick={tapInstallBubble}>
                 <span className="block text-[15px] font-semibold leading-snug">安装肥嘟嘟助手</span>
-                <span className="block text-[13px] leading-snug opacity-60">添加到主屏幕，像应用一样全屏使用</span>
               </button>
               <GlassButton size="md" material="tinted" className="shrink-0 bg-[#0b84ff] text-white" onClick={tapInstallBubble}>安装</GlassButton>
               <button aria-label="关闭安装提示" className="grid size-8 shrink-0 place-items-center rounded-full opacity-50 active:bg-black/5 dark:active:bg-white/10" onClick={dismissInstallBubble}>
@@ -2496,7 +2487,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   const rowCls = 'flex min-h-12 items-center gap-3 px-4 py-2.5'
   const sep = 'border-t border-black/5 dark:border-white/10'
   const label = 'flex-1 text-[16px]'
-  const hint = 'px-4 pb-3 text-xs leading-relaxed opacity-55'
 
   const steps: Record<string, string[]> = {
     ios: ['在 Safari 中打开本应用（不要在微信等 App 内打开）', '点底部工具栏的「分享」按钮（方框加向上箭头）', '在菜单里选「添加到主屏幕」', '点右上角「添加」，桌面上就有了'],
@@ -2546,11 +2536,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
               <button className="self-end text-xs opacity-45 underline" onClick={clearKey}>清除已保存的 Key</button>
             )}
           </div>
-          <p className={hint}>
-            两种方式：复制好 Key 后点「直接粘贴」，会自动识别 sk- 开头的 Key 并保存；或在输入框粘贴/输入后点「保存」。
-            Key 只保存在这台设备上，不会上传到任何服务器，请求直连 DeepSeek。
-            没有 Key？去 <a className="underline text-sky-600 dark:text-sky-300" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a> 注册申请。
-          </p>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="模型" className="w-full" value={settings.model}
               onValueChange={v => v && patch({ model: v })}
@@ -2561,21 +2546,18 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           </div>
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>演示模式
-              <span className="block text-xs opacity-50">不联网，本地模拟回复</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.demo} onChange={v => patch({ demo: v })} />
           </div>
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>联网搜索
-              <span className="block text-xs opacity-50">模型自行联网搜索/读链接并标注来源，服务端搜索不另计费（只算 token）；以文搜图/以图搜图约0.005元/次</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.webSearch} onChange={v => patch({ webSearch: v })} />
           </div>
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>深度思考
-              <span className="block text-xs opacity-50">开则先思考再回答（思考过程可折叠查看），关则快速回答；语音默认关</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.thinking} onChange={v => patch({ thinking: v })} />
@@ -2594,8 +2576,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
                 { value: 'browser', label: '系统原生' },
               ]} />
             <p className="text-xs leading-relaxed opacity-55">
-              当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '系统原生识别（大陆可能失败）' : 'DeepSeek 官方识别+朗读，大陆直连可用'}
-              。识别约0.39元/小时语音，朗读约3元/万字（限时价，以官网为准）。
+              当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '系统原生识别' : 'DeepSeek 官方识别+朗读'}
             </p>
           </div>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
@@ -2627,7 +2608,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           )}
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>语音播报
-              <span className="block text-xs opacity-50">助手的每一句回复自动播放，也可在对话页右上角开关</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.autoSpeak} onChange={v => patch({ autoSpeak: v })} />
@@ -2636,14 +2616,12 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             <GlassButton size="md" icon={<Play />}
               onClick={() => speak('你好，我是 肥嘟嘟助手，这是当前音色。', settings)}>试听</GlassButton>
           </div>
-          <p className={hint}>{srHint}</p>
         </section>
 
         <h2 ref={el => { secRefs.current.look = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
         <section className={group}>
           <div className={rowCls}>
             <span className={label}>跟随系统
-              <span className="block text-xs opacity-50">开则深浅色跟随系统，关则用下方手动开关</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.autoDark} onChange={v => patch({ autoDark: v })} />
@@ -2688,10 +2666,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
                       </li>
                     ))}
                   </ol>
-                  <p className="text-left text-xs leading-relaxed opacity-55">
-                    苹果：分享 → 添加到主屏幕。安卓：菜单 → 安装应用。
-                    鸿蒙：菜单 → 添加到桌面。装好后从桌面图标打开，全屏运行。
-                  </p>
                   <GlassDialogFooter>
                     <GlassDialogClose variant="solid">知道了</GlassDialogClose>
                   </GlassDialogFooter>
