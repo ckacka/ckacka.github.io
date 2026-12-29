@@ -146,15 +146,23 @@ body{background:var(--system-background)}
    one step below the chat surface, opaque so glass never fuses across layers */
 .sidebar-solid{background:var(--secondary-system-background)}
 
-/* Voice surface: secondarySystemBackground (light #f2f2f7) /
-   systemBackground (dark #000000), with only a faint systemBlue
-   material tint at the top so clear glass controls stay legible. */
+/* Voice surface: secondarySystemBackground in both modes
+   (light #f2f2f7 / dark #1c1c1e, never pure black), with soft
+   systemBlue + warm material glows so it feels alive and clear
+   glass controls stay legible. */
 .call-bg{background:
  radial-gradient(80% 45% at 50% 0%,rgb(0 122 255/.10),transparent 70%),
+ radial-gradient(70% 40% at 50% 38%,rgb(255 176 0/.14),transparent 70%),
  var(--secondary-system-background)}
 .dark .call-bg{background:
- radial-gradient(80% 45% at 50% 0%,rgb(10 132 255/.22),transparent 70%),
- var(--system-background)}
+ radial-gradient(85% 50% at 50% 0%,rgb(10 132 255/.30),transparent 70%),
+ radial-gradient(75% 45% at 50% 40%,rgb(255 159 10/.20),transparent 70%),
+ radial-gradient(90% 55% at 50% 110%,rgb(94 92 230/.18),transparent 70%),
+ var(--secondary-system-background)}
+
+/* slide-to-answer track: faint hairline border */
+.call-slide [data-glass-slide='bed']{box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
+.dark .call-slide [data-glass-slide='bed']{box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
 
 /* Long-press bubble menu: real-device touch behaviour */
 .bubble{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:transform .18s ease,filter .18s ease}

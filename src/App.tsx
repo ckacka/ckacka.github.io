@@ -1876,7 +1876,7 @@ function CallPage({ settings, incognito, send }: {
             icon={<Phone />}
             fillClassName="bg-[#34c759] text-white"
             onConfirm={start}
-            className="!w-[264px] !h-[68px] text-[17px] text-white dark:text-white/85 [&_svg]:size-7 [&_[data-glass-slide='thumb']]:size-[60px] [&_[data-glass-slide='label']]:left-[68px] [&_[data-glass-slide='fill']]:h-[76px] [&_[data-glass-slide='fill']]:w-[60px] [&_[data-glass-slide='copy']]:left-[64px] [&_[data-glass-slide='copy']]:h-[68px] [&_[data-glass-slide='bed']]:!bg-black/45"
+            className="call-slide !w-[264px] !h-[68px] text-[17px] text-neutral-600 dark:text-white/85 [&_svg]:size-7 [&_[data-glass-slide='thumb']]:size-[60px] [&_[data-glass-slide='label']]:left-[68px] [&_[data-glass-slide='fill']]:h-[76px] [&_[data-glass-slide='fill']]:w-[60px] [&_[data-glass-slide='copy']]:left-[64px] [&_[data-glass-slide='copy']]:h-[68px] [&_[data-glass-slide='bed']]:!bg-[#e5e5ea] dark:[&_[data-glass-slide='bed']]:!bg-[#3a3a3c]"
           >
             滑动开始对话
           </GlassSlideToConfirm>
