@@ -1020,13 +1020,13 @@ export default function App() {
     return (
       <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
         <div className="app-bg" aria-hidden />
-        <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] md:justify-center md:py-8">
           <div className="flex flex-col items-center text-center">
             <img src={LOGO} alt="肥嘟嘟助手" className="size-20 rounded-full object-cover shadow-lg ring-1 ring-black/5" />
             <h1 className="mt-4 text-[26px] font-bold leading-tight">肥嘟嘟助手</h1>
             <p className="mt-1 text-[15px] opacity-60">隐私协议与用户协议</p>
           </div>
-          <GlassCard material="tinted" className="mt-5 min-h-0 flex-1 !rounded-[28px] bg-[var(--secondary-system-background)] p-0">
+          <GlassCard material="tinted" className="mt-5 min-h-0 flex-1 !rounded-[28px] bg-[var(--secondary-system-background)] p-0 md:h-[min(520px,55vh)] md:flex-none">
             <div className="h-full overflow-y-auto overscroll-contain px-5 py-4">
               {declined ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
