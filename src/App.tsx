@@ -613,7 +613,7 @@ export default function App() {
                     <p className="text-center text-[11px] leading-tight opacity-50">{status}</p>
                   </div>
                   <span className="flex w-[108px] shrink-0 justify-end">
-                    <GlassButtonGroup size="md" aria-label="语音播报与隐身模式">
+                    <GlassButtonGroup size="md" material="clear" aria-label="语音播报与隐身模式">
                       <GlassButtonGroupItem aria-label="语音播报" aria-pressed={settings.autoSpeak}
                         className={settings.autoSpeak ? 'rounded-full !bg-[#0b84ff] text-white' : 'rounded-full !text-neutral-500 dark:!text-neutral-400'}
                         onClick={toggleAutoSpeak}>
@@ -1086,10 +1086,10 @@ function CallPage({ settings, send }: {
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8">
         {!inCall ? (
-          <div className="w-72 max-w-full">
-            <GlassSlideToConfirm size="lg" icon={<Phone />} hint
+          <div className="w-[264px] max-w-full">
+            <GlassSlideToConfirm size="lg" icon={<Phone fill="currentColor" />} hint
               fillClassName="bg-[#34c759] text-white"
-              className="!text-white/85 dark:!text-white/85"
+              className="!h-[68px] !text-[17px] !text-white/85 dark:!text-white/85 [&_svg]:!size-7 [&_[data-glass-slide=thumb]]:!size-[60px] [&_[data-glass-slide=label]]:!left-[68px] [&_[data-glass-slide=fill]]:!h-[76px] [&_[data-glass-slide=fill]]:!w-[60px] [&_[data-glass-slide=copy]]:!left-[64px] [&_[data-glass-slide=copy]]:!h-[68px]"
               pendingLabel="正在接通…" successLabel="已接通"
               onConfirm={() => { void start() }}>
               滑动开始对话
@@ -1099,7 +1099,7 @@ function CallPage({ settings, send }: {
           <div className="flex items-start gap-10">
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="麦克风" aria-pressed={muted}
-                icon={muted ? <MicOff /> : <Mic />}
+                icon={muted ? <MicOff /> : <Mic fill="currentColor" />}
                 material={muted ? 'tinted' : 'clear'}
                 className={`${roundBtn} ${muted ? '!bg-white !text-black' : 'text-white'}`}
                 onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }} />
@@ -1107,13 +1107,13 @@ function CallPage({ settings, send }: {
             </div>
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="挂断" onClick={hangUp}
-                icon={<PhoneOff />} material="tinted"
+                icon={<PhoneOff fill="currentColor" />} material="tinted"
                 className={`${roundBtn} !bg-[#ff3b30] text-white`} />
               <span className="text-xs text-white/85">挂断</span>
             </div>
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="扬声器" aria-pressed={speaker}
-                icon={speaker ? <Volume2 /> : <VolumeX />}
+                icon={speaker ? <Volume2 fill="currentColor" /> : <VolumeX />}
                 material={speaker ? 'tinted' : 'clear'}
                 className={`${roundBtn} ${speaker ? '!bg-white !text-black' : 'text-white'}`}
                 onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v }} />
@@ -1218,7 +1218,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
             </span>
             <GlassButton size="lg" className="w-full" onClick={pasteKey}>直接粘贴剪贴板里的 Key</GlassButton>
             <div className="flex items-center gap-2.5">
-              <GlassButton size="lg" aria-label="清空" onClick={clearKey}>清空</GlassButton>
               <GlassInput size="lg" className="min-w-0 flex-1" type="text" value={keyDraft}
                 autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 inputClassName="[-webkit-text-security:disc]"
@@ -1229,6 +1228,9 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
                 className="!bg-[#0b84ff] text-white"
                 onClick={() => saveKey(keyDraft)}>保存</GlassButton>
             </div>
+            {masked && (
+              <button className="self-end text-xs opacity-45 underline" onClick={clearKey}>清除已保存的 Key</button>
+            )}
           </div>
           <p className={hint}>
             两种方式：复制好 Key 后点「直接粘贴」，会自动识别 sk- 开头的 Key 并保存；或在输入框粘贴/输入后点「保存」。
