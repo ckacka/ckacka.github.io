@@ -14,9 +14,23 @@
     <meta name="apple-mobile-web-app-title" content="肥嘟嘟助手" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <script>
+      // 微信内置环境兼容：标记降级样式，并用 innerHeight 兜底高度（旧内核不支持 dvh）
+      (function () {
+        var ua = navigator.userAgent || ''
+        if (/MicroMessenger/i.test(ua)) document.documentElement.classList.add('wechat')
+        var setH = function () {
+          var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight
+          document.documentElement.style.setProperty('--app-h', h + 'px')
+        }
+        setH()
+        window.addEventListener('resize', setH)
+        window.addEventListener('orientationchange', function () { setTimeout(setH, 300) })
+      })()
+    </script>
     <title>肥嘟嘟助手</title>
-    <script type="module" crossorigin src="./assets/index-C5KJ6_wH.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B4lQiTkj.css">
+    <script type="module" crossorigin src="./assets/index-DCkg7bMT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D0pctccO.css">
   </head>
   <body>
     <div id="root"></div>

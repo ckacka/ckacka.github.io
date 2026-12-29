@@ -35,6 +35,11 @@ type Settings = {
   voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: 'stella' | 'tide' | 'system'
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
+const APP_VERSION = '1.0.0'
+const PRIVACY_KEY = 'ckacka-privacy-agreed-v1'
+const INSTALL_DISMISS_KEY = 'ckacka-install-dismissed-at'
+const INSTALL_QUIET_MS = 7 * 24 * 60 * 60 * 1000
+const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-flash', voiceURI: '', rate: 1, pitch: 1,
   dark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella',
@@ -334,7 +339,7 @@ async function streamChat(
       : ''
     const reply = `（演示模式）你说的是「${last || '（附件）'}」。${attLine}
 
-这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只存在你这台设备的浏览器里。`
+这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只保存在这台设备上。`
     let out = ''
     for (const ch of reply) {
       if (signal.aborted) break
@@ -454,6 +459,31 @@ function Md({ text }: { text: string }) {
   )
 }
 
+
+function PrivacyText() {
+  const h = 'mt-5 text-[15px] font-semibold'
+  const t = 'mt-1.5 text-[14px] leading-relaxed opacity-75'
+  return (
+    <div className="text-left">
+      <p className="text-[13px] opacity-50">更新日期：2026 年 12 月 29 日 · 生效日期：2026 年 12 月 29 日</p>
+      <p className={t}>欢迎使用肥嘟嘟助手（以下简称「本应用」）。在使用本应用前，请仔细阅读本协议。点击「同意并继续」即表示你已阅读并同意本协议的全部内容；如不同意，请勿使用本应用。</p>
+      <h3 className={h}>一、信息保存</h3>
+      <p className={t}>本应用没有自有服务器，不收集、不上传你的个人信息。你的 DeepSeek API Key、对话记录与偏好设置仅保存在这台设备上，由你自行管理；删除对话、清空 API Key 或卸载本应用即可清除相应数据。</p>
+      <h3 className={h}>二、第三方服务</h3>
+      <p className={t}>本应用的对话、语音识别与朗读、联网搜索等能力由 DeepSeek 官方接口提供，接口来自 DeepSeek。你发送的消息、语音与附件将直连 DeepSeek 进行处理，并适用 DeepSeek 的服务条款与隐私政策。开启联网搜索时，检索由 DeepSeek 服务端执行。</p>
+      <h3 className={h}>三、设备权限</h3>
+      <p className={t}>本应用仅在你主动使用相应功能时申请权限：语音功能使用麦克风；添加附件时访问相册、相机或文件；粘贴 API Key 时读取剪贴板。你可随时在系统设置中关闭这些权限，关闭后仅影响对应功能。</p>
+      <h3 className={h}>四、隐身模式</h3>
+      <p className={t}>开启隐身模式后，该次对话不会保存到本机历史记录，切换或退出后即消失。</p>
+      <h3 className={h}>五、使用规范</h3>
+      <p className={t}>AI 生成内容可能存在不准确之处，仅供参考，不构成专业建议。你应合法使用本应用，不得利用本应用从事违法违规活动；因使用生成内容产生的后果由你自行承担。</p>
+      <h3 className={h}>六、协议更新</h3>
+      <p className={t}>本协议如有重大变更，我们会在应用内重新向你说明并征得同意。</p>
+      <p className="mt-6 text-center text-[13px] opacity-50">© 树洞开发组 版权所有 · 接口来自 DeepSeek</p>
+    </div>
+  )
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('chat')
   const [settings, setSettings] = useState<Settings>(loadSettings)
@@ -473,6 +503,12 @@ export default function App() {
   const [searching, setSearching] = useState(false)
   const [listening, setListening] = useState(false)
   const [installEvt, setInstallEvt] = useState<any>(null)
+  const [agreed, setAgreed] = useState(() => { try { return localStorage.getItem(PRIVACY_KEY) === '1' } catch { return false } })
+  const [declined, setDeclined] = useState(false)
+  const [showPrivacy, setShowPrivacy] = useState(false)
+  const [standaloneApp, setStandaloneApp] = useState(isStandalone)
+  const [showInstallBubble, setShowInstallBubble] = useState(false)
+  const [showInstallSteps, setShowInstallSteps] = useState(false)
   const [incognito, setIncognito] = useState(false)
   const [incogMsgs, setIncogMsgs] = useState<Msg[]>([])
   const [attachments, setAttachments] = useState<Att[]>([])
@@ -621,12 +657,48 @@ export default function App() {
     const onInstalled = () => { setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 肥嘟嘟助手' }) }
     window.addEventListener('beforeinstallprompt', onBip)
     window.addEventListener('appinstalled', onInstalled)
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {})
+    if ('serviceWorker' in navigator) {
+      if (/MicroMessenger/i.test(navigator.userAgent)) {
+        // 微信内不注册 SW 并清掉旧缓存，避免旧版本页面残留导致显示异常
+        navigator.serviceWorker.getRegistrations?.().then(rs => rs.forEach(r => r.unregister())).catch(() => {})
+        if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {})
+      } else {
+        navigator.serviceWorker.register('service-worker.js').catch(() => {})
+      }
+    }
     return () => {
       window.removeEventListener('beforeinstallprompt', onBip)
       window.removeEventListener('appinstalled', onInstalled)
     }
   }, [])
+
+  useEffect(() => {
+    const onInstalled2 = () => { setStandaloneApp(true); setShowInstallBubble(false) }
+    window.addEventListener('appinstalled', onInstalled2)
+    return () => window.removeEventListener('appinstalled', onInstalled2)
+  }, [])
+  useEffect(() => {
+    if (!agreed || standaloneApp) return
+    let dismissedAt = 0
+    try { dismissedAt = Number(localStorage.getItem(INSTALL_DISMISS_KEY) ?? 0) } catch { /* ignore */ }
+    if (Date.now() - dismissedAt < INSTALL_QUIET_MS) return
+    const t = window.setTimeout(() => setShowInstallBubble(true), 2500)
+    return () => window.clearTimeout(t)
+  }, [agreed, standaloneApp])
+  const dismissInstallBubble = () => {
+    setShowInstallBubble(false)
+    try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())) } catch { /* ignore */ }
+  }
+  const tapInstallBubble = async () => {
+    if (installEvt) {
+      installEvt.prompt()
+      const choice = await installEvt.userChoice.catch(() => null)
+      if (choice?.outcome === 'accepted') { setShowInstallBubble(false); toast('正在安装 肥嘟嘟助手') }
+      else dismissInstallBubble()
+    } else {
+      setShowInstallSteps(true)
+    }
+  }
 
   useEffect(() => {
     if (!modelMenu) return
@@ -724,7 +796,7 @@ export default function App() {
         await navigator.clipboard.writeText(`${payload.title}\n\n${payload.text}\n\n${payload.url}`)
         toast('已复制对话内容', { description: '粘贴到任意应用即可分享', duration: 3000 })
       } catch {
-        toast('分享失败', { description: '这个浏览器不支持分享与剪贴板，请手动复制' })
+        toast('分享失败', { description: '当前设备不支持分享与剪贴板，请手动复制' })
       }
     }
   }, [])
@@ -873,7 +945,7 @@ export default function App() {
       await navigator.clipboard.writeText(text)
       toast('已复制')
     } catch {
-      toast('复制失败', { description: '这个浏览器不支持剪贴板，请用「选择文本」手动复制' })
+      toast('复制失败', { description: '当前设备不支持剪贴板，请用「选择文本」手动复制' })
     }
   }, [])
 
@@ -883,7 +955,7 @@ export default function App() {
     if (dsVoiceReady(s)) {
       let stream: MediaStream
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
-      catch { toast('麦克风没授权', { description: '请允许浏览器使用麦克风（需 HTTPS），再重试' }); return }
+      catch { toast('麦克风没授权', { description: '请允许使用麦克风，再重试' }); return }
       setListening(true)
       const handle = recordSegment(stream, { silenceMs: 1200, maxMs: 60000, noSpeechMs: 10000 })
       recRef.current = handle
@@ -906,7 +978,7 @@ export default function App() {
       toast('语音识别需要 API Key', { description: '识别走 DeepSeek 官方接口。去设置填 Key 并关闭演示模式，或直接打字' })
       return
     }
-    if (!srSupported) { toast('这个浏览器不支持语音识别', { description: srHint }); return }
+    if (!srSupported) { toast('当前设备不支持系统原生语音识别', { description: srHint }); return }
     const rec = new SR()
     rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false
     rec.onresult = (e: any) => {
@@ -916,7 +988,7 @@ export default function App() {
     }
     rec.onerror = (e: any) => {
       setListening(false)
-      toast(`语音识别失败（${e.error}）`, { description: '浏览器原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek' })
+      toast(`语音识别失败（${e.error}）`, { description: '系统原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek' })
     }
     rec.onend = () => setListening(false)
     recRef.current = rec; setListening(true)
@@ -943,6 +1015,42 @@ export default function App() {
       }}
       onDelete={deleteConv} onShare={shareConv} />
   )
+
+  if (!agreed) {
+    return (
+      <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
+        <div className="app-bg" aria-hidden />
+        <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
+          <div className="flex flex-col items-center text-center">
+            <img src={LOGO} alt="肥嘟嘟助手" className="size-20 rounded-full object-cover shadow-lg ring-1 ring-black/5" />
+            <h1 className="mt-4 text-[26px] font-bold leading-tight">肥嘟嘟助手</h1>
+            <p className="mt-1 text-[15px] opacity-60">隐私协议与用户协议</p>
+          </div>
+          <GlassCard material="tinted" className="mt-5 min-h-0 flex-1 !rounded-[28px] bg-[var(--secondary-system-background)] p-0">
+            <div className="h-full overflow-y-auto overscroll-contain px-5 py-4">
+              {declined ? (
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <p className="text-[16px] font-medium">需要同意协议后才能使用</p>
+                  <p className="mt-2 text-[14px] leading-relaxed opacity-60">你已选择不同意，肥嘟嘟助手暂时无法为你服务。如改变主意，可重新查看并同意协议。</p>
+                </div>
+              ) : <PrivacyText />}
+            </div>
+          </GlassCard>
+          {declined ? (
+            <GlassButton size="lg" className="mt-4 w-full" onClick={() => setDeclined(false)}>重新查看协议</GlassButton>
+          ) : (
+            <div className="mt-4 flex gap-3">
+              <GlassButton size="lg" className="flex-1" onClick={() => setDeclined(true)}>不同意</GlassButton>
+              <GlassButton size="lg" material="tinted" className="flex-1 !bg-[#0b84ff] text-white"
+                onClick={() => { try { localStorage.setItem(PRIVACY_KEY, '1') } catch { /* ignore */ } setAgreed(true) }}>
+                同意并继续
+              </GlassButton>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
@@ -1010,10 +1118,10 @@ export default function App() {
 
               {!settings.apiKey && !settings.demo && (
                 <div className="mx-auto mt-3 w-full max-w-2xl shrink-0 px-4">
-                  <div className="rounded-3xl bg-white/60 dark:bg-white/10 backdrop-blur-md p-4 text-sm leading-relaxed shadow-sm">
+                  <div className="rounded-3xl bg-[var(--secondary-system-background)] p-4 text-sm leading-relaxed shadow-sm">
                     还没填 DeepSeek API Key。可以去{' '}
                     <a className="font-medium text-sky-600 dark:text-sky-300 underline" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>{' '}
-                    申请后到「设置」填入（只存这台设备浏览器）；或先开演示模式体验界面和语音。
+                    申请后到「设置」填入（只保存在这台设备上）；或先开演示模式体验界面和语音。
                     <div className="mt-3 flex gap-3">
                       <GlassButton size="md" onClick={() => patch({ demo: true })}>开启演示模式</GlassButton>
                       <GlassButton size="md" icon={<KeyRound />} onClick={() => setPage('settings')}>去填 Key</GlassButton>
@@ -1228,7 +1336,7 @@ export default function App() {
             <CallPage settings={settings} incognito={incognito} send={(t, onDelta) => send(t, [], false, onDelta)} />
           )}
           {page === 'settings' && (
-            <SettingsPage settings={settings} patch={patch} installEvt={installEvt}
+            <SettingsPage settings={settings} patch={patch} installEvt={installEvt} onShowPrivacy={() => setShowPrivacy(true)}
               openDrawer={() => setDrawer(true)} />
           )}
         </main>
@@ -1335,6 +1443,61 @@ export default function App() {
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
           className="bottom-tabs" />
       </nav>
+      {showInstallBubble && agreed && !standaloneApp && !kbOpen && !drawer && (
+        <div className="install-bubble fixed inset-x-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-sm md:bottom-6">
+          <GlassCard material="tinted" className="!rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl">
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <img src={LOGO} alt="" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-black/5" />
+              <button className="min-w-0 flex-1 text-left" onClick={tapInstallBubble}>
+                <span className="block text-[15px] font-semibold leading-snug">安装肥嘟嘟助手</span>
+                <span className="block text-[13px] leading-snug opacity-60">添加到主屏幕，像应用一样全屏使用</span>
+              </button>
+              <GlassButton size="md" material="tinted" className="shrink-0 !bg-[#0b84ff] text-white" onClick={tapInstallBubble}>安装</GlassButton>
+              <button aria-label="关闭安装提示" className="grid size-8 shrink-0 place-items-center rounded-full opacity-50 active:bg-black/5 dark:active:bg-white/10" onClick={dismissInstallBubble}>
+                <X className="size-4" />
+              </button>
+            </div>
+          </GlassCard>
+        </div>
+      )}
+      {showPrivacy && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-[2px] sm:items-center" onClick={() => setShowPrivacy(false)}>
+          <GlassCard material="tinted" className="m-4 flex max-h-[85dvh] w-full max-w-md flex-col !rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
+            onClick={(e: any) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 px-5 pb-1 pt-5">
+              <img src={LOGO} alt="" className="size-10 rounded-full object-cover ring-1 ring-black/5" />
+              <div>
+                <p className="text-[17px] font-semibold leading-tight">隐私协议与用户协议</p>
+                <p className="text-[13px] opacity-50">肥嘟嘟助手 · 版本 {APP_VERSION}</p>
+              </div>
+            </div>
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-2"><PrivacyText /></div>
+            <div className="px-5 pb-5 pt-2">
+              <GlassButton size="lg" material="tinted" className="w-full !bg-[#0b84ff] text-white" onClick={() => setShowPrivacy(false)}>知道了</GlassButton>
+            </div>
+          </GlassCard>
+        </div>
+      )}
+      {showInstallSteps && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-[2px] sm:items-center" onClick={() => setShowInstallSteps(false)}>
+          <GlassCard material="tinted" className="m-4 w-full max-w-md !rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
+            onClick={(e: any) => e.stopPropagation()}>
+            <div className="px-5 py-5">
+              <p className="text-[17px] font-semibold">添加到主屏幕</p>
+              <ol className="mt-3 space-y-2 text-left text-[15px] leading-relaxed">
+                {['点底部或顶部的「分享」/「菜单」按钮', '在菜单里选「添加到主屏幕」或「安装应用」', '确认添加，桌面上就有了'].map((t, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#0b84ff] text-[13px] font-semibold text-white">{i + 1}</span>
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ol>
+              <GlassButton size="lg" material="tinted" className="mt-5 w-full !bg-[#0b84ff] text-white"
+                onClick={() => { setShowInstallSteps(false); dismissInstallBubble() }}>知道了</GlassButton>
+            </div>
+          </GlassCard>
+        </div>
+      )}
     </div>
   )
 }
@@ -1520,7 +1683,7 @@ function CallPage({ settings, incognito, send }: {
       }
       rec.onerror = (e: any) => {
         if (st.alive && e.error !== 'aborted') {
-          setSubtitle(`识别失败（${e.error}）。浏览器原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek`)
+          setSubtitle(`识别失败（${e.error}）。系统原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek`)
           toast(`语音识别失败（${e.error}）`, { description: '建议到设置把语音引擎切到 DeepSeek' })
         }
         resolve('')
@@ -1543,15 +1706,15 @@ function CallPage({ settings, incognito, send }: {
       return
     }
     if (!dsVoiceReady(settingsRef.current) && !srSupported) {
-      setSubtitle('这个浏览器不支持语音识别。' + srHint)
-      toast('这个浏览器不支持语音识别', { description: srHint })
+      setSubtitle('当前设备不支持系统原生语音识别。' + srHint)
+      toast('当前设备不支持系统原生语音识别', { description: srHint })
       return
     }
     try {
       st.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     } catch {
-      setSubtitle('麦克风没授权。请允许浏览器使用麦克风（需 HTTPS），再重试。')
-      toast('麦克风没授权', { description: '请允许浏览器使用麦克风（需 HTTPS），再重试' })
+      setSubtitle('麦克风没授权。请允许使用麦克风，再重试。')
+      toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
       return
     }
     st.alive = true; setSecs(0)
@@ -1663,10 +1826,10 @@ function CallPage({ settings, incognito, send }: {
     : phase === 'thinking' ? '思考中…' : '说话中（开口可打断）'
 
   return (
-    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-10 md:pt-10">
+    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-neutral-900 dark:text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-10 md:pt-10">
       <button onClick={() => { if (phase === 'speaking') stopSpeak() }}
         aria-label="打断播报" className="relative mt-4 md:mt-0">
-        <span className="absolute inset-0 -m-8 rounded-full bg-sky-400/50 blur-3xl transition-opacity duration-150"
+        <span className="absolute inset-0 -m-8 rounded-full bg-[#007aff]/25 dark:bg-[#0a84ff]/40 blur-3xl transition-opacity duration-150"
           style={{ opacity: phase === 'speaking' ? 0.8 : phase === 'listening' ? 0.35 + level * 0.65 : inCall ? 0.5 : 0.3 }} />
         <span className={`relative grid size-32 md:size-40 place-items-center overflow-hidden rounded-full bg-white shadow-2xl ring-1 ring-white/30 transition-transform ${phase === 'thinking' ? 'animate-pulse' : ''}`}
           style={{ transform: `scale(${1 + (phase === 'listening' ? level * 0.1 : 0)})` }}>
@@ -1674,16 +1837,16 @@ function CallPage({ settings, incognito, send }: {
         </span>
       </button>
       <h1 className="mt-6 text-[32px] font-semibold leading-tight tracking-tight">{brand}</h1>
-      <p className="mt-1.5 text-[15px] text-white/70">
+      <p className="mt-1.5 text-[15px] text-neutral-500 dark:text-white/70">
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
-      {!showCaps && (subtitle || (settings.demo && !inCall)) && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || '演示模式下语音不可用，请先关闭演示模式并填写 API Key'}</p>}
+      {!showCaps && (subtitle || (settings.demo && !inCall)) && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-neutral-600 dark:text-white/85">{subtitle || '演示模式下语音不可用，请先关闭演示模式并填写 API Key'}</p>}
       {inCall && (
         <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
           <GlassButton size="md" aria-label="字幕" aria-pressed={showCaps}
             material={showCaps ? 'tinted' : 'clear'}
             style={showCaps ? { '--glass-tint': '#ffffff' } as any : undefined}
-            className={`!size-11 rounded-full !px-0 [&_svg]:size-5 ${showCaps ? '!bg-white !text-black' : 'text-white'}`}
+            className={`!size-11 rounded-full !px-0 [&_svg]:size-5 ${showCaps ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
             onClick={() => setShowCaps(v => !v)}>
             <Captions />
           </GlassButton>
@@ -1713,7 +1876,7 @@ function CallPage({ settings, incognito, send }: {
             icon={<Phone />}
             fillClassName="bg-[#34c759] text-white"
             onConfirm={start}
-            className="!w-[264px] !h-[68px] text-[17px] text-white/85 dark:text-white/85 [&_svg]:size-7 [&_[data-glass-slide='thumb']]:size-[60px] [&_[data-glass-slide='label']]:left-[68px] [&_[data-glass-slide='fill']]:h-[76px] [&_[data-glass-slide='fill']]:w-[60px] [&_[data-glass-slide='copy']]:left-[64px] [&_[data-glass-slide='copy']]:h-[68px] [&_[data-glass-slide='bed']]:!bg-black/45"
+            className="!w-[264px] !h-[68px] text-[17px] text-white dark:text-white/85 [&_svg]:size-7 [&_[data-glass-slide='thumb']]:size-[60px] [&_[data-glass-slide='label']]:left-[68px] [&_[data-glass-slide='fill']]:h-[76px] [&_[data-glass-slide='fill']]:w-[60px] [&_[data-glass-slide='copy']]:left-[64px] [&_[data-glass-slide='copy']]:h-[68px] [&_[data-glass-slide='bed']]:!bg-black/45"
           >
             滑动开始对话
           </GlassSlideToConfirm>
@@ -1723,11 +1886,11 @@ function CallPage({ settings, incognito, send }: {
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="麦克风" material={muted ? 'tinted' : 'clear'}
                 style={muted ? { '--glass-tint': '#ffffff' } as any : undefined}
-                className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${muted ? '!bg-white !text-black' : 'text-white'}`}
+                className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${muted ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
                 onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }}>
                 {muted ? <MicOff /> : <Mic />}
               </GlassButton>
-              <span className="text-xs text-white/85">麦克风</span>
+              <span className="text-xs text-neutral-600 dark:text-white/85">麦克风</span>
             </div>
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="挂断" material="tinted" onClick={hangUp}
@@ -1735,16 +1898,16 @@ function CallPage({ settings, incognito, send }: {
                 className="!size-16 rounded-full !px-0 !bg-[#ff3b30] text-white [&_svg]:size-7">
                 <PhoneOff />
               </GlassButton>
-              <span className="text-xs text-white/85">挂断</span>
+              <span className="text-xs text-neutral-600 dark:text-white/85">挂断</span>
             </div>
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="扬声器" material={speaker ? 'tinted' : 'clear'}
                 style={speaker ? { '--glass-tint': '#ffffff' } as any : undefined}
-                className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${speaker ? '!bg-white !text-black' : 'text-white'}`}
+                className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${speaker ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
                 onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v }}>
                 {speaker ? <Volume2 /> : <VolumeX />}
               </GlassButton>
-              <span className="text-xs text-white/85">扬声器</span>
+              <span className="text-xs text-neutral-600 dark:text-white/85">扬声器</span>
             </div>
           </div>
         )}
@@ -1762,9 +1925,9 @@ function platformKind(): 'ios' | 'harmony' | 'android' | 'other' {
   return 'other'
 }
 
-function SettingsPage({ settings, patch, installEvt, openDrawer }: {
+function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }: {
   settings: Settings; patch: (p: Partial<Settings>) => void
-  installEvt: any; openDrawer: () => void
+  installEvt: any; openDrawer: () => void; onShowPrivacy: () => void
 }) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
   const [keyDraft, setKeyDraft] = useState('')
@@ -1781,7 +1944,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   const pasteKey = async () => {
     let text = ''
     try { text = await navigator.clipboard.readText() } catch {
-      toast('读不到剪贴板', { description: '浏览器没给剪贴板权限，请在下方输入框长按粘贴后点保存' }); return
+      toast('读不到剪贴板', { description: '未获得剪贴板权限，请在下方输入框长按粘贴后点保存' }); return
     }
     const key = extractKey(text)
     if (!key) {
@@ -1853,22 +2016,22 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
     setCat(prev => (prev === cur ? prev : cur))
   }
 
-  const group = 'overflow-hidden rounded-[20px] bg-white/70 dark:bg-white/10 backdrop-blur-md shadow-sm'
+  const group = 'overflow-hidden rounded-[20px] bg-[var(--secondary-grouped-background)] shadow-sm'
   const rowCls = 'flex min-h-12 items-center gap-3 px-4 py-2.5'
   const sep = 'border-t border-black/5 dark:border-white/10'
   const label = 'flex-1 text-[16px]'
   const hint = 'px-4 pb-3 text-xs leading-relaxed opacity-55'
 
   const steps: Record<string, string[]> = {
-    ios: ['用 Safari 打开本站（微信/其他 App 内置浏览器不行）', '点底部工具栏的「分享」按钮（方框加向上箭头）', '在菜单里选「添加到主屏幕」', '点右上角「添加」，桌面上就有了'],
-    android: ['用 Chrome / Edge 打开本站', '点右上角「⋮」菜单', '选「安装应用」或「添加到主屏幕」', '确认后桌面上就有了'],
-    harmony: ['用华为浏览器打开本站', '点底部「菜单」', '选「添加到桌面」/「添加书签到桌面」', '确认后桌面上就有了；若提示安装应用，直接点安装'],
-    other: ['用 Chrome / Edge 打开本站', '点地址栏右侧的安装图标，或菜单里的「安装应用」', '确认后桌面/开始菜单里就有了'],
+    ios: ['在 Safari 中打开本应用（不要在微信等 App 内打开）', '点底部工具栏的「分享」按钮（方框加向上箭头）', '在菜单里选「添加到主屏幕」', '点右上角「添加」，桌面上就有了'],
+    android: ['打开本应用', '点右上角「⋮」菜单', '选「安装应用」或「添加到主屏幕」', '确认后桌面上就有了'],
+    harmony: ['打开本应用', '点底部「菜单」', '选「添加到桌面」/「添加书签到桌面」', '确认后桌面上就有了；若提示安装应用，直接点安装'],
+    other: ['打开本应用', '点地址栏右侧的安装图标，或菜单里的「安装应用」', '确认后桌面/开始菜单里就有了'],
   }
   const kindName = { ios: '苹果 iPhone / iPad', android: '安卓', harmony: '鸿蒙', other: '电脑 / 其他' }[kind]
 
   return (
-    <div ref={scrollRef} onScroll={spyCat} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
+    <div ref={scrollRef} onScroll={spyCat} className="settings-bg min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
       {/* 粘性顶栏遮罩横向铺满整个内容区，左右不留空隙 */}
       <div className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:px-5 md:pt-5">
         <div className="mx-auto max-w-2xl">
@@ -1909,7 +2072,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
           <p className={hint}>
             两种方式：复制好 Key 后点「直接粘贴」，会自动识别 sk- 开头的 Key 并保存；或在输入框粘贴/输入后点「保存」。
-            Key 只存在这台设备的浏览器 localStorage，不会上传到本站服务器（本站没有服务器），请求由浏览器直连 DeepSeek。
+            Key 只保存在这台设备上，不会上传到任何服务器，请求直连 DeepSeek。
             没有 Key？去 <a className="underline text-sky-600 dark:text-sky-300" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a> 注册申请。
           </p>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
@@ -1952,10 +2115,10 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
               options={[
                 { value: 'auto', label: '自动' },
                 { value: 'deepseek', label: 'DeepSeek 官方' },
-                { value: 'browser', label: '浏览器原生' },
+                { value: 'browser', label: '系统原生' },
               ]} />
             <p className="text-xs leading-relaxed opacity-55">
-              当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '浏览器原生识别（Chrome 走 Google，大陆可能失败）' : 'DeepSeek 官方识别+朗读，大陆直连可用'}
+              当前状态：{settings.demo ? '演示模式，语音不可用' : !settings.apiKey ? '未填 API Key，语音不可用' : settings.voiceEngine === 'browser' ? '系统原生识别（大陆可能失败）' : 'DeepSeek 官方识别+朗读，大陆直连可用'}
               。识别约0.39元/小时语音，朗读约3元/万字（限时价，以官网为准）。
             </p>
           </div>
@@ -1974,7 +2137,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
                 ...voices.map(v => ({ value: v.voiceURI, label: `系统 · ${v.name}` })),
               ]} />
           </div>
-          {voices.length === 0 && <p className={hint}>没检测到中文音色，将使用系统默认语音。Edge / Safari 的中文音色通常更全。</p>}
+          {voices.length === 0 && <p className={hint}>没检测到中文音色，将使用系统默认语音。</p>}
           <div className={`${rowCls} ${sep}`}>
             <RangeSlider label="语速" size="md" showValue={false} min={5} max={20} step={1}
               value={Math.round(settings.rate * 10)}
@@ -2042,8 +2205,8 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
                     ))}
                   </ol>
                   <p className="text-left text-xs leading-relaxed opacity-55">
-                    苹果：Safari 分享 → 添加到主屏幕。安卓：Chrome 菜单 → 安装应用。
-                    鸿蒙：华为浏览器菜单 → 添加到桌面。装好后从桌面图标打开，全屏运行。
+                    苹果：分享 → 添加到主屏幕。安卓：菜单 → 安装应用。
+                    鸿蒙：菜单 → 添加到桌面。装好后从桌面图标打开，全屏运行。
                   </p>
                   <GlassDialogFooter>
                     <GlassDialogClose variant="solid">知道了</GlassDialogClose>
@@ -2052,12 +2215,19 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
               </GlassDialog>
             )}
             <p className="text-xs leading-relaxed opacity-55">
-              支持苹果（Safari 添加到主屏幕）、安卓（Chrome 一键安装）、鸿蒙（华为浏览器添加到桌面）。
-              {installEvt ? '你的浏览器支持一键安装，点上面按钮即可。' : '你的浏览器没有给出一键安装入口，点按钮看对应步骤。'}
+              支持苹果添加到主屏幕、安卓一键安装、鸿蒙添加到桌面。
+              {installEvt ? '当前设备支持一键安装，点上面按钮即可。' : '当前设备未提供一键安装入口，点按钮看对应步骤。'}
             </p>
           </div>
         </section>
         </>)}
+
+        <footer className="px-4 pb-2 pt-10 text-center">
+          <p className="text-[13px] opacity-50">肥嘟嘟助手 · 版本 {APP_VERSION}</p>
+          <p className="mt-1 text-[13px] opacity-50">© 树洞开发组 版权所有</p>
+          <p className="mt-1 text-[13px] opacity-50">接口来自 DeepSeek</p>
+          <button className="mt-2 text-[13px] text-[#007aff] dark:text-[#0a84ff]" onClick={onShowPrivacy}>隐私协议与用户协议</button>
+        </footer>
       </div>
     </div>
   )
