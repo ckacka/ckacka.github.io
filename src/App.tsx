@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassCard, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
@@ -140,6 +140,9 @@ function fmtListTime(ts: number) {
 
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 const srSupported = !!SR
+// 微信内置环境等旧内核可能没有 speechSynthesis，直接引用会抛错导致整页白屏，一律走守卫
+const getSynth = (): SpeechSynthesis | undefined =>
+  typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : undefined
 // 语音识别走 DeepSeek 官方 ASR（与对话同一个 Key、大陆直连），不再依赖 Chrome 的 Google 识别服务
 const srHint = '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；朗读走 DeepSeek 音色（stella 女声 / tide 男声）。没填 Key 或演示模式时语音不可用。'
 const dsVoiceReady = (s: Settings) => !!s.apiKey && !s.demo && s.voiceEngine !== 'browser'
@@ -240,17 +243,21 @@ function stopSpeak() {
   speakSeq++
   try { currentAudio?.pause() } catch { /* noop */ }
   currentAudio = null
-  try { speechSynthesis.cancel() } catch { /* noop */ }
+  try { getSynth()?.cancel() } catch { /* noop */ }
   const done = speakDone; speakDone = null; done?.()
 }
 function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1) {
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text.replace(/[*#`>_-]/g, '').slice(0, 600))
-  u.lang = 'zh-CN'; u.rate = s.rate; u.pitch = s.pitch; u.volume = volume
-  const v = speechSynthesis.getVoices().find(v => v.voiceURI === s.voiceURI)
-  if (v) u.voice = v
-  if (onend) { u.onend = onend; u.onerror = onend }
-  speechSynthesis.speak(u)
+  const synth = getSynth()
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { onend?.(); return }
+  try {
+    synth.cancel()
+    const u = new SpeechSynthesisUtterance(text.replace(/[*#`>_-]/g, '').slice(0, 600))
+    u.lang = 'zh-CN'; u.rate = s.rate; u.pitch = s.pitch; u.volume = volume
+    const v = synth.getVoices().find(v => v.voiceURI === s.voiceURI)
+    if (v) u.voice = v
+    if (onend) { u.onend = onend; u.onerror = onend }
+    synth.speak(u)
+  } catch { onend?.() }
 }
 function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   stopSpeak()
@@ -482,6 +489,37 @@ function PrivacyText() {
       <p className="mt-6 text-center text-[13px] opacity-50">© 树洞开发组 版权所有 · 接口来自 DeepSeek</p>
     </div>
   )
+}
+
+// 全局错误边界：某一页渲染崩溃时显示可恢复提示，绝不整页白屏（微信等旧内核兜底）
+export class ErrorBoundary extends Component<
+  { children: ReactNode; onBack?: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(err: unknown) { console.error('[肥嘟嘟助手] 页面渲染异常', err) }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center text-neutral-900 dark:text-white">
+        <p className="text-[17px] font-semibold">这个页面显示异常</p>
+        <p className="max-w-sm text-sm leading-relaxed opacity-60">
+          当前环境对部分功能支持不完整，已为你拦住异常，其它页面仍可正常使用。
+        </p>
+        <div className="mt-2 flex gap-3">
+          <button className="rounded-full bg-black/5 px-5 py-2.5 text-[15px] font-medium dark:bg-white/10"
+            onClick={() => { this.setState({ failed: false }); this.props.onBack?.() }}>
+            返回对话
+          </button>
+          <button className="rounded-full bg-[#0b84ff] px-5 py-2.5 text-[15px] font-medium text-white"
+            onClick={() => window.location.reload()}>
+            重新加载
+          </button>
+        </div>
+      </div>
+    )
+  }
 }
 
 export default function App() {
@@ -1071,6 +1109,7 @@ export default function App() {
         )}
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col" style={drawer && !isDesktop ? { visibility: 'hidden' } : undefined}>
+          <ErrorBoundary key={page} onBack={() => setPage('chat')}>
           {page === 'chat' && (
             <>
               <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
@@ -1339,6 +1378,7 @@ export default function App() {
             <SettingsPage settings={settings} patch={patch} installEvt={installEvt} onShowPrivacy={() => setShowPrivacy(true)}
               openDrawer={() => setDrawer(true)} />
           )}
+          </ErrorBoundary>
         </main>
       </div>
       {bubbleMenu && msgs[bubbleMenu.idx] && (() => {
@@ -1976,9 +2016,15 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
     }
   }, [])
   useEffect(() => {
-    const upd = () => setVoices(speechSynthesis.getVoices().filter(v => v.lang.startsWith('zh')))
-    upd(); speechSynthesis.addEventListener('voiceschanged', upd)
-    return () => speechSynthesis.removeEventListener('voiceschanged', upd)
+    // 微信等环境可能没有 speechSynthesis：没有就保持空音色列表，绝不能抛错白屏
+    const synth = getSynth()
+    if (!synth) return
+    const upd = () => {
+      try { setVoices(synth.getVoices().filter(v => v.lang.startsWith('zh'))) } catch { /* ignore */ }
+    }
+    upd()
+    try { synth.addEventListener?.('voiceschanged', upd) } catch { /* ignore */ }
+    return () => { try { synth.removeEventListener?.('voiceschanged', upd) } catch { /* ignore */ } }
   }, [])
 
   const install = async () => {
