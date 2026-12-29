@@ -956,7 +956,7 @@ export default function App() {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col" style={drawer && !isDesktop ? { visibility: 'hidden' } : undefined}>
           {page === 'chat' && (
             <>
-              <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+              <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
                 <div className="mx-auto flex max-w-2xl items-center gap-2.5">
                   <span className="flex w-[108px] shrink-0 justify-start">
                     <span className="md:hidden">
@@ -1345,29 +1345,30 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
       c.msgs.some(m => m.content.toLowerCase().includes(kw)))
   }, [convs, q])
   return (
-    <div className="sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4">
+    <div className="sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4">
       {/* 形象胶囊与搜索框同宽同高（40px）、左右边缘齐平 */}
       <div data-brand-capsule="" className="flex h-10 w-full items-center gap-2 rounded-full bg-black/5 pl-4 pr-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
         <p className="min-w-0 truncate text-[15px] font-semibold leading-none">{brand}</p>
         <p className="ml-auto shrink-0 text-xs leading-none opacity-55">{model}</p>
         <button type="button" aria-label="新对话" title="新对话" onClick={onNew}
-          className="grid size-8 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15"
+          className="grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15"
           style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
           <SquarePen className="size-4" />
         </button>
       </div>
-      <div className="mt-2.5">
+      <div className="mt-2">
         <GlassInput size="md" className="w-full" value={q} placeholder="搜索对话"
           start={<Search />} clearLabel="清除搜索"
           onChange={(e: any) => setQ(e.target.value)} />
       </div>
-      <div className="mt-2.5 hidden md:block">
+      <div className="mt-2 hidden md:block">
         {/* 桌面导航横排胶囊：与形象胶囊、搜索框同宽齐平（40px），选中态与手机底栏一致 */}
         <GlassTabs aria-label="页面" size="md" value={page} onValueChange={setPage} options={nav}
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
           className="sidebar-nav-tabs w-full [&_[role=radio]]:flex-1" />
       </div>
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <h2 className="mb-1 mt-5 px-3 text-[13px] font-medium uppercase tracking-wide opacity-50">对话</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {list.length === 0 && (
           <p className="px-2 py-8 text-center text-sm opacity-50">
             {q ? '没有匹配的对话' : '暂无历史对话'}
@@ -1378,7 +1379,7 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
           const activeRow = c.id === activeId && page === 'chat'
           return (
             <div key={c.id}
-              className={`group flex items-start gap-3 rounded-2xl px-3 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
+              className={`group flex min-h-11 items-start gap-3 rounded-2xl px-3 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
               <button className="min-w-0 flex-1 text-left" onClick={() => onPick(c.id)}>
                 <span className="block min-w-0">
                   <span className="flex items-baseline gap-2">
@@ -1393,9 +1394,9 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
                 </span>
               </button>
               <span className="flex shrink-0 flex-col gap-3">
-                <GlassButton size="sm" aria-label="分享对话" icon={<Share />} className="w-9 px-0" onClick={() => onShare(c)} />
+                <GlassButton size="sm" aria-label="分享对话" icon={<Share />} className="size-11 px-0" onClick={() => onShare(c)} />
                 <GlassDialog alert>
-                  <GlassDialogTrigger size="sm" icon={<Trash2 />} aria-label="删除对话" className="w-9 px-0" />
+                  <GlassDialogTrigger size="sm" icon={<Trash2 />} aria-label="删除对话" className="size-11 px-0" />
                   <GlassDialogContent>
                     <GlassDialogTitle>删除这个对话？</GlassDialogTitle>
                     <GlassDialogDescription>
@@ -1748,21 +1749,21 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   const kindName = { ios: '苹果 iPhone / iPad', android: '安卓', harmony: '鸿蒙', other: '电脑 / 其他' }[kind]
 
   return (
-    <div ref={scrollRef} onScroll={spyCat} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
+    <div ref={scrollRef} onScroll={spyCat} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 md:pb-8">
       <div className="mx-auto max-w-2xl">
         <div className="settings-head sticky top-0 z-20 -mx-4 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:pt-5">
           <div className="flex items-center gap-2.5">
             <span className="md:hidden">
               <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
             </span>
-            <h1 className="text-[28px] font-bold">设置</h1>
+            <h1 className="text-[34px] font-bold leading-tight">设置</h1>
           </div>
           <GlassTabs aria-label="设置分类" size="md" value={cat} onValueChange={jumpCat} options={cats}
             highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
             className="settings-tabs mt-2.5 w-full [&_[role=radio]]:flex-1" />
         </div>
 
-        <h2 ref={el => { secRefs.current.deepseek = el }} className="mb-1.5 mt-5 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
+        <h2 ref={el => { secRefs.current.deepseek = el }} className="mb-2 mt-6 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3`}>
             <span className="flex items-center gap-2 text-[16px]"><KeyRound className="size-4.5 opacity-60" /> API Key
@@ -1820,7 +1821,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
         </section>
 
-        <h2 ref={el => { secRefs.current.voice = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
+        <h2 ref={el => { secRefs.current.voice = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="语音引擎" className="!w-full"
@@ -1878,7 +1879,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           <p className={hint}>{srHint}</p>
         </section>
 
-        <h2 ref={el => { secRefs.current.look = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
+        <h2 ref={el => { secRefs.current.look = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
         <section className={group}>
           <div className={rowCls}>
             <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 深色模式</span>
@@ -1888,7 +1889,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
         </section>
 
         {!standalone && (<>
-        <h2 ref={el => { secRefs.current.app = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
+        <h2 ref={el => { secRefs.current.app = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3.5`}>
             <span className="flex items-center gap-2 text-[16px]">
