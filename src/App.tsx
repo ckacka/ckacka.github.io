@@ -4,7 +4,8 @@ import { GlassCard, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-g
 import { Btn } from './independent-button'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
-import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
+import { GlassToaster, toast as glassToast } from '@/components/liquid-glass/glass-toast'
+import { playSfx, setSfxEnabled } from './sfx'
 import {
   GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription,
   GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger,
@@ -22,6 +23,15 @@ import {
 } from 'lucide-react'
 import { LOGO } from './logo'
 
+// 通知统一走本地 wrapper：弹出时播系统音效（失败类低沉双音，其余柔和上扬）；
+// 下载完成自带成功音，置 muteNextToastSound 跳过通知音避免叠音。
+let muteNextToastSound = false
+const toast = (...args: Parameters<typeof glassToast>) => {
+  if (muteNextToastSound) muteNextToastSound = false
+  else playSfx(/失败|没听清|不支持|需要|还没|不像|读不到|没有/.test(String(args[0] ?? '')) ? 'error' : 'notify')
+  return glassToast(...args)
+}
+
 type Att = {
   id: string; kind: 'image' | 'file'; name: string; size: number
   dataUrl?: string; text?: string
@@ -34,7 +44,7 @@ type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; rate: number
   dark: boolean; autoDark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
-  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: string; pitch: number
+  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: string; pitch: number; sfx: boolean
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const APP_VERSION = '1.0.0'
@@ -52,7 +62,7 @@ const getSynth = (): SpeechSynthesis | null => {
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-flash', rate: 1,
-  dark: false, autoDark: true, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella', pitch: 1,
+  dark: false, autoDark: true, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella', pitch: 1, sfx: true,
 }
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
 function modelContent(m: Msg, extra = ''): unknown {
@@ -629,6 +639,7 @@ function downloadArtifact(code: string, language: string, format: DownloadFormat
   a.download = filename
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 4000)
+  playSfx('download'); muteNextToastSound = true
   toast(`已下载 ${filename}`)
 }
 function CodeBlock({ lang, code, nameHint }: { lang: string; code: string; nameHint?: string }) {
@@ -914,6 +925,7 @@ export default function App() {
   const voiceCancelRef = useRef(false)
 
   const openBubbleMenu = useCallback((idx: number, el: HTMLElement) => {
+    playSfx('pop')
     const r = el.getBoundingClientRect()
     setBubbleMenu({ idx, top: r.top, bottom: r.bottom, left: r.left, right: r.right })
   }, [])
@@ -961,6 +973,24 @@ export default function App() {
   const msgs = incognito ? incogMsgs : (active?.msgs ?? [])
 
   useEffect(() => { localStorage.setItem(LS.set, JSON.stringify(settings)) }, [settings])
+  useEffect(() => { setSfxEnabled(settings.sfx) }, [settings.sfx])
+  // 全局交互音效：按钮点击/页签切换/开关切换（data-sfx="off" 的按钮自带专属音，跳过）
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as Element | null
+      if (!t || typeof t.closest !== 'function') return
+      if (t.closest('[data-sfx="off"]')) return
+      const sw = t.closest('[role="switch"]')
+      if (sw) { playSfx(sw.getAttribute('aria-checked') === 'true' ? 'toggleOff' : 'toggleOn'); return }
+      const tab = t.closest('[role="radio"], [role="tab"]')
+      if (tab) { if (tab.getAttribute('aria-checked') !== 'true') playSfx('tab'); return }
+      if (t.closest('[role="slider"]')) { playSfx('tap'); return }
+      const btn = t.closest('button, [role="menuitem"], [role="menuitemradio"], [role="option"], a[href]')
+      if (btn && !(btn as HTMLButtonElement).disabled) playSfx('tap')
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    return () => window.removeEventListener('pointerdown', onPointerDown, true)
+  }, [])
   useEffect(() => {
     try { localStorage.setItem(LS.convs, JSON.stringify(convs.slice(0, 100))) }
     catch { /* 图片附件可能超配额，忽略本次保存 */ }
@@ -1268,8 +1298,10 @@ export default function App() {
           patchLast({ sources, serverToolCalls })
         },
       }, ctrl.signal, searchContext, { voice: !autoSpeak })
-      if (autoSpeak && settingsRef.current.autoSpeak && out && !ctrl.signal.aborted)
-        speak(out, settingsRef.current)
+      if (autoSpeak && out && !ctrl.signal.aborted) {
+        if (settingsRef.current.autoSpeak) speak(out, settingsRef.current)
+        else playSfx('receive')
+      }
       return out
     } catch (e: any) {
       const msg = `出错了：${e?.message ?? e}`
@@ -1282,6 +1314,7 @@ export default function App() {
   const send = useCallback(async (text: string, atts: Att[] = [], autoSpeak = true, onDelta?: (t: string) => void): Promise<string> => {
     const q = text.trim()
     if (!q && !atts.length) return ''
+    if (autoSpeak) playSfx('send')
     const now = Date.now()
     const userMsg: Msg = { role: 'user', content: q, ts: now, ...(atts.length ? { atts } : {}) }
     if (incognitoRef.current) {
@@ -1762,7 +1795,7 @@ export default function App() {
                       className="w-12 px-0 rounded-full bg-[#0b84ff] text-white"
                       onClick={() => { void toggleVoiceInput() }} />
                   ) : hasText ? (
-                    <Btn size="lg" aria-label="发送" icon={<ArrowUp />} material="tinted"
+                    <Btn size="lg" aria-label="发送" data-sfx="off" icon={<ArrowUp />} material="tinted"
                       style={{ '--glass-tint': '#0b84ff' } as any}
                       className="w-12 px-0 rounded-full bg-[#0b84ff] text-white"
                       onClick={() => {
@@ -2248,7 +2281,7 @@ function CallPage({ settings, incognito, send }: {
       toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
       return
     }
-    st.alive = true; setSecs(0)
+    st.alive = true; setSecs(0); playSfx('callStart')
     try {
       const ctx = new AudioContext(); st.ctx = ctx
       const src = ctx.createMediaStreamSource(st.stream)
@@ -2422,7 +2455,7 @@ function CallPage({ settings, incognito, send }: {
               <span className="text-xs text-neutral-600 dark:text-white/85">{muted ? '取消静音' : '静音'}</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <Btn size="xl" aria-label="挂断" material="tinted" onClick={hangUp}
+              <Btn size="xl" aria-label="挂断" data-sfx="off" material="tinted" onClick={() => { playSfx('hangup'); hangUp() }}
                 style={{ '--glass-tint': '#ff3b30' } as any}
                 className="w-16 rounded-full px-0 bg-[#ff3b30] text-white">
                 <PhoneOff />
@@ -2684,6 +2717,12 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.autoSpeak} onChange={v => patch({ autoSpeak: v })} />
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <span className={label}>系统音效
+            </span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.sfx} onChange={v => { patch({ sfx: v }); if (v) { setSfxEnabled(true); playSfx('toggleOn') } }} />
           </div>
           <div className={`${rowCls} ${sep}`}>
             <Btn size="md" icon={<Play />}
