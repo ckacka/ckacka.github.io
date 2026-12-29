@@ -938,7 +938,7 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70]"
+      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70] !w-[min(19rem,calc(100vw-8rem))]"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -956,7 +956,7 @@ export default function App() {
           {page === 'chat' && (
             <>
               <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
-                <div className="mx-auto flex max-w-2xl items-center gap-2">
+                <div className="mx-auto flex max-w-2xl items-center gap-2.5">
                   <span className="flex w-[108px] shrink-0 justify-start">
                     <span className="md:hidden">
                       <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />}
@@ -1291,9 +1291,6 @@ export default function App() {
               </div>
               <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
               <div className="flex items-center gap-3 px-4 py-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 dark:bg-white/10">
-                  <Globe className={`size-5 ${settings.webSearch ? 'text-[#0b84ff]' : 'opacity-50'}`} />
-                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium leading-tight">联网搜索</span>
                   <span className="block text-xs leading-tight opacity-50">服务端搜索不另计费 · 图片搜索约0.005元/次</span>
@@ -1348,25 +1345,23 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
   }, [convs, q])
   return (
     <div className="sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4">
-      <div className="flex items-center gap-2.5 px-1.5">
-        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-md ring-1 ring-black/5">
-          <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />
-        </span>
-        <div className="min-w-0">
-          <p className="font-semibold leading-tight">{brand}</p>
-          <p className="text-xs opacity-55">{model}</p>
-        </div>
-        <span className="ml-auto">
-          <GlassButton size="md" aria-label="新对话" icon={<SquarePen />} onClick={onNew} />
-        </span>
+      {/* 形象胶囊与搜索框同宽同高（40px）、左右边缘齐平 */}
+      <div data-brand-capsule="" className="flex h-10 w-full items-center gap-2 rounded-full bg-black/5 pl-4 pr-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
+        <p className="min-w-0 truncate text-[15px] font-semibold leading-none">{brand}</p>
+        <p className="ml-auto shrink-0 text-xs leading-none opacity-55">{model}</p>
+        <button type="button" aria-label="新对话" title="新对话" onClick={onNew}
+          className="grid size-8 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15"
+          style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
+          <SquarePen className="size-4" />
+        </button>
       </div>
-      <div className="mt-3 hidden md:block">
-        <GlassTabs aria-label="页面" orientation="vertical" size="md" value={page} onValueChange={setPage} options={nav} />
-      </div>
-      <div className="mt-3">
+      <div className="mt-2.5">
         <GlassInput size="md" className="w-full" value={q} placeholder="搜索对话"
           start={<Search />} clearLabel="清除搜索"
           onChange={(e: any) => setQ(e.target.value)} />
+      </div>
+      <div className="mt-2.5 hidden md:block">
+        <GlassTabs aria-label="页面" orientation="vertical" size="md" className="w-full" value={page} onValueChange={setPage} options={nav} />
       </div>
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {list.length === 0 && (
@@ -1379,12 +1374,9 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
           const activeRow = c.id === activeId && page === 'chat'
           return (
             <div key={c.id}
-              className={`group flex items-start gap-2.5 rounded-2xl px-2.5 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
-              <button className="flex min-w-0 flex-1 items-start gap-2.5 text-left" onClick={() => onPick(c.id)}>
-                <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-1 ring-black/5">
-                  <img src={LOGO} alt="" className="size-full object-cover" />
-                </span>
-                <span className="min-w-0 flex-1">
+              className={`group flex items-start gap-3 rounded-2xl px-3 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
+              <button className="min-w-0 flex-1 text-left" onClick={() => onPick(c.id)}>
+                <span className="block min-w-0">
                   <span className="flex items-baseline gap-2">
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{c.title}</span>
                     <span className={`shrink-0 text-[11px] ${activeRow ? 'text-white/75' : 'opacity-45'}`}>
@@ -1396,10 +1388,10 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
                   </span>
                 </span>
               </button>
-              <span className="flex shrink-0 flex-col gap-2.5">
-                <GlassButton size="sm" aria-label="分享对话" icon={<Share />} onClick={() => onShare(c)} />
+              <span className="flex shrink-0 flex-col gap-3">
+                <GlassButton size="sm" aria-label="分享对话" icon={<Share />} className="w-9 px-0" onClick={() => onShare(c)} />
                 <GlassDialog alert>
-                  <GlassDialogTrigger size="sm" icon={<Trash2 />} aria-label="删除对话" />
+                  <GlassDialogTrigger size="sm" icon={<Trash2 />} aria-label="删除对话" className="w-9 px-0" />
                   <GlassDialogContent>
                     <GlassDialogTitle>删除这个对话？</GlassDialogTitle>
                     <GlassDialogDescription>
@@ -1696,6 +1688,34 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
     if (choice?.outcome === 'accepted') toast('正在安装 ckacka助手')
   }
 
+  const cats = [
+    { value: 'deepseek', label: '模型' },
+    { value: 'voice', label: '语音' },
+    { value: 'look', label: '外观' },
+    { value: 'app', label: '应用' },
+  ]
+  const [cat, setCat] = useState('deepseek')
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const secRefs = useRef<Record<string, HTMLElement | null>>({})
+  const jumpUntil = useRef(0)
+  const jumpCat = (v: string) => {
+    jumpUntil.current = Date.now() + 1400
+    setCat(v)
+    secRefs.current[v]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const spyCat = () => {
+    const box = scrollRef.current
+    if (!box) return
+    if (Date.now() < jumpUntil.current) return
+    const top = box.getBoundingClientRect().top
+    let cur = 'deepseek'
+    for (const c of cats) {
+      const el = secRefs.current[c.value]
+      if (el && el.getBoundingClientRect().top - top <= box.clientHeight * 0.6) cur = c.value
+    }
+    setCat(prev => (prev === cur ? prev : cur))
+  }
+
   const group = 'overflow-hidden rounded-[20px] bg-white/70 dark:bg-white/10 backdrop-blur-md shadow-sm'
   const rowCls = 'flex min-h-12 items-center gap-3 px-4 py-2.5'
   const sep = 'border-t border-black/5 dark:border-white/10'
@@ -1711,16 +1731,21 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   const kindName = { ios: '苹果 iPhone / iPad', android: '安卓', harmony: '鸿蒙', other: '电脑 / 其他' }[kind]
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+    <div ref={scrollRef} onScroll={spyCat} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
       <div className="mx-auto max-w-2xl">
-        <div className="flex items-center gap-2">
-          <span className="md:hidden">
-            <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
-          </span>
-          <h1 className="text-[28px] font-bold">设置</h1>
+        <div className="settings-head sticky top-0 z-20 -mx-4 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:pt-5">
+          <div className="flex items-center gap-2.5">
+            <span className="md:hidden">
+              <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
+            </span>
+            <h1 className="text-[28px] font-bold">设置</h1>
+          </div>
+          <GlassTabs aria-label="设置分类" size="md" value={cat} onValueChange={jumpCat} options={cats}
+            highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
+            className="settings-tabs mt-2.5 w-full [&_[role=radio]]:flex-1" />
         </div>
 
-        <h2 className="mb-1.5 mt-5 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
+        <h2 ref={el => { secRefs.current.deepseek = el }} className="mb-1.5 mt-5 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3`}>
             <span className="flex items-center gap-2 text-[16px]"><KeyRound className="size-4.5 opacity-60" /> API Key
@@ -1778,7 +1803,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
         </section>
 
-        <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
+        <h2 ref={el => { secRefs.current.voice = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="语音引擎" className="!w-full"
@@ -1838,7 +1863,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           <p className={hint}>{srHint}</p>
         </section>
 
-        <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
+        <h2 ref={el => { secRefs.current.look = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
         <section className={group}>
           <div className={rowCls}>
             <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 深色模式</span>
@@ -1847,7 +1872,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
         </section>
 
-        <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
+        <h2 ref={el => { secRefs.current.app = el }} className="mb-1.5 mt-6 scroll-mt-36 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3.5`}>
             <span className="flex items-center gap-2 text-[16px]">
