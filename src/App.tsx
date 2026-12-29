@@ -1674,6 +1674,13 @@ export default function App() {
   }, [])
 
   const newConv = useCallback(() => {
+    const active = convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]
+    const alreadyNew = incognitoRef.current ? incogRef.current.length === 0 : (active?.msgs.length ?? 0) === 0
+    if (alreadyNew) {
+      setPage('chat'); setDrawer(false)
+      toast('您当前已经在新对话里面了')
+      return
+    }
     if (incognitoRef.current) { setIncognito(false); setIncogMsgs([]) }
     const now = Date.now()
     const c: Conv = { id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }
