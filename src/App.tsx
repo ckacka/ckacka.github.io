@@ -17,7 +17,7 @@ import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
   ArrowDown, ArrowUp, Brain, Captions, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
-  KeyRound, MessageCircle, Mic, MicOff, PanelLeft, Phone, PhoneOff, Play, Plus,
+  KeyRound, MessageCircle, Mic, MicOff, PanelLeft, Phone, Play, Plus,
   Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
@@ -329,29 +329,17 @@ let currentAudio: HTMLAudioElement | null = null
 let speakSeq = 0
 let speakDone: (() => void) | null = null
 let ttsAbort: AbortController | null = null
-// 通话扬声器/听筒输出：旧版只把音量系数传给「下一句」speak()，正在播放的
-// 音频和正在合成的 TTS 都不受影响，按了像没按（失效）。改为全局输出增益：
-// 切换立即作用于当前播放的音频，后续每句在创建音频时读取最新值；同时在
-// 支持的设备上用 setSinkId 真正切换扬声器/听筒路由（枚举不到就只靠增益）。
+// 通话扬声器按钮：声音开/直接静音切换（不是扬声器/听筒路由）。
+// 静音时当前播放立即无声（系统音色暂停），后续 speak() 直接跳过不合成不播放；
+// 再点恢复播放声音，当前音频音量立即恢复。按钮名始终「扬声器」，只换图标。
 let outputGain = 1
-let outputSinkId = ''
-async function applyOutputRoute(speakerOn: boolean) {
-  try {
-    const md = navigator.mediaDevices
-    if (!md?.enumerateDevices) return
-    const outs = (await md.enumerateDevices()).filter(d => d.kind === 'audiooutput')
-    const pick = outs.find(d => speakerOn
-      ? /speaker|扬声器/i.test(d.label)
-      : /earpiece|receiver|听筒/i.test(d.label))
-    outputSinkId = pick?.deviceId ?? ''
-    const a = currentAudio as (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null
-    if (a?.setSinkId) await a.setSinkId(outputSinkId)
-  } catch { /* 路由不可用时靠增益，状态照常切换 */ }
-}
 function setSpeakerOutput(on: boolean) {
-  outputGain = on ? 1 : 0.12
+  outputGain = on ? 1 : 0
   if (currentAudio) currentAudio.volume = outputGain
-  void applyOutputRoute(on)
+  try {
+    const synth = getSynth()
+    if (synth) { if (on) synth.resume(); else if (synth.speaking) synth.pause() }
+  } catch { /* 系统语音不可用时忽略 */ }
 }
 function listSystemVoices(): SpeechSynthesisVoice[] {
   const synth = getSynth()
@@ -407,6 +395,8 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
     .replace(/`[^`\n]*`/g, ' ')
   const clean = noCode.replace(/[*#`>_-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 1500)
   if (!clean) { onend?.(); return }
+  // 扬声器静音：后续不合成、不播放，直接收尾让通话队列继续
+  if (outputGain === 0) { speakDone = null; onend?.(); return }
   // 选了系统音色且在系统浏览器：直接用系统语音朗读
   if (s.dsVoice.startsWith('sys:') && canSystemVoice) {
     if (speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain)) return
@@ -449,12 +439,10 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
         if (!blob.size) { if (attempt < 2) continue; throw new Error('empty-audio') }
         const url = URL.createObjectURL(blob)
         const audio = new Audio(url)
-        // 创建时读最新扬声器状态：合成期间切换也生效，不用等下一句
+        // 创建时读最新扬声器开/静音状态：合成期间切换也生效
         audio.volume = volume * outputGain
         audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
         currentAudio = audio
-        const sinkable = audio as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }
-        if (outputSinkId && sinkable.setSinkId) sinkable.setSinkId(outputSinkId).catch(() => {})
         const cleanup = () => { try { URL.revokeObjectURL(url) } catch { /* noop */ } }
         // 播放看门狗：ended 不触发（解码卡死/被系统打断）时按文本长度估时兜底收尾
         const wd = window.setTimeout(() => { cleanup(); finish() },
@@ -2612,7 +2600,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
 
   const inCall = phase !== 'idle'
   const timer = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
-  const phaseText = !inCall ? '语音'
+  const phaseText = !inCall ? '语音对话'
     : muted ? '已静音'
     : phase === 'listening' ? '聆听中'
     : phase === 'thinking' ? '思考中…' : '说话中（开口可打断）'
@@ -2660,17 +2648,20 @@ function CallPage({ settings, incognito, send, abortSend }: {
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
-          <div className="w-[264px]" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
+          <div className="flex h-16 w-[264px] items-center justify-center" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
+          <div className="w-[230px] shrink-0 origin-center scale-[1.15]">
           <GlassSlideToConfirm
             size="lg"
+            shimmer={false}
             fillClassName="bg-[#34c759] text-white"
             pendingLabel="正在接通"
             successLabel="已接通"
             disabled={settings.demo}
             onConfirm={start}
           >
-            滑动开始对话
+            滑动对话
           </GlassSlideToConfirm>
+          </div>
           </div>
         ) : (
           <div className="flex items-start gap-10">
@@ -2687,18 +2678,18 @@ function CallPage({ settings, incognito, send, abortSend }: {
               <Btn size="xl" aria-label="挂断" data-sfx="off" material="tinted" onClick={() => { playSfx('hangup'); hangUp() }}
                 style={{ '--glass-tint': '#ff3b30' } as any}
                 className="w-16 rounded-full px-0 bg-[#ff3b30] text-white">
-                <PhoneOff />
+                <Phone className="rotate-[135deg]" />
               </Btn>
               <span className="text-xs text-neutral-600 dark:text-white/85">挂断</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <Btn size="xl" aria-label={speaker ? '扬声器已开，点按切换听筒' : '听筒，点按切换扬声器'} aria-pressed={speaker} material={speaker ? 'tinted' : 'clear'}
+              <Btn size="xl" aria-label={speaker ? '扬声器已开，点按静音' : '扬声器已静音，点按播放声音'} aria-pressed={speaker} material={speaker ? 'tinted' : 'clear'}
                 style={speaker ? { '--glass-tint': '#ffffff' } as any : undefined}
                 className={`w-16 rounded-full px-0 ${speaker ? 'bg-white text-black' : 'text-neutral-700 dark:text-white'}`}
                 onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v; setSpeakerOutput(v) }}>
                 {speaker ? <Volume2 /> : <VolumeX />}
               </Btn>
-              <span className="text-xs text-neutral-600 dark:text-white/85">{speaker ? '扬声器' : '听筒'}</span>
+              <span className="text-xs text-neutral-600 dark:text-white/85">扬声器</span>
             </div>
           </div>
         )}
