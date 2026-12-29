@@ -116,19 +116,6 @@ body{background:var(--system-background)}
 .bubble-assistant{background:#e5e5ea}
 .dark .bubble-assistant{background:#2c2c2e;color:#fff}
 
-/* bottom tab bar: light mode needs clear capsule/selected contrast over the colourful backdrop */
-.bottom-tabs{background:rgb(242 242 247/.88)!important;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 10px 32px rgb(0 0 0/.2),inset 0 0 0 1px rgb(0 0 0/.12)}
-.dark .bottom-tabs{background:rgb(30 30 34/.82)!important;box-shadow:0 8px 28px rgb(0 0 0/.45),inset 0 0 0 1px rgb(255 255 255/.1)}
-.bottom-tabs [role="radio"]:not([aria-checked="true"]){color:#48484a!important}
-.bottom-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
-.dark .bottom-tabs [role="radio"]:not([aria-checked="true"]){color:#f2f2f7!important}
-.dark .bottom-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
-
-/* desktop sidebar nav capsule: same selected/unselected colours as the mobile bottom bar */
-.sidebar-nav-tabs [role="radio"]:not([aria-checked="true"]){color:#48484a!important}
-.sidebar-nav-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
-.dark .sidebar-nav-tabs [role="radio"]:not([aria-checked="true"]){color:#f2f2f7!important}
-.dark .sidebar-nav-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
 
 /* typing indicator */
 .typing-dots{display:inline-flex;gap:4px;padding:6px 2px}
@@ -160,26 +147,12 @@ body{background:var(--system-background)}
  radial-gradient(90% 55% at 50% 110%,rgb(94 92 230/.18),transparent 70%),
  var(--secondary-system-background)}
 
-/* slide-to-answer: slimmer than the xl demo (264x66, thumb 58), faint hairline border */
-.call-slide{height:66px!important;font-size:17px!important}
-.call-slide svg{width:24px!important;height:24px!important}
-.call-slide [data-glass-slide='thumb']{width:58px!important;height:58px!important}
-.call-slide [data-glass-slide='fill']{width:58px!important;height:74px!important}
-.call-slide [data-glass-slide='label']{left:66px!important}
-.call-slide [data-glass-slide='copy']{left:62px!important;height:66px!important}
-.call-slide [data-glass-slide='bed']{box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
-.dark .call-slide [data-glass-slide='bed']{box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
-
 /* Long-press bubble menu: real-device touch behaviour */
 .bubble{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:transform .18s ease,filter .18s ease}
 .bubble-pressing{transform:scale(.97);filter:brightness(.94)}
 .bubble-menu{animation:bubble-menu-in .18s ease both;transform-origin:bottom center}
 @keyframes bubble-menu-in{from{opacity:0;transform:scale(.92) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
 
-/* settings category tabs: selected label stays readable on the blue lens */
-.settings-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
-.settings-tabs [role="radio"]:not([aria-checked="true"]){color:#48484a!important}
-.dark .settings-tabs [role="radio"]:not([aria-checked="true"]){color:#f2f2f7!important}
 
 /* settings sticky header: near-opaque isolation so scrolled content never shows through / fuses with glass tabs */
 .settings-head{background:rgb(242 242 247/.94);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%)}

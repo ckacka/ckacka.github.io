@@ -1344,11 +1344,16 @@ export default function App() {
     try { rec.start() } catch { setListening(false) }
   }
 
-  const nav = [
-    { value: 'chat' as Page, label: '对话', icon: <MessageCircle /> },
-    { value: 'call' as Page, label: '语音', icon: <Phone /> },
-    { value: 'settings' as Page, label: '设置', icon: <SettingsIcon /> },
-  ]
+  // 选中蓝透镜上白字白图标（官方 label/icon 为 ReactNode，按选中态着色，不做 CSS 覆盖）
+  const nav = ([
+    { value: 'chat' as Page, label: '对话', Icon: MessageCircle },
+    { value: 'call' as Page, label: '语音', Icon: Phone },
+    { value: 'settings' as Page, label: '设置', Icon: SettingsIcon },
+  ]).map(o => ({
+    value: o.value,
+    label: <span className={page === o.value ? 'text-white' : undefined}>{o.label}</span>,
+    icon: <o.Icon className={page === o.value ? 'text-white' : undefined} />,
+  }))
   const status = incognito ? '隐身模式 · 不保存'
     : searching ? '正在联网搜索…' : busy ? '正在输入…' : (settings.apiKey || settings.demo) ? settings.model : '未填 API Key'
   const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
@@ -1462,7 +1467,7 @@ export default function App() {
             <h1 className="mt-4 text-[26px] font-bold leading-tight">肥嘟嘟助手</h1>
             <p className="mt-1 text-[15px] opacity-60">隐私协议与用户协议</p>
           </div>
-          <GlassCard material="tinted" className="mt-5 min-h-0 flex-1 !rounded-[28px] bg-[var(--secondary-system-background)] p-0 md:h-[min(520px,55vh)] md:flex-none">
+          <GlassCard material="tinted" className="mt-5 min-h-0 flex-1 rounded-[28px] bg-[var(--secondary-system-background)] p-0 md:h-[min(520px,55vh)] md:flex-none">
             <div className="h-full overflow-y-auto overscroll-contain px-5 py-4">
               {declined ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
@@ -1477,7 +1482,7 @@ export default function App() {
           ) : (
             <div className="mt-4 flex gap-3">
               <GlassButton size="lg" className="flex-1" onClick={() => setDeclined(true)}>不同意</GlassButton>
-              <GlassButton size="lg" material="tinted" className="flex-1 !bg-[#0b84ff] text-white"
+              <GlassButton size="lg" material="tinted" className="flex-1 bg-[#0b84ff] text-white"
                 onClick={() => { try { localStorage.setItem(PRIVACY_KEY, '1') } catch { /* ignore */ } setAgreed(true) }}>
                 同意并继续
               </GlassButton>
@@ -1541,13 +1546,13 @@ export default function App() {
                   <span className="flex w-[108px] shrink-0 justify-end">
                     <GlassButtonGroup size="md" material="clear" aria-label="语音播报与隐身模式">
                       <GlassButtonGroupItem aria-label="语音播报" aria-pressed={settings.autoSpeak}
-                        className={settings.autoSpeak ? 'rounded-full !bg-[#0b84ff] text-white' : 'rounded-full !text-neutral-500 dark:!text-neutral-400'}
+                        className={settings.autoSpeak ? 'rounded-full bg-[#0b84ff] text-white' : 'rounded-full text-neutral-500 dark:text-neutral-400'}
                         onClick={toggleAutoSpeak}>
                         {settings.autoSpeak ? <Volume2 /> : <VolumeX />}
                       </GlassButtonGroupItem>
                       <GlassButtonGroupSeparator />
                       <GlassButtonGroupItem aria-label="隐身模式" aria-pressed={incognito}
-                        className={incognito ? 'rounded-full !bg-[#0b84ff] text-white' : 'rounded-full !text-neutral-500 dark:!text-neutral-400'}
+                        className={incognito ? 'rounded-full bg-[#0b84ff] text-white' : 'rounded-full text-neutral-500 dark:text-neutral-400'}
                         onClick={toggleIncognito}>
                         {incognito ? <EyeOff /> : <Eye />}
                       </GlassButtonGroupItem>
@@ -1598,7 +1603,7 @@ export default function App() {
                 }}>
                 <span className="relative block">
                   <GlassButton size="md" aria-label="回到底部" icon={<ArrowDown />}
-                    className="w-11 px-0 !rounded-full shadow-lg" onClick={scrollToBottom} />
+                    className="w-10 px-0 rounded-full shadow-lg" onClick={scrollToBottom} />
                   {hasNewBelow && (
                     <span aria-label="有新消息" className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-[#ff3b30] ring-2 ring-white dark:ring-neutral-900" />
                   )}
@@ -1680,12 +1685,12 @@ export default function App() {
                   ) : listening ? (
                     <GlassButton size="lg" aria-label="停止语音输入" icon={<Mic />} material="tinted"
                       style={{ '--glass-tint': '#0b84ff' } as any}
-                      className="w-12 px-0 !rounded-full !bg-[#0b84ff] text-white animate-pulse"
+                      className="w-12 px-0 rounded-full bg-[#0b84ff] text-white"
                       onClick={() => { void toggleVoiceInput() }} />
                   ) : hasText ? (
                     <GlassButton size="lg" aria-label="发送" icon={<ArrowUp />} material="tinted"
                       style={{ '--glass-tint': '#0b84ff' } as any}
-                      className="w-12 px-0 !rounded-full !bg-[#0b84ff] text-white"
+                      className="w-12 px-0 rounded-full bg-[#0b84ff] text-white"
                       onClick={() => {
                         const t = input; const atts = attachments
                         setInput(''); setAttachments([]); send(t, atts)
@@ -1896,18 +1901,18 @@ export default function App() {
       <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={kbOpen ? { visibility: 'hidden' } : undefined}>
         <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav}
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
-          className="bottom-tabs" />
+           />
       </nav>
       {showInstallBubble && agreed && !standaloneApp && !kbOpen && !drawer && (
         <div className="install-bubble fixed inset-x-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-sm md:bottom-6">
-          <GlassCard material="tinted" className="!rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl">
+          <GlassCard material="tinted" className="rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl">
             <div className="flex items-center gap-3 px-4 py-3.5">
               <img src={LOGO} alt="" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-black/5" />
               <button className="min-w-0 flex-1 text-left" onClick={tapInstallBubble}>
                 <span className="block text-[15px] font-semibold leading-snug">安装肥嘟嘟助手</span>
                 <span className="block text-[13px] leading-snug opacity-60">添加到主屏幕，像应用一样全屏使用</span>
               </button>
-              <GlassButton size="md" material="tinted" className="shrink-0 !bg-[#0b84ff] text-white" onClick={tapInstallBubble}>安装</GlassButton>
+              <GlassButton size="md" material="tinted" className="shrink-0 bg-[#0b84ff] text-white" onClick={tapInstallBubble}>安装</GlassButton>
               <button aria-label="关闭安装提示" className="grid size-8 shrink-0 place-items-center rounded-full opacity-50 active:bg-black/5 dark:active:bg-white/10" onClick={dismissInstallBubble}>
                 <X className="size-4" />
               </button>
@@ -1917,7 +1922,7 @@ export default function App() {
       )}
       {showPrivacy && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-[2px] sm:items-center" onClick={() => setShowPrivacy(false)}>
-          <GlassCard material="tinted" className="m-4 flex max-h-[85dvh] w-full max-w-md flex-col !rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
+          <GlassCard material="tinted" className="m-4 flex max-h-[85dvh] w-full max-w-md flex-col rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
             onClick={(e: any) => e.stopPropagation()}>
             <div className="flex items-center gap-3 px-5 pb-1 pt-5">
               <img src={LOGO} alt="" className="size-10 rounded-full object-cover ring-1 ring-black/5" />
@@ -1928,14 +1933,14 @@ export default function App() {
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-2"><PrivacyText /></div>
             <div className="px-5 pb-5 pt-2">
-              <GlassButton size="lg" material="tinted" className="w-full !bg-[#0b84ff] text-white" onClick={() => setShowPrivacy(false)}>知道了</GlassButton>
+              <GlassButton size="lg" material="tinted" className="w-full bg-[#0b84ff] text-white" onClick={() => setShowPrivacy(false)}>知道了</GlassButton>
             </div>
           </GlassCard>
         </div>
       )}
       {showInstallSteps && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-[2px] sm:items-center" onClick={() => setShowInstallSteps(false)}>
-          <GlassCard material="tinted" className="m-4 w-full max-w-md !rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
+          <GlassCard material="tinted" className="m-4 w-full max-w-md rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
             onClick={(e: any) => e.stopPropagation()}>
             <div className="px-5 py-5">
               <p className="text-[17px] font-semibold">添加到主屏幕</p>
@@ -1947,7 +1952,7 @@ export default function App() {
                   </li>
                 ))}
               </ol>
-              <GlassButton size="lg" material="tinted" className="mt-5 w-full !bg-[#0b84ff] text-white"
+              <GlassButton size="lg" material="tinted" className="mt-5 w-full bg-[#0b84ff] text-white"
                 onClick={() => { setShowInstallSteps(false); dismissInstallBubble() }}>知道了</GlassButton>
             </div>
           </GlassCard>
@@ -1960,7 +1965,7 @@ export default function App() {
 function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito, onNew, onPick, onDelete, onShare }: {
   convs: Conv[]; activeId: string; page: Page; setPage: (p: Page) => void
   kbOpen?: boolean; incognito?: boolean
-  nav: { value: Page; label: string; icon: React.ReactNode }[]
+  nav: { value: Page; label: React.ReactNode; icon: React.ReactNode }[]
   brand: string; model: string
   onNew: () => void; onPick: (id: string) => void
   onDelete: (id: string) => void; onShare: (c: Conv) => void
@@ -1996,7 +2001,7 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
         {/* 桌面导航横排胶囊：与形象胶囊、搜索框同宽齐平（40px），选中态与手机底栏一致 */}
         <GlassTabs aria-label="页面" size="md" value={page} onValueChange={setPage} options={nav}
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
-          className="sidebar-nav-tabs w-full [&_[role=radio]]:flex-1" />
+          className="w-full [&_[role=radio]]:flex-1" />
       </div>
       <h2 className="mb-1 mt-5 px-3 text-[13px] font-medium uppercase tracking-wide opacity-50">对话</h2>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -2299,17 +2304,17 @@ function CallPage({ settings, incognito, send }: {
       {!showCaps && (subtitle || (settings.demo && !inCall)) && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-neutral-600 dark:text-white/85">{subtitle || '演示模式下语音不可用，请先关闭演示模式并填写 API Key'}</p>}
       {inCall && (
         <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
-          <GlassButton size="md" aria-label="字幕" aria-pressed={showCaps}
+          <GlassButton size="lg" aria-label="字幕" aria-pressed={showCaps}
             material={showCaps ? 'tinted' : 'clear'}
             style={showCaps ? { '--glass-tint': '#ffffff' } as any : undefined}
-            className={`!size-11 rounded-full !px-0 [&_svg]:size-5 ${showCaps ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
+            className={`w-12 rounded-full px-0 ${showCaps ? 'bg-white text-black' : 'text-neutral-700 dark:text-white'}`}
             onClick={() => setShowCaps(v => !v)}>
             <Captions />
           </GlassButton>
         </div>
       )}
       {inCall && showCaps && (
-        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md !rounded-3xl bg-black/55 p-0 text-left text-white md:static md:mt-5 md:w-full">
+        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md rounded-3xl bg-black/55 p-0 text-left text-white md:static md:mt-5 md:w-full">
           <div ref={capsRef} className="max-h-44 overflow-y-auto overscroll-contain px-4 py-3">
             {caps.length === 0
               ? <p className="py-2 text-center text-sm text-white/70">字幕将显示在这里</p>
@@ -2326,7 +2331,6 @@ function CallPage({ settings, incognito, send }: {
         {!inCall ? (
           <div className="w-[264px]" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
           <GlassSlideToConfirm
-            className="call-slide"
             size="lg"
             fillClassName="bg-[#34c759] text-white"
             pendingLabel="正在接通"
@@ -2342,7 +2346,7 @@ function CallPage({ settings, incognito, send }: {
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label={muted ? '取消静音' : '静音'} aria-pressed={muted} material={muted ? 'tinted' : 'clear'}
                 style={muted ? { '--glass-tint': '#ffffff' } as any : undefined}
-                className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${muted ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
+                className={`w-16 rounded-full px-0 ${muted ? 'bg-white text-black' : 'text-neutral-700 dark:text-white'}`}
                 onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }}>
                 {muted ? <MicOff /> : <Mic />}
               </GlassButton>
@@ -2351,7 +2355,7 @@ function CallPage({ settings, incognito, send }: {
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="挂断" material="tinted" onClick={hangUp}
                 style={{ '--glass-tint': '#ff3b30' } as any}
-                className="!size-16 rounded-full !px-0 !bg-[#ff3b30] text-white [&_svg]:size-7">
+                className="w-16 rounded-full px-0 bg-[#ff3b30] text-white">
                 <PhoneOff />
               </GlassButton>
               <span className="text-xs text-neutral-600 dark:text-white/85">挂断</span>
@@ -2359,7 +2363,7 @@ function CallPage({ settings, incognito, send }: {
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="扬声器" material={speaker ? 'tinted' : 'clear'}
                 style={speaker ? { '--glass-tint': '#ffffff' } as any : undefined}
-                className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${speaker ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
+                className={`w-16 rounded-full px-0 ${speaker ? 'bg-white text-black' : 'text-neutral-700 dark:text-white'}`}
                 onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v }}>
                 {speaker ? <Volume2 /> : <VolumeX />}
               </GlassButton>
@@ -2508,9 +2512,9 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             </span>
             <h1 className="text-[34px] font-bold leading-tight">设置</h1>
           </div>
-          <GlassTabs aria-label="设置分类" size="md" value={cat} onValueChange={jumpCat} options={cats}
+          <GlassTabs aria-label="设置分类" size="md" value={cat} onValueChange={jumpCat} options={cats.map(c => ({ value: c.value, label: <span className={cat === c.value ? 'text-white' : undefined}>{c.label}</span> }))}
             highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
-            className="settings-tabs mt-3 w-full [&_[role=radio]]:flex-1" />
+            className="mt-3 w-full [&_[role=radio]]:flex-1" />
         </div>
       </div>
       <div className="mx-auto max-w-2xl px-4 md:px-5">
@@ -2530,7 +2534,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
                 clearLabel="清除输入"
                 onChange={(e: any) => setKeyDraft(e.target.value)} />
               <GlassButton size="lg" aria-label="保存" material="tinted"
-                className="!bg-[#0b84ff] text-white"
+                className="bg-[#0b84ff] text-white"
                 onClick={() => saveKey(keyDraft)}>保存</GlassButton>
             </div>
             {masked && (
@@ -2543,7 +2547,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             没有 Key？去 <a className="underline text-sky-600 dark:text-sky-300" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a> 注册申请。
           </p>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
-            <GlassSelect label="模型" className="!w-full" value={settings.model}
+            <GlassSelect label="模型" className="w-full" value={settings.model}
               onValueChange={v => v && patch({ model: v })}
               options={[
                 { value: 'deepseek-flash', label: 'deepseek-flash（快速）' },
@@ -2576,7 +2580,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
         <h2 ref={el => { secRefs.current.voice = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
-            <GlassSelect label="语音引擎" className="!w-full"
+            <GlassSelect label="语音引擎" className="w-full"
               value={settings.voiceEngine}
               onValueChange={v => v && patch({ voiceEngine: v as Settings['voiceEngine'] })}
               options={[
@@ -2590,7 +2594,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             </p>
           </div>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
-            <GlassSelect label="朗读音色" className="!w-full"
+            <GlassSelect label="朗读音色" className="w-full"
               value={canSystemVoice ? settings.dsVoice : (settings.dsVoice === 'tide' ? 'tide' : 'stella')}
               onValueChange={v => { if (v) patch({ dsVoice: v }) }}
               options={[
