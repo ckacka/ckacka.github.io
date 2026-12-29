@@ -125,6 +125,12 @@ body {
 .dark .bottom-tabs [role="radio"]:not([aria-checked="true"]){color:#f2f2f7!important}
 .dark .bottom-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
 
+/* desktop sidebar nav capsule: same selected/unselected colours as the mobile bottom bar */
+.sidebar-nav-tabs [role="radio"]:not([aria-checked="true"]){color:#48484a!important}
+.sidebar-nav-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
+.dark .sidebar-nav-tabs [role="radio"]:not([aria-checked="true"]){color:#f2f2f7!important}
+.dark .sidebar-nav-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
+
 /* typing indicator */
 .typing-dots{display:inline-flex;gap:4px;padding:6px 2px}
 .typing-dots i{width:8px;height:8px;border-radius:50%;background:#8e8e93;animation:typing-bounce 1.2s infinite}

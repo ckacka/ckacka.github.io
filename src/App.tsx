@@ -938,7 +938,8 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70] !w-[min(19rem,calc(100vw-8rem))]"
+      {/* 通知用官方默认宽度完整显示，下移到顶栏下方避让右上胶囊，不压窄变形 */}
+      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70] mt-14"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -1361,7 +1362,10 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
           onChange={(e: any) => setQ(e.target.value)} />
       </div>
       <div className="mt-2.5 hidden md:block">
-        <GlassTabs aria-label="页面" orientation="vertical" size="md" className="w-full" value={page} onValueChange={setPage} options={nav} />
+        {/* 桌面导航横排胶囊：与形象胶囊、搜索框同宽齐平（40px），选中态与手机底栏一致 */}
+        <GlassTabs aria-label="页面" size="md" value={page} onValueChange={setPage} options={nav}
+          highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
+          className="sidebar-nav-tabs w-full [&_[role=radio]]:flex-1" />
       </div>
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {list.length === 0 && (
@@ -1562,9 +1566,9 @@ function CallPage({ settings, send }: {
     : phase === 'thinking' ? '思考中…' : '说话中（点头像可打断）'
 
   return (
-    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10">
+    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-10 md:pt-10">
       <button onClick={() => { if (phase === 'speaking') stopSpeak() }}
-        aria-label="打断播报" className="relative mt-4 md:mt-10">
+        aria-label="打断播报" className="relative mt-4 md:mt-0">
         <span className="absolute inset-0 -m-8 rounded-full bg-sky-400/50 blur-3xl transition-opacity duration-150"
           style={{ opacity: phase === 'speaking' ? 0.8 : phase === 'listening' ? 0.35 + level * 0.65 : inCall ? 0.5 : 0.3 }} />
         <span className={`relative grid size-32 md:size-40 place-items-center overflow-hidden rounded-full bg-white shadow-2xl ring-1 ring-white/30 transition-transform ${phase === 'thinking' ? 'animate-pulse' : ''}`}
@@ -1578,7 +1582,7 @@ function CallPage({ settings, send }: {
       </p>
       <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音通话不可用，请先关闭演示模式并填写 API Key' : '')}</p>
 
-      <div className="mt-auto flex flex-col items-center gap-5 pt-8">
+      <div className="mt-auto flex flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
           <div onPointerDown={settings.demo ? () => toast('演示模式下语音通话不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
           <GlassSlideToConfirm
