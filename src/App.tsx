@@ -1503,9 +1503,10 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      {/* 通知用原生官方 GlassToaster 原样：默认材质/宽度/层级/动画，不改样式；
-          仅位置顶部左上角与中文标签 */}
-      <GlassToaster side="top" align="start" title="肥嘟嘟助手"
+      {/* 通知用原生官方 GlassToaster 原样：默认材质/宽度/层级，不改样式；
+          gather={false} 是官方 prop，关闭页面聚集/涟漪动画——黑色波纹来自
+          gather 把整页快照扭曲扩散（glass-gather），不是通知本体。 */}
+      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
