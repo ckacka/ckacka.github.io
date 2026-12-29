@@ -128,6 +128,9 @@ export function playSfx(name: SfxName) {
         break
     }
   } catch { /* 音效失败绝不影响功能 */ }
+  if (name === 'callStart' || name === 'hangup') {
+    window.setTimeout(() => { ctx?.suspend().catch(() => {}) }, 900)
+  }
 }
 
 // 调试/验证用：无头测试可读触发计数与开关状态
