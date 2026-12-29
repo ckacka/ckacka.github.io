@@ -1,10 +1,10 @@
 // ckacka助手 service worker: app-shell cache for installability + offline open,
 // network-first so GitHub Pages updates land immediately when online.
-const CACHE = 'ckacka-assistant-v2';
+const CACHE = 'ckacka-assistant-v3';
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(['./', './index.html', './manifest.json', './icon.svg']))
+      .then((c) => c.addAll(['./', './index.html', './manifest.json']))
       .catch(() => {})
       .then(() => self.skipWaiting())
   );

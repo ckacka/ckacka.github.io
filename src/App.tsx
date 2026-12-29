@@ -15,9 +15,10 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
   ArrowDown, ArrowUp, Brain, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
-  Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Sparkles, Square, SquarePen,
+  Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
+import { LOGO } from './logo'
 
 type Att = {
   id: string; kind: 'image' | 'file'; name: string; size: number
@@ -795,8 +796,8 @@ export default function App() {
                       const r = e.currentTarget.getBoundingClientRect()
                       setModelMenu(m => m ? null : { top: r.bottom + 8, centerX: r.left + r.width / 2 })
                     }}>
-                    <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
-                      {incognito ? <EyeOff className="size-5" /> : <Sparkles className="size-5" />}
+                    <span className="grid size-11 place-items-center overflow-hidden rounded-full bg-white text-white shadow-md ring-1 ring-black/5">
+                      {incognito ? <EyeOff className="size-5 text-neutral-500" /> : <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />}
                     </span>
                     <span className="mt-0.5 flex items-center justify-center gap-0.5 text-center text-[13px] font-medium leading-tight">
                       {brand}
@@ -841,8 +842,8 @@ export default function App() {
                 <div className="mx-auto flex max-w-2xl flex-col pb-3 pt-3">
                   {msgs.length === 0 && (
                     <div className="mt-16 text-center">
-                      <span className="mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-xl">
-                        <Sparkles className="size-8" />
+                      <span className="mx-auto grid size-16 place-items-center overflow-hidden rounded-full bg-white shadow-xl ring-1 ring-black/5">
+                        <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />
                       </span>
                       <p className="mt-4 text-lg font-semibold">
                         {incognito ? '隐身模式' : '你好，我是 ckacka助手'}
@@ -1173,8 +1174,8 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
   return (
     <div className="sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4">
       <div className="flex items-center gap-2.5 px-1.5">
-        <span className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
-          <Sparkles className="size-5" />
+        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-md ring-1 ring-black/5">
+          <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />
         </span>
         <div className="min-w-0">
           <p className="font-semibold leading-tight">{brand}</p>
@@ -1205,8 +1206,8 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
             <div key={c.id}
               className={`group flex items-start gap-2.5 rounded-2xl px-2.5 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
               <button className="flex min-w-0 flex-1 items-start gap-2.5 text-left" onClick={() => onPick(c.id)}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white">
-                  <Sparkles className="size-4.5" />
+                <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-1 ring-black/5">
+                  <img src={LOGO} alt="" className="size-full object-cover" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
@@ -1369,9 +1370,9 @@ function CallPage({ settings, send }: {
         aria-label="打断播报" className="relative mt-4 md:mt-10">
         <span className="absolute inset-0 -m-8 rounded-full bg-sky-400/50 blur-3xl transition-opacity duration-150"
           style={{ opacity: phase === 'speaking' ? 0.8 : phase === 'listening' ? 0.35 + level * 0.65 : inCall ? 0.5 : 0.3 }} />
-        <span className={`relative grid size-32 md:size-40 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 shadow-2xl ring-1 ring-white/30 transition-transform ${phase === 'thinking' ? 'animate-pulse' : ''}`}
+        <span className={`relative grid size-32 md:size-40 place-items-center overflow-hidden rounded-full bg-white shadow-2xl ring-1 ring-white/30 transition-transform ${phase === 'thinking' ? 'animate-pulse' : ''}`}
           style={{ transform: `scale(${1 + (phase === 'listening' ? level * 0.1 : 0)})` }}>
-          <Sparkles className="size-14 md:size-16" />
+          <img src={LOGO} alt="ckacka助手" className="size-full object-cover" />
         </span>
       </button>
       <h1 className="mt-6 text-[32px] font-semibold leading-tight tracking-tight">{brand}</h1>
