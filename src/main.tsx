@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App, { ErrorBoundary } from './App.tsx'
+import { startAntiDebug } from './anti-debug.ts'
+
+// 检测到打开调试模式时自动暂停调试程序（移动端与电脑端一致）
+startAntiDebug()
 
 // 除输入框与可选择内容外，全站长按不弹系统复制菜单（气泡长按走自定义菜单）
 document.addEventListener('contextmenu', (e) => {

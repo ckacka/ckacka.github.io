@@ -49,6 +49,12 @@ export default defineConfig({
     // CSS 同步降到旧内核可懂的写法，视觉效果保持原样、不做降级模式。
     target: 'es2017',
     cssTarget: ['chrome86', 'safari14'],
+    // 保留 debugger 断点语句：调试检测靠它暂停调试程序，压缩器默认会删掉
+    rolldownOptions: {
+      output: {
+        minify: { compress: { dropDebugger: false } },
+      },
+    },
   },
   resolve: {
     alias: {
