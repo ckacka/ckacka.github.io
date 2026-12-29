@@ -117,11 +117,13 @@ body {
 .bubble-assistant{background:#e9e9eb;color:#000}
 .dark .bubble-assistant{background:#26252a;color:#fff}
 
-/* bottom tab bar: keep unselected items readable over the colourful backdrop */
-.bottom-tabs{background:rgb(255 255 255/.78)!important;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 28px rgb(0 0 0/.14),inset 0 0 0 1px rgb(0 0 0/.06)}
+/* bottom tab bar: light mode needs clear capsule/selected contrast over the colourful backdrop */
+.bottom-tabs{background:rgb(242 242 247/.88)!important;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 10px 32px rgb(0 0 0/.2),inset 0 0 0 1px rgb(0 0 0/.12)}
 .dark .bottom-tabs{background:rgb(30 30 34/.82)!important;box-shadow:0 8px 28px rgb(0 0 0/.45),inset 0 0 0 1px rgb(255 255 255/.1)}
-.bottom-tabs [role="radio"]:not([aria-checked="true"]){color:#2c2c2e!important}
+.bottom-tabs [role="radio"]:not([aria-checked="true"]){color:#48484a!important}
+.bottom-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
 .dark .bottom-tabs [role="radio"]:not([aria-checked="true"]){color:#f2f2f7!important}
+.dark .bottom-tabs [role="radio"][aria-checked="true"]{color:#fff!important}
 
 /* typing indicator */
 .typing-dots{display:inline-flex;gap:4px;padding:6px 2px}

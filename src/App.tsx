@@ -863,6 +863,7 @@ export default function App() {
       </GlassDialog>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={drawer || kbOpen ? { visibility: 'hidden' } : undefined}>
         <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav}
+          highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
           className="bottom-tabs" />
       </nav>
     </div>
