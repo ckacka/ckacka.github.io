@@ -329,6 +329,30 @@ let currentAudio: HTMLAudioElement | null = null
 let speakSeq = 0
 let speakDone: (() => void) | null = null
 let ttsAbort: AbortController | null = null
+// 通话扬声器/听筒输出：旧版只把音量系数传给「下一句」speak()，正在播放的
+// 音频和正在合成的 TTS 都不受影响，按了像没按（失效）。改为全局输出增益：
+// 切换立即作用于当前播放的音频，后续每句在创建音频时读取最新值；同时在
+// 支持的设备上用 setSinkId 真正切换扬声器/听筒路由（枚举不到就只靠增益）。
+let outputGain = 1
+let outputSinkId = ''
+async function applyOutputRoute(speakerOn: boolean) {
+  try {
+    const md = navigator.mediaDevices
+    if (!md?.enumerateDevices) return
+    const outs = (await md.enumerateDevices()).filter(d => d.kind === 'audiooutput')
+    const pick = outs.find(d => speakerOn
+      ? /speaker|扬声器/i.test(d.label)
+      : /earpiece|receiver|听筒/i.test(d.label))
+    outputSinkId = pick?.deviceId ?? ''
+    const a = currentAudio as (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null
+    if (a?.setSinkId) await a.setSinkId(outputSinkId)
+  } catch { /* 路由不可用时靠增益，状态照常切换 */ }
+}
+function setSpeakerOutput(on: boolean) {
+  outputGain = on ? 1 : 0.12
+  if (currentAudio) currentAudio.volume = outputGain
+  void applyOutputRoute(on)
+}
 function listSystemVoices(): SpeechSynthesisVoice[] {
   const synth = getSynth()
   if (!synth) return []
@@ -385,11 +409,11 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   if (!clean) { onend?.(); return }
   // 选了系统音色且在系统浏览器：直接用系统语音朗读
   if (s.dsVoice.startsWith('sys:') && canSystemVoice) {
-    if (speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
+    if (speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain)) return
   }
   if (s.demo || !s.apiKey) {
     // 没 Key/演示模式：系统浏览器回退系统语音，内置 WebView 明确提示
-    if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
+    if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain)) return
     toast('朗读需要 API Key', { description: '朗读走 DeepSeek 自带音色。去设置填 Key 并关闭演示模式' })
     onend?.(); return
   }
@@ -401,7 +425,7 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   const finish = () => { if (!finished && seq === speakSeq) { finished = true; onend?.() } }
   const fallback = () => {
     if (seq !== speakSeq) return
-    if (canSystemVoice && speakSystem(clean, s, finish, volume)) return
+    if (canSystemVoice && speakSystem(clean, s, finish, volume * outputGain)) return
     toast('朗读失败', { description: 'DeepSeek 语音接口没连上，已自动重试，请检查网络和 API Key' })
     finish()
   }
@@ -425,9 +449,12 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
         if (!blob.size) { if (attempt < 2) continue; throw new Error('empty-audio') }
         const url = URL.createObjectURL(blob)
         const audio = new Audio(url)
-        audio.volume = volume
+        // 创建时读最新扬声器状态：合成期间切换也生效，不用等下一句
+        audio.volume = volume * outputGain
         audio.playbackRate = Math.min(2, Math.max(0.5, s.rate))
         currentAudio = audio
+        const sinkable = audio as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }
+        if (outputSinkId && sinkable.setSinkId) sinkable.setSinkId(outputSinkId).catch(() => {})
         const cleanup = () => { try { URL.revokeObjectURL(url) } catch { /* noop */ } }
         // 播放看门狗：ended 不触发（解码卡死/被系统打断）时按文本长度估时兜底收尾
         const wd = window.setTimeout(() => { cleanup(); finish() },
@@ -2373,6 +2400,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
     st.stream?.getTracks().forEach(t => t.stop())
     cancelAnimationFrame(st.raf); st.ctx = null; st.onUnmute = null // 共享 AudioContext 不关闭
     stopSpeak()
+    st.speaker = true; setSpeaker(true); setSpeakerOutput(true)
     setPhase('idle'); setLevel(0); setSecs(0); setSubtitle(''); setCaps([])
   }, [])
 
@@ -2463,7 +2491,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
       toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
       return
     }
-    st.alive = true; setSecs(0); playSfx('callStart')
+    st.alive = true; setSecs(0); setSpeakerOutput(st.speaker); playSfx('callStart')
     try {
       const ctx = sharedAudioCtx(); st.ctx = ctx
       const src = ctx.createMediaStreamSource(st.stream)
@@ -2514,7 +2542,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
           }
           setPhase('speaking')
           setSubtitle('') // 要念的文字只进字幕悬浮窗，界面不显示
-          await new Promise<void>(res => speak(next, settingsRef.current, res, st.speaker ? 1 : 0.35))
+          await new Promise<void>(res => speak(next, settingsRef.current, res))
         }
         notify()
       })()
@@ -2664,13 +2692,13 @@ function CallPage({ settings, incognito, send, abortSend }: {
               <span className="text-xs text-neutral-600 dark:text-white/85">挂断</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <Btn size="xl" aria-label="扬声器" material={speaker ? 'tinted' : 'clear'}
+              <Btn size="xl" aria-label={speaker ? '扬声器已开，点按切换听筒' : '听筒，点按切换扬声器'} aria-pressed={speaker} material={speaker ? 'tinted' : 'clear'}
                 style={speaker ? { '--glass-tint': '#ffffff' } as any : undefined}
                 className={`w-16 rounded-full px-0 ${speaker ? 'bg-white text-black' : 'text-neutral-700 dark:text-white'}`}
-                onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v }}>
+                onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v; setSpeakerOutput(v) }}>
                 {speaker ? <Volume2 /> : <VolumeX />}
               </Btn>
-              <span className="text-xs text-neutral-600 dark:text-white/85">扬声器</span>
+              <span className="text-xs text-neutral-600 dark:text-white/85">{speaker ? '扬声器' : '听筒'}</span>
             </div>
           </div>
         )}
