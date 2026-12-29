@@ -594,7 +594,26 @@ async function streamChat(
 // 代码块：默认折叠（语言+行数），一键复制；点运行打开新页面呈现结果（不在气泡里内嵌）
 const RUNNABLE = new Set(['html', 'htm', 'css', 'js', 'javascript', 'ts', 'typescript'])
 type DownloadFormat = 'txt' | 'html'
-function downloadArtifact(code: string, language: string, format: DownloadFormat) {
+// 下载产物按生成的东西命名：优先取页面标题/一级标题，其次回复里的名称、代码首行注释或函数名
+function artifactName(code: string, hint?: string) {
+  const clean = (v?: string) => (v ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/^[#>*\-\s]+/, '')
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[。.!！?？:：,，;；]+$/, '')
+    .slice(0, 40)
+    .trim()
+  const quoted = (v?: string) => v?.match(/[《「“"]([^》」”"]{2,30})[》」”"]/)?.[1]
+  const title = code.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]
+  const h1 = code.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+  const comment = code.match(/^\s*(?:\/\/|#|\/\*|<!--)\s*([^\n*]{2,40})/)?.[1]
+  const fn = code.match(/(?:function|class|const|def)\s+([A-Za-z_$][\w$]*)/)?.[1]
+  const name = clean(title) || clean(h1) || clean(quoted(hint)) || clean(hint) || clean(comment) || clean(fn)
+  return name && !/^(html|css|javascript|js|typescript|ts|text|代码|示例|标题示例)$/i.test(name) ? name : '代码产物'
+}
+function downloadArtifact(code: string, language: string, format: DownloadFormat, nameHint?: string) {
   const isHtml = format === 'html'
   const content = !isHtml ? code
     : language === 'html' || language === 'htm'
@@ -606,12 +625,13 @@ function downloadArtifact(code: string, language: string, format: DownloadFormat
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `肥嘟嘟助手-代码.${format}`
+  const filename = `${artifactName(code, nameHint)}.${format}`
+  a.download = filename
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 4000)
-  toast(`已下载 ${format.toUpperCase()} 文件`)
+  toast(`已下载 ${filename}`)
 }
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
+function CodeBlock({ lang, code, nameHint }: { lang: string; code: string; nameHint?: string }) {
   const [open, setOpen] = useState(false)
   const [runDoc, setRunDoc] = useState<string | null>(null)
   const [logs, setLogs] = useState<string[]>([])
@@ -627,7 +647,10 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
       if (e.data?.__feitutuLog) setLogs(prev => [...prev.slice(-49), String(e.data.__feitutuLog)])
     }
     window.addEventListener('message', onMsg)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setRunDoc(null) }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setAskFormat(open => { if (!open) setRunDoc(null); return false })
+    }
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('message', onMsg); window.removeEventListener('keydown', onKey) }
   }, [runDoc])
@@ -647,7 +670,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   }
   const download = () => setAskFormat(true)
   const pickFormat = (f: DownloadFormat) => {
-    setAskFormat(false); downloadArtifact(code, language, f)
+    setAskFormat(false); downloadArtifact(code, language, f, nameHint)
   }
   const btn = 'flex h-8 items-center gap-1 rounded-full bg-black/5 px-3 text-[12px] font-medium dark:bg-white/10'
   return (
@@ -683,15 +706,17 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
               <pre className="max-h-40 shrink-0 overflow-auto overscroll-contain bg-black/90 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] font-mono text-[12.5px] leading-relaxed text-green-300 whitespace-pre-wrap">{logs.join('\n')}</pre>
             )}
             {askFormat && (
-              <div className="fixed inset-0 z-10 grid place-items-center bg-black/35 px-6" role="dialog" aria-modal="true" aria-label="选择下载格式" data-download-format-dialog="">
-                <GlassCard className="w-full max-w-sm rounded-[28px] p-5">
-                  <p className="text-[17px] font-semibold">选择下载格式</p>
-                  <p className="mt-1.5 text-sm leading-relaxed opacity-60">请选择要下载的格式。</p>
+              <div className="download-backdrop fixed inset-0 z-10 grid place-items-center bg-black/35 px-6" role="dialog" aria-modal="true" aria-label="选择下载格式" data-download-format-dialog=""
+                onClick={e => { if (e.target === e.currentTarget) setAskFormat(false) }}>
+                <GlassCard className="download-dialog relative w-full max-w-sm rounded-[28px] p-5">
+                  <Btn size="md" aria-label="关闭" icon={<X />} onClick={() => setAskFormat(false)}
+                    className="absolute top-3 right-3 z-10 isolate m-1 w-10 shrink-0 rounded-full px-0" />
+                  <p className="pr-12 text-[17px] font-semibold">选择下载格式</p>
+                  <p className="mt-1.5 pr-12 text-sm leading-relaxed opacity-60">请选择要下载的格式。</p>
                   <div className="mt-4 flex gap-3">
                     <Btn size="lg" className="flex-1" onClick={() => pickFormat('txt')}>TXT 格式</Btn>
                     <Btn size="lg" material="tinted" className="flex-1 bg-[#0b84ff] text-white" onClick={() => pickFormat('html')}>HTML 格式</Btn>
                   </div>
-                  <button type="button" className="mt-3 w-full py-1 text-center text-sm opacity-50" onClick={() => setAskFormat(false)}>取消</button>
                 </GlassCard>
               </div>
             )}
@@ -724,7 +749,8 @@ const Md = memo(function Md({ text }: { text: string }) {
   return (
     <div className="space-y-1 text-[16px] leading-[1.35] break-words">
       {parts.map((part, pi) => part.kind === 'code'
-        ? <CodeBlock key={pi} lang={part.lang} code={part.code} />
+        ? <CodeBlock key={pi} lang={part.lang} code={part.code}
+            nameHint={parts.slice(0, pi).filter(x => x.kind === 'text').map(x => x.text).join('\n').split('\n').map(x => x.trim()).filter(Boolean).pop()} />
         : part.text.split('\n').map((line, i) => {
             if (/^#{1,3}\s/.test(line)) return <p key={`${pi}-${i}`} className="font-semibold">{inline(line.replace(/^#+\s/, ''), i)}</p>
             if (/^[-*]\s/.test(line)) return <p key={`${pi}-${i}`} className="pl-4 -indent-3">• {inline(line.slice(2), i)}</p>
