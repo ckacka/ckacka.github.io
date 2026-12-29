@@ -1,0 +1,19 @@
+{
+  "name": "ckacka助手",
+  "short_name": "ckacka助手",
+  "description": "ckacka助手：接入 DeepSeek 的语音 AI 助手，支持对话、语音输入与语音电话",
+  "lang": "zh-CN",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#ede9fe",
+  "theme_color": "#7c5cf0",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

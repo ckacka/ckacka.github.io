@@ -1,0 +1,47 @@
+# ckacka助手
+
+接入 DeepSeek 的语音 AI 助手，部署在 GitHub Pages：https://ckacka.github.io/
+
+## 功能
+
+- **对话**：流式打字回复、轻量 Markdown 渲染、历史记录（浏览器 localStorage）、每条回复可朗读
+- **语音输入**：输入框旁麦克风，实时转文字填入输入框
+- **语音电话**：全屏通话界面，麦克风采集（WebRTC `getUserMedia`）+ 音量波形光晕，识别 → DeepSeek → 语音合成循环对话；支持打断播报、静音、挂断、通话中切换音色
+- **音色切换**：列出系统中文语音，可调语速/音调，设置里可试听
+- **响应式**：手机底部液态玻璃导航（对话 / 语音电话 / 设置），平板/电脑左侧栏 + 主区
+- **Liquid Glass UI**：控件使用 [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) 组件，彩色渐变背景衬托折射；深色模式在设置里开关
+- **PWA**：可添加到主屏幕
+
+## 技术
+
+React 19 + TypeScript + Tailwind CSS v4 + Vite。纯静态站、没有后端：
+浏览器直连 DeepSeek API（`https://api.deepseek.com/chat/completions`，流式 SSE，
+模型 `deepseek-chat` / `deepseek-reasoner` 可切换）。
+
+## API Key 怎么用
+
+1. 去 https://platform.deepseek.com 注册并申请 API Key（充值少量余额即可）
+2. 打开本站「设置」，把 Key 填进去
+3. Key **只存在你这台设备的浏览器 localStorage**，不写进代码、不上传任何服务器
+
+没填 Key 时可开启「演示模式」本地模拟回复，先体验界面和语音。
+
+## 语音在中国大陆的可用性
+
+- **语音识别**用浏览器 Web Speech API（`webkitSpeechRecognition`，zh-CN）。
+  Chrome 的识别走 Google 服务，中国大陆可能连不上；**Edge / Safari 相对可用**，
+  推荐用 Edge（安卓/电脑）或 Safari（iPhone）。识别失败时界面会提示，可改打字。
+- **语音合成**用系统 `speechSynthesis`，本地发声，大陆可用；音色取决于设备系统语音，
+  Edge / Safari 的中文音色通常更全。
+- **DeepSeek API** 是国内服务，大陆直连可用。
+- 语音电话需要 HTTPS + 麦克风授权。
+
+## 开发
+
+```bash
+npm install
+npm run dev    # 本地开发
+npm run build  # 构建到 dist/
+```
+
+仓库根目录是构建产物（GitHub Pages 直接发布），源码同仓保留（Vite 入口为 `index.source.html`）。

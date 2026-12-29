@@ -77,3 +77,17 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ckacka助手 colourful backdrop for liquid-glass refraction */
+.app-bg{position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(60% 50% at 15% 10%,rgb(125 211 252/.75),transparent 70%),
+ radial-gradient(55% 45% at 85% 15%,rgb(196 181 253/.8),transparent 70%),
+ radial-gradient(60% 55% at 80% 90%,rgb(249 168 212/.65),transparent 70%),
+ radial-gradient(50% 45% at 10% 90%,rgb(110 231 183/.6),transparent 70%),
+ linear-gradient(160deg,#e0f2fe,#ede9fe 55%,#fdf2f8)}
+.dark .app-bg{background:
+ radial-gradient(60% 50% at 15% 10%,rgb(2 132 199/.55),transparent 70%),
+ radial-gradient(55% 45% at 85% 15%,rgb(124 58 237/.55),transparent 70%),
+ radial-gradient(60% 55% at 80% 90%,rgb(219 39 119/.4),transparent 70%),
+ radial-gradient(50% 45% at 10% 90%,rgb(5 150 105/.4),transparent 70%),
+ linear-gradient(160deg,#0b1220,#17122b 55%,#1d1025)}
