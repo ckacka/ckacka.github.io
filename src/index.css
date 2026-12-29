@@ -45,8 +45,26 @@
   --material: rgb(28 28 30 / 0.82);
 }
 
+html, body, #root {
+  height: 100%;
+}
+
 html {
   scroll-behavior: smooth;
+  overscroll-behavior: none;
+}
+
+/* 框架固定：整页不滚动，只有内容区内部滑动 */
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+
+.app-frame {
+  height: var(--app-h, 100dvh);
 }
 
 body {

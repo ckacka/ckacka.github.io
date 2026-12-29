@@ -13,7 +13,7 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowUp, Camera, ChevronRight, Copy, Download, EyeOff, FileText, FileUp, Image as ImageIcon,
+  ArrowDown, ArrowUp, Camera, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon,
   KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
   RotateCcw, Search, Settings as SettingsIcon, Share, Sparkles, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
@@ -220,6 +220,10 @@ export default function App() {
   const [bubbleMenu, setBubbleMenu] = useState<{ idx: number; top: number; bottom: number; left: number; right: number } | null>(null)
   const [pressingIdx, setPressingIdx] = useState<number | null>(null)
   const [selectText, setSelectText] = useState<string | null>(null)
+  const [awayFromBottom, setAwayFromBottom] = useState(false)
+  const [hasNewBelow, setHasNewBelow] = useState(false)
+  const nearBottomRef = useRef(true)
+  const prevMsgCountRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
   const recRef = useRef<any>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -291,7 +295,51 @@ export default function App() {
   }, [selectText])
   useEffect(() => { if (active) localStorage.setItem(LS.active, active.id) }, [active?.id])
   useEffect(() => { document.documentElement.classList.toggle('dark', settings.dark) }, [settings.dark])
-  useEffect(() => { scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' }) }, [msgs, page, activeId])
+  // 框架高度跟随视觉视口：手机键盘弹起时整体收缩，输入栏贴键盘上方
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const apply = () => {
+      document.documentElement.style.setProperty('--app-h', `${vv.height}px`)
+      if (nearBottomRef.current)
+        scrollRef.current?.scrollTo({ top: 1e9 })
+    }
+    apply()
+    vv.addEventListener('resize', apply)
+    return () => vv.removeEventListener('resize', apply)
+  }, [])
+  useEffect(() => {
+    const grew = msgs.length > prevMsgCountRef.current
+    prevMsgCountRef.current = msgs.length
+    if (nearBottomRef.current) {
+      scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' })
+      setHasNewBelow(false)
+    } else if (grew && page === 'chat') {
+      setHasNewBelow(true)
+    }
+  }, [msgs, page, activeId])
+  // 切换对话/页面时回到最新消息
+  useEffect(() => {
+    nearBottomRef.current = true
+    setAwayFromBottom(false); setHasNewBelow(false)
+    prevMsgCountRef.current = msgs.length
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: 1e9 }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, activeId, incognito])
+  const onMsgScroll = useCallback(() => {
+    if (bubbleMenu) setBubbleMenu(null)
+    const el = scrollRef.current
+    if (!el) return
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight
+    nearBottomRef.current = dist < 120
+    setAwayFromBottom(dist > 300)
+    if (dist < 120) setHasNewBelow(false)
+  }, [bubbleMenu])
+  const scrollToBottom = useCallback(() => {
+    nearBottomRef.current = true
+    setAwayFromBottom(false); setHasNewBelow(false)
+    scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' })
+  }, [])
   useEffect(() => {
     const onBip = (e: any) => { e.preventDefault(); setInstallEvt(e) }
     const onInstalled = () => { setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 ckacka助手' }) }
@@ -510,13 +558,13 @@ export default function App() {
   )
 
   return (
-    <div className="min-h-dvh text-neutral-900 dark:text-white">
+    <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
       <GlassToaster gather={false} side="top" align="start" title="ckacka助手" tint={0.9} blur={20} className="z-[70]"
         labels={{ less: '收起', clear: '清除' }} />
-      <div className="relative mx-auto flex min-h-dvh max-w-6xl">
+      <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
-          <aside className="sticky top-0 h-dvh w-72 shrink-0">{sidebar}</aside>
+          <aside className="h-full w-72 shrink-0">{sidebar}</aside>
         )}
         {!isDesktop && drawer && (
           <div className="fixed inset-0 z-30 md:hidden">
@@ -526,10 +574,10 @@ export default function App() {
           </div>
         )}
 
-        <main className="flex min-w-0 flex-1 flex-col" style={drawer && !isDesktop ? { visibility: 'hidden' } : undefined}>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col" style={drawer && !isDesktop ? { visibility: 'hidden' } : undefined}>
           {page === 'chat' && (
             <>
-              <header className="material sticky top-0 z-10 border-b border-black/5 dark:border-white/10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+              <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
                 <div className="mx-auto flex max-w-2xl items-center gap-2">
                   <span className="flex w-[90px] shrink-0 justify-start">
                     <span className="md:hidden">
@@ -541,30 +589,28 @@ export default function App() {
                     <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
                       {incognito ? <EyeOff className="size-5" /> : <Sparkles className="size-5" />}
                     </span>
-                    <p className="mt-0.5 flex items-center gap-0.5 text-[13px] font-medium leading-tight">
-                      {brand} <ChevronRight className="size-3.5 opacity-40" />
-                    </p>
-                    <p className="text-[11px] leading-tight opacity-50">{status}</p>
+                    <p className="mt-0.5 text-center text-[13px] font-medium leading-tight">{brand}</p>
+                    <p className="text-center text-[11px] leading-tight opacity-50">{status}</p>
                   </div>
                   <span className="flex w-[90px] shrink-0 justify-end gap-2.5">
                     <GlassButton size="md" aria-label="语音播报" aria-pressed={settings.autoSpeak}
                       icon={settings.autoSpeak ? <Volume2 /> : <VolumeX />}
                       material={settings.autoSpeak ? 'tinted' : 'clear'}
                       style={settings.autoSpeak ? ({ '--glass-tint': '#0b84ff' } as any) : undefined}
-                      className={settings.autoSpeak ? '!bg-[#0b84ff] text-white' : ''}
+                      className={settings.autoSpeak ? '!bg-[#0b84ff] text-white' : '!text-neutral-500 dark:!text-neutral-400'}
                       onClick={toggleAutoSpeak} />
                     <GlassButton size="md" aria-label="隐身模式" aria-pressed={incognito}
-                      icon={<EyeOff />}
+                      icon={incognito ? <EyeOff /> : <Eye />}
                       material={incognito ? 'tinted' : 'clear'}
-                      style={incognito ? ({ '--glass-tint': '#26262b' } as any) : undefined}
-                      className={incognito ? '!bg-neutral-800 text-white' : ''}
+                      style={incognito ? ({ '--glass-tint': '#0b84ff' } as any) : undefined}
+                      className={incognito ? '!bg-[#0b84ff] text-white' : '!text-neutral-500 dark:!text-neutral-400'}
                       onClick={toggleIncognito} />
                   </span>
                 </div>
               </header>
 
               {!settings.apiKey && !settings.demo && (
-                <div className="mx-auto mt-3 w-full max-w-2xl px-4">
+                <div className="mx-auto mt-3 w-full max-w-2xl shrink-0 px-4">
                   <div className="rounded-3xl bg-white/60 dark:bg-white/10 backdrop-blur-md p-4 text-sm leading-relaxed shadow-sm">
                     还没填 DeepSeek API Key。可以去{' '}
                     <a className="font-medium text-sky-600 dark:text-sky-300 underline" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>{' '}
@@ -577,7 +623,8 @@ export default function App() {
                 </div>
               )}
 
-              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4" onScroll={() => { if (bubbleMenu) setBubbleMenu(null) }}>
+              <div className="relative flex min-h-0 flex-1 flex-col">
+              <div ref={scrollRef} data-msg-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" onScroll={onMsgScroll}>
                 <div className="mx-auto flex max-w-2xl flex-col pb-3 pt-3">
                   {msgs.length === 0 && (
                     <div className="mt-16 text-center">
@@ -646,7 +693,23 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="material border-t border-black/5 dark:border-white/10 px-3 pt-2 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <span className="absolute bottom-3 right-3 z-10 transition-all duration-300"
+                style={{
+                  opacity: awayFromBottom ? 1 : 0,
+                  transform: awayFromBottom ? 'translateY(0)' : 'translateY(12px)',
+                  pointerEvents: awayFromBottom ? 'auto' : 'none',
+                }}>
+                <span className="relative block">
+                  <GlassButton size="md" aria-label="回到底部" icon={<ArrowDown />}
+                    className="w-11 px-0 !rounded-full shadow-lg" onClick={scrollToBottom} />
+                  {hasNewBelow && (
+                    <span aria-label="有新消息" className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-[#ff3b30] ring-2 ring-white dark:ring-neutral-900" />
+                  )}
+                </span>
+              </span>
+              </div>
+
+              <div className="material shrink-0 border-t border-black/5 dark:border-white/10 px-3 pt-2 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <input ref={imgInputRef} type="file" accept="image/*" multiple hidden
                   onChange={e => { pickFiles(e.target.files, 'image'); e.target.value = '' }} />
                 <input ref={camInputRef} type="file" accept="image/*" capture="environment" hidden
@@ -829,7 +892,7 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, model, onNew, onP
           start={<Search />} clearLabel="清除搜索"
           onChange={(e: any) => setQ(e.target.value)} />
       </div>
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {list.length === 0 && (
           <p className="px-2 py-8 text-center text-sm opacity-50">
             {q ? '没有匹配的对话' : '暂无历史对话'}
@@ -991,7 +1054,7 @@ function CallPage({ settings, send }: {
   const frosted = 'bg-white/25 shadow-lg ring-1 ring-white/25'
 
   return (
-    <div className="call-bg relative flex flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10">
+    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10">
       <button onClick={() => { if (phase === 'speaking') speechSynthesis.cancel() }}
         aria-label="打断播报" className="relative mt-4 md:mt-10">
         <span className="absolute inset-0 -m-8 rounded-full bg-sky-400/50 blur-3xl transition-opacity duration-150"
@@ -1092,7 +1155,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   const kindName = { ios: '苹果 iPhone / iPad', android: '安卓', harmony: '鸿蒙', other: '电脑 / 其他' }[kind]
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center gap-2">
           <span className="md:hidden">
