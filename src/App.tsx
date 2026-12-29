@@ -31,18 +31,26 @@ type Conv = { id: string; title: string; createdAt: number; updatedAt: number; m
 type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; rate: number
-  dark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
-  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: 'stella' | 'tide'
+  dark: boolean; autoDark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
+  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: string; pitch: number
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const APP_VERSION = '1.0.0'
 const PRIVACY_KEY = 'ckacka-privacy-agreed-v1'
 const INSTALL_DISMISS_KEY = 'ckacka-install-dismissed-at'
 const INSTALL_QUIET_MS = 7 * 24 * 60 * 60 * 1000
+// 微信等非系统原生浏览器（应用内置 WebView）：不读取系统音色，只用 DeepSeek 音色；
+// 系统浏览器才读取并使用系统音色。视觉不做任何降级，全环境保留液态玻璃原效果。
+const inAppWebView = /MicroMessenger|QQ\/|AlipayClient|DingTalk|Feishu|Lark|Weibo|BytedanceWebview|aweme|Kuaishou|BiliApp|; wv\)/i.test(navigator.userAgent)
+const canSystemVoice = !inAppWebView && 'speechSynthesis' in window
+const getSynth = (): SpeechSynthesis | null => {
+  if (!canSystemVoice) return null
+  try { return window.speechSynthesis ?? null } catch { return null }
+}
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-flash', rate: 1,
-  dark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella',
+  dark: false, autoDark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella', pitch: 1,
 }
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
 function modelContent(m: Msg, extra = ''): unknown {
@@ -100,8 +108,9 @@ function loadSettings(): Settings {
     if (parsed.model === 'deepseek-chat') parsed.model = 'deepseek-flash'
     else if (parsed.model === 'deepseek-reasoner') parsed.model = 'deepseek-v4-pro'
     else if (!['deepseek-flash', 'deepseek-v4-pro'].includes(parsed.model)) parsed.model = 'deepseek-flash'
-    // 朗读只用 DeepSeek 自带音色：旧版选的系统音色迁移回 stella，不再读取系统音色
-    if (parsed.dsVoice !== 'stella' && parsed.dsVoice !== 'tide') parsed.dsVoice = 'stella'
+    // 朗读音色：stella/tide 为 DeepSeek 音色，sys: 开头为系统音色（仅系统浏览器环境读取使用）
+    if (typeof parsed.dsVoice !== 'string' || !parsed.dsVoice) parsed.dsVoice = 'stella'
+    if (typeof parsed.pitch !== 'number' || !(parsed.pitch > 0)) parsed.pitch = 1
     return parsed
   } catch { return defaultSettings }
 }
@@ -143,7 +152,9 @@ function fmtListTime(ts: number) {
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
 const srSupported = !!SR
 // 语音识别走 DeepSeek 官方 ASR（与对话同一个 Key、大陆直连），不再依赖 Chrome 的 Google 识别服务
-const srHint = '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；朗读走 DeepSeek 音色（stella 女声 / tide 男声）。没填 Key 或演示模式时语音不可用。'
+const srHint = canSystemVoice
+  ? '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；朗读可选 DeepSeek 音色（stella 女声 / tide 男声）或系统音色。没填 Key 或演示模式时语音不可用。'
+  : '语音识别走 DeepSeek 官方接口（和对话同一个 API Key，中国大陆直连可用，约0.39元/小时语音）；当前环境朗读走 DeepSeek 音色（stella 女声 / tide 男声）。没填 Key 或演示模式时语音不可用。'
 const dsVoiceReady = (s: Settings) => !!s.apiKey && !s.demo && s.voiceEngine !== 'browser'
 
 // ---- 录音：getUserMedia + PCM 采集，16k 重采样，音量 VAD 自动断句，编码 16-bit WAV ----
@@ -234,14 +245,45 @@ async function dsTranscribe(s: Settings, wav: Blob): Promise<string> {
   return String(data?.text ?? '').trim()
 }
 
-// ---- 朗读：只用 DeepSeek TTS 自带音色（stella 女声 / tide 男声），不读取系统音色、不回退系统语音 ----
+// ---- 朗读：DeepSeek TTS 音色（stella/tide）+ 系统音色（仅系统浏览器环境读取使用，
+// 微信等内置 WebView 不调用 getVoices、只走 DeepSeek；DeepSeek 失败时系统浏览器可回退系统语音）----
 let currentAudio: HTMLAudioElement | null = null
 let speakSeq = 0
 let speakDone: (() => void) | null = null
+function listSystemVoices(): SpeechSynthesisVoice[] {
+  const synth = getSynth()
+  if (!synth) return []
+  try {
+    const all = synth.getVoices() ?? []
+    const zh = all.filter(v => /^zh/i.test(v.lang))
+    return zh.length ? zh : all
+  } catch { return [] }
+}
+function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1): boolean {
+  const synth = getSynth()
+  if (!synth) return false
+  try {
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'zh-CN'
+    u.rate = Math.min(2, Math.max(0.5, s.rate))
+    u.pitch = Math.min(2, Math.max(0.5, s.pitch || 1))
+    u.volume = volume
+    if (s.dsVoice.startsWith('sys:') && s.dsVoice !== 'sys:default') {
+      const uri = s.dsVoice.slice(4)
+      const v = listSystemVoices().find(x => x.voiceURI === uri)
+      if (v) { u.voice = v; u.lang = v.lang }
+    }
+    u.onend = () => onend?.()
+    u.onerror = () => onend?.()
+    synth.speak(u)
+    return true
+  } catch { return false }
+}
 function stopSpeak() {
   speakSeq++
   try { currentAudio?.pause() } catch { /* noop */ }
   currentAudio = null
+  try { getSynth()?.cancel() } catch { /* noop */ }
   const done = speakDone; speakDone = null; done?.()
 }
 function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
@@ -250,14 +292,22 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   const seq = speakSeq
   const clean = text.replace(/[*#`>_-]/g, '').trim().slice(0, 1500)
   if (!clean) { onend?.(); return }
+  // 选了系统音色且在系统浏览器：直接用系统语音朗读
+  if (s.dsVoice.startsWith('sys:') && canSystemVoice) {
+    if (speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
+  }
   if (s.demo || !s.apiKey) {
+    // 没 Key/演示模式：系统浏览器回退系统语音，内置 WebView 明确提示
+    if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
     toast('朗读需要 API Key', { description: '朗读走 DeepSeek 自带音色。去设置填 Key 并关闭演示模式' })
     onend?.(); return
   }
+  // DeepSeek 音色（内置 WebView 选过系统音色时也走这里，用 stella）
+  const dsVoice = s.dsVoice === 'tide' ? 'tide' : 'stella'
   fetch('https://api.deepseek.com/v1/tools/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-    body: JSON.stringify({ text: clean, voice_id: s.dsVoice, format: 'wav', filter_markdown: true }),
+    body: JSON.stringify({ text: clean, voice_id: dsVoice, format: 'wav', filter_markdown: true }),
   }).then(async res => {
     if (!res.ok) throw new Error(String(res.status))
     const blob = await res.blob()
@@ -269,12 +319,14 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
     audio.onended = () => { if (seq === speakSeq) onend?.() }
     audio.onerror = () => {
       if (seq !== speakSeq) return
+      if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
       toast('朗读失败', { description: 'DeepSeek 语音播放失败，请稍后再试' })
       onend?.()
     }
     await audio.play()
   }).catch(() => {
     if (seq !== speakSeq) return
+    if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume)) return
     toast('朗读失败', { description: 'DeepSeek 语音接口没连上，请检查网络和 API Key' })
     onend?.()
   })
@@ -327,6 +379,48 @@ function annotationsToSources(ann: any): Source[] {
   }
   return out.slice(0, 6)
 }
+// 演示模式本地回复：按场景自然应答，不机械复读；结尾适时引导填 Key
+function demoReply(raw: string, turns: number): string {
+  const t = raw.trim()
+  const guide = '想让我真正回答，去「设置」填入 DeepSeek API Key 就好（platform.deepseek.com 申请，只保存在这台设备上）。'
+  const pick = (arr: string[]) => arr[Math.abs([...t].reduce((a, c) => a + c.charCodeAt(0), turns)) % arr.length]
+  if (!t) return pick([
+    '我在呢。现在是演示模式，你可以先逛逛界面、试试语音和设置。' + guide,
+    '收到附件啦。演示模式下我还看不了内容，' + guide,
+  ])
+  if (/^(你好|您好|hi|hello|嗨|早上好|晚上好|下午好)/i.test(t)) return pick([
+    '你好呀，我是肥嘟嘟助手 🐹 现在是演示模式，先陪你熟悉一下界面。' + guide,
+    '嗨！很高兴见到你。演示模式下我只能本地陪聊，填上 Key 就能认真回答问题了。',
+    '你好！对话、语音、联网搜索、隐身模式都可以先点点看。' + guide,
+  ])
+  if (/你是谁|你叫什么|介绍一下你|什么助手/.test(t))
+    return '我是肥嘟嘟助手，接口来自 DeepSeek。可以文字对话、语音聊天、联网搜索，还能看图片、读文件。现在开着演示模式，回复是本地模拟的；' + guide
+  if (/能做什么|有什么功能|会什么|怎么用|帮助|help/i.test(t))
+    return '我能陪你聊天答疑、写东西、看图读文件，也能语音对话、联网搜索查最新消息，隐身模式下聊完不保存。现在是演示模式，功能都可以先体验；' + guide
+  if (/api ?key|密钥|怎么填|哪里申请|注册/i.test(t))
+    return 'Key 在 platform.deepseek.com 注册后创建，复制回来到「设置」里点「直接粘贴剪贴板里的 Key」就行，保存后演示模式会自动关闭。Key 只保存在这台设备上，不会上传。'
+  if (/天气|新闻|今天.*(发生|热点)|最新|搜索|查一下/.test(t))
+    return '这类要查实时信息的问题，演示模式下我答不了——联网搜索需要先填 Key。填好后打开头像菜单里的「联网搜索」，我就能查了。'
+  if (/语音|说话|打电话|朗读/.test(t))
+    return '点输入框旁的麦克风可以语音输入，底部「语音」页能滑动接听和我通话，还能开口打断我。演示模式下语音不可用，' + guide
+  if (/谢谢|感谢|辛苦了/.test(t)) return pick([
+    '不客气，能帮上忙就好。' + guide,
+    '嘿嘿，应该的。等你填上 Key，我能帮的就更多啦。',
+  ])
+  if (/再见|拜拜|晚安/.test(t)) return '拜拜，下次见！想正式开聊时记得去设置填 Key 哦。'
+  if (/笑话|段子/.test(t)) return pick([
+    '为什么袋鼠妈妈不怕冷？因为它自带一个育儿袋，走到哪都暖和。……演示模式的笑话库存有限，填 Key 后我能讲更好的。',
+    '程序员去买菜，老板说一斤白菜三块。程序员说：那我买 1024 克。',
+  ])
+  if (/演示/.test(t))
+    return '演示模式就是现在这样：不联网、本地模拟回复，方便你先体验界面。关掉它的方法是去设置填 API Key，保存后自动关闭。'
+  return pick([
+    `「${t.length > 30 ? t.slice(0, 30) + '…' : t}」——这个问题问得好，可惜演示模式下我只能本地陪聊，给不出真答案。` + guide,
+    '嗯，我听到了。演示模式的我有点笨，只能陪你走走流程；' + guide,
+    '这个问题值得认真回答，不过得先填上 Key 我才能真正动脑。去「设置」粘贴 DeepSeek API Key，保存后我们继续聊这个。',
+    '收到！现在是演示模式，回复是模拟的。你可以先试试长按气泡、头像菜单和语音页，' + guide,
+  ])
+}
 async function streamChat(
   history: Msg[], s: Settings, ev: ChatEvents, signal: AbortSignal,
   searchContext = '', opts: { voice?: boolean } = {},
@@ -340,9 +434,7 @@ async function streamChat(
 
 收到附件 ${attNames}。${lastMsg?.atts?.some(a => a.text) ? '文本文件内容已读入。' : ''}${lastMsg?.atts?.some(a => a.kind === 'image') ? '演示模式不联网，填 Key 后图片会直接发给模型看。' : ''}`
       : ''
-    const reply = `（演示模式）你说的是「${last || '（附件）'}」。${attLine}
-
-这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只保存在这台设备上。`
+    const reply = demoReply(last, history.length) + attLine
     let out = ''
     for (const ch of reply) {
       if (signal.aborted) break
@@ -625,7 +717,17 @@ export default function App() {
     }
   }, [selectText])
   useEffect(() => { if (active) localStorage.setItem(LS.active, active.id) }, [active?.id])
-  useEffect(() => { document.documentElement.classList.toggle('dark', settings.dark) }, [settings.dark])
+  useEffect(() => {
+    if (!settings.autoDark) {
+      document.documentElement.classList.toggle('dark', settings.dark)
+      return
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => document.documentElement.classList.toggle('dark', mq.matches)
+    apply()
+    mq.addEventListener?.('change', apply)
+    return () => mq.removeEventListener?.('change', apply)
+  }, [settings.dark, settings.autoDark])
   // 框架高度跟随视觉视口：手机键盘弹起时整体收缩，输入栏贴键盘上方。
   // 键盘开合检测：以无键盘时的视口高度为基准（宽度变化=旋转时重置），
   // 当前视觉高度比基准矮 120px 以上即键盘弹起——兼容 Android
@@ -815,6 +917,14 @@ export default function App() {
     toast('对话已删除')
   }, [])
 
+  const deleteMsg = useCallback((idx: number) => {
+    if (incognitoRef.current) setIncogMsgs(ms => ms.filter((_, i) => i !== idx))
+    else {
+      const convId = (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).id
+      updateConv(convId, c => ({ ...c, msgs: c.msgs.filter((_, i) => i !== idx), updatedAt: Date.now() }))
+    }
+    toast('已删除这条消息')
+  }, [])
   const shareConv = useCallback(async (c: Conv) => {
     const text = c.msgs.map(m => `${m.role === 'user' ? '我' : '肥嘟嘟助手'}：${m.content}`).join('\n\n')
     const payload = { title: `肥嘟嘟助手 · ${c.title}`, text: text || c.title, url: location.href }
@@ -1376,7 +1486,7 @@ export default function App() {
       </div>
       {bubbleMenu && msgs[bubbleMenu.idx] && (() => {
         const m = msgs[bubbleMenu.idx]
-        const W = 224, n = m.role === 'assistant' ? 4 : 3, H = n * 40 + (n - 1) * 9 + 12
+        const W = 224, n = m.role === 'assistant' ? 5 : 4, H = n * 40 + (n - 1) * 9 + 12
         const vw = window.innerWidth, vh = window.innerHeight
         const left = Math.min(Math.max(12, m.role === 'user' ? bubbleMenu.right - W : bubbleMenu.left), vw - W - 12)
         const above = bubbleMenu.top - H - 10
@@ -1399,6 +1509,8 @@ export default function App() {
                 <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
                 <button role="menuitem" className={item} onClick={act(() => regenerate(bubbleMenu.idx))}><RotateCcw /> 重新生成</button>
               </>)}
+              <div className="mx-3.5 my-1 h-px shrink-0 bg-current/15" />
+              <button role="menuitem" className={`${item} text-red-500`} onClick={act(() => deleteMsg(bubbleMenu.idx))}><Trash2 /> 删除</button>
             </GlassCard>
           </div>
         )
@@ -1963,6 +2075,16 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   installEvt: any; openDrawer: () => void; onShowPrivacy: () => void
 }) {
   const [keyDraft, setKeyDraft] = useState('')
+  // 系统音色：仅系统浏览器环境读取，微信等内置 WebView 不调用 getVoices
+  const [sysVoices, setSysVoices] = useState<SpeechSynthesisVoice[]>([])
+  useEffect(() => {
+    if (!canSystemVoice) return
+    const load = () => setSysVoices(listSystemVoices())
+    load()
+    const synth = getSynth()
+    synth?.addEventListener?.('voiceschanged', load)
+    return () => synth?.removeEventListener?.('voiceschanged', load)
+  }, [])
   const extractKey = (text: string) => text.match(/sk-[A-Za-z0-9_-]{8,}/)?.[0] ?? ''
   const saveKey = (raw: string) => {
     const key = extractKey(raw) || raw.trim()
@@ -2151,11 +2273,15 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           </div>
           <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
             <GlassSelect label="朗读音色" className="!w-full"
-              value={settings.dsVoice}
-              onValueChange={v => { if (v === 'stella' || v === 'tide') patch({ dsVoice: v }) }}
+              value={canSystemVoice ? settings.dsVoice : (settings.dsVoice === 'tide' ? 'tide' : 'stella')}
+              onValueChange={v => { if (v) patch({ dsVoice: v }) }}
               options={[
                 { value: 'stella', label: 'stella（DeepSeek 女声）' },
                 { value: 'tide', label: 'tide（DeepSeek 男声）' },
+                ...(canSystemVoice ? [
+                  { value: 'sys:default', label: '系统默认音色' },
+                  ...sysVoices.map(v => ({ value: `sys:${v.voiceURI}`, label: `系统 · ${v.name}` })),
+                ] : []),
               ]} />
           </div>
           <div className={`${rowCls} ${sep}`}>
@@ -2164,6 +2290,14 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
               onChange={v => patch({ rate: v / 10 })} />
             <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.rate.toFixed(1)}</span>
           </div>
+          {canSystemVoice && (
+          <div className={`${rowCls} ${sep}`}>
+            <RangeSlider label="音调" size="md" showValue={false} min={5} max={20} step={1}
+              value={Math.round((settings.pitch || 1) * 10)}
+              onChange={v => patch({ pitch: v / 10 })} />
+            <span className="w-8 text-right text-sm tabular-nums opacity-60">{(settings.pitch || 1).toFixed(1)}</span>
+          </div>
+          )}
           <div className={`${rowCls} ${sep}`}>
             <span className={label}>语音播报
               <span className="block text-xs opacity-50">助手的每一句回复自动播放，也可在对话页右上角开关</span>
@@ -2181,9 +2315,16 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
         <h2 ref={el => { secRefs.current.look = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
         <section className={group}>
           <div className={rowCls}>
+            <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 自适应系统模式
+              <span className="block text-xs opacity-50">开则深浅色跟随系统，关则用下方手动开关</span>
+            </span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.autoDark} onChange={v => patch({ autoDark: v })} />
+          </div>
+          <div className={`${rowCls} ${sep}`}>
             <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 深色模式</span>
             <Switch label="" labelSide="left" size="md"
-              checked={settings.dark} onChange={v => patch({ dark: v })} />
+              checked={settings.dark} onChange={v => patch({ dark: v, autoDark: false })} />
           </div>
         </section>
 

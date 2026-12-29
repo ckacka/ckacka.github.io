@@ -35,8 +35,8 @@ React 19 + TypeScript + Tailwind CSS v4 + Vite。纯静态站、没有后端：
 - **语音识别**默认用 DeepSeek 官方 ASR，也可切换系统原生识别。
   Chrome 的识别走 Google 服务，中国大陆可能连不上；**Edge / Safari 相对可用**，
   推荐用 Edge（安卓/电脑）或 Safari（iPhone）。识别失败时界面会提示，可改打字。
-- **语音合成**只用 DeepSeek 官方 TTS 自带音色（stella 女声 / tide 男声），
-  不读取系统音色，大陆直连可用。
+- **语音合成**用 DeepSeek 官方 TTS 自带音色（stella 女声 / tide 男声），大陆直连可用；
+  系统浏览器访问时还可读取并使用系统音色（可调语速/音调），微信等内置 WebView 不读取系统音色、只用 DeepSeek 音色。
 - **DeepSeek API** 是国内服务，大陆直连可用。
 - 语音需要 HTTPS + 麦克风授权。
 
