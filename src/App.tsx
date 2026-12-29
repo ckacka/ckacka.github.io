@@ -13,7 +13,7 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowDown, ArrowUp, Brain, Captions, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
+  ArrowDown, ArrowUp, Brain, Captions, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
   Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
@@ -24,8 +24,8 @@ type Att = {
   id: string; kind: 'image' | 'file'; name: string; size: number
   dataUrl?: string; text?: string
 }
-type Source = { title: string; url: string; site?: string; icon?: string }
-type ImgHit = { thumb: string; url: string; title?: string }
+type Source = { title: string; url: string; site?: string; icon?: string; date?: string }
+type ImgHit = { thumb: string; url: string; title?: string; full?: string }
 type Msg = { role: 'user' | 'assistant'; content: string; ts: number; atts?: Att[]; sources?: Source[]; images?: ImgHit[]; reasoning?: string; serverToolCalls?: unknown }
 type Conv = { id: string; title: string; createdAt: number; updatedAt: number; msgs: Msg[] }
 type Page = 'chat' | 'call' | 'settings'
@@ -192,6 +192,7 @@ function recordSegment(stream: MediaStream, opts: {
   const silenceMs = opts.silenceMs ?? 1000, maxMs = opts.maxMs ?? 60000, noSpeechMs = opts.noSpeechMs ?? 8000
   const threshold = opts.threshold ?? 0.012, graceMs = opts.graceMs ?? 0
   const ctx = new AudioContext()
+  ctx.resume().catch(() => {})
   const src = ctx.createMediaStreamSource(stream)
   const proc = ctx.createScriptProcessor(4096, 1, 1)
   const chunks: Float32Array[] = []
@@ -391,12 +392,12 @@ function sourcesFromToolCalls(stc: any, ann: any): Source[] {
           if (!src?.url) continue
           let site = src.site_name ?? undefined
           if (!site) { try { site = new URL(src.url).hostname } catch { /* ignore */ } }
-          add({ title: src.title || src.url, url: src.url, site, icon: src.site_icon ?? undefined })
+          add({ title: src.title || src.url, url: src.url, site, icon: src.site_icon ?? undefined, date: src.date ?? src.published_at ?? src.publish_time ?? src.publishedAt ?? undefined })
         }
         if (call?.page?.url) {
           let site: string | undefined
           try { site = new URL(call.page.url).hostname } catch { /* ignore */ }
-          add({ title: call.page.title || call.page.url, url: call.page.url, site })
+          add({ title: call.page.title || call.page.url, url: call.page.url, site, date: call.page.date ?? call.page.published_at ?? call.page.publish_time ?? undefined })
         }
       }
     }
@@ -476,13 +477,24 @@ async function streamChat(
   // 清洗历史：去掉空内容消息（失败占位等），避免参数被拒；server_tool_calls 只回传合法数组
   const clean = history.filter(m => m.content.trim() || (m.atts?.length ?? 0) > 0).slice(-20)
   while (clean.length && clean[0].role === 'assistant') clean.shift()
+  // 注入当前日期时间：模型不知道今天日期时，会把几个月前的搜索结果当成最新消息
+  const nowParts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric',
+    weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date())
+  const ym = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric' }).format(new Date())
+  const freshness = s.webSearch
+    ? `用户已开启联网搜索，必须遵守时效规则：1）凡涉及实时信息、新闻、价格、天气、赛事、人物与事件现状、版本更新等可能随时间变化的问题，必须先联网搜索再回答，禁止凭记忆回答；2）搜索词必须带上当前时间限定（如「${ym}」「最新」「今天」），优先采用最近 24 小时至 7 天内发布的信息；3）逐条核对搜索结果的发布日期，几个月前的旧信息不得当作最新消息陈述，如只能找到旧信息必须明确说明其日期，并再换带日期的搜索词补搜一次；4）回答中注明关键信息的日期（如「截至今天」「X月X日消息」），并引用来源；5）历史对话和旧搜索结果里的日期信息一律视为过期，不得沿用为现状。`
+    : ''
   const messages = [
-    { role: 'system', content: '你是 肥嘟嘟助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。'
-      + (s.webSearch ? '用户已开启联网搜索：涉及实时信息、新闻、价格、天气、人物与事件现状等需要最新资料的问题，必须先联网搜索再回答，并引用来源；不要凭记忆猜测时效性内容。' : '') },
+    { role: 'system', content: `你是 肥嘟嘟助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。现在是北京时间${nowParts}，回答中涉及「今天/最近/最新」时以这个时间为准。${freshness}` },
     ...clean.map((m, i, arr) => ({
       role: m.role,
       content: m.role === 'user'
-        ? modelContent(m, searchContext && i === arr.length - 1 ? searchContext : '')
+        ? modelContent(m, (searchContext && i === arr.length - 1 ? searchContext : '')
+            + (s.webSearch && i === arr.length - 1
+              ? `\n\n[系统提示：现在是北京时间${nowParts}。请先联网搜索再回答，搜索词带上「${ym}」等当前时间限定，优先最近 24 小时至 7 天的信息，核对每条结果的发布日期，旧信息要注明日期、不要当最新消息。]`
+              : ''))
         : m.content,
       ...(m.role === 'assistant' && Array.isArray(m.serverToolCalls) && m.serverToolCalls.length
         ? { server_tool_calls: m.serverToolCalls } : {}),
@@ -571,6 +583,74 @@ async function streamChat(
 }
 
 // memo：打字时父组件重渲染不重新解析全部消息的 Markdown，避免输入不跟手
+// 代码块：默认折叠（语言+行数），一键复制；HTML/CSS/JS 可在沙箱 iframe 里直接运行看结果
+const RUNNABLE = new Set(['html', 'htm', 'css', 'js', 'javascript', 'ts', 'typescript'])
+function CodeBlock({ lang, code }: { lang: string; code: string }) {
+  const [open, setOpen] = useState(false)
+  const [runDoc, setRunDoc] = useState<string | null>(null)
+  const [logs, setLogs] = useState<string[]>([])
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const language = (lang || 'text').toLowerCase()
+  const lines = code.replace(/\n$/, '').split('\n').length
+  const runnable = RUNNABLE.has(language)
+  useEffect(() => {
+    if (!runDoc) return
+    const onMsg = (e: MessageEvent) => {
+      if (e.source !== frameRef.current?.contentWindow) return
+      if (e.data?.__feitutuLog) setLogs(prev => [...prev.slice(-49), String(e.data.__feitutuLog)])
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [runDoc])
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); toast('代码已复制') }
+    catch { toast('复制失败', { description: '当前设备不支持剪贴板，请展开后长按选择复制' }) }
+  }
+  const run = () => {
+    setLogs([])
+    const hook = `<script>['log','info','warn','error'].forEach(k=>{const o=console[k];console[k]=(...a)=>{parent.postMessage({__feitutuLog:a.map(x=>{try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ')},'*');o(...a)}});window.onerror=m=>parent.postMessage({__feitutuLog:'错误：'+m},'*')<\/script>`
+    const doc = language === 'html' || language === 'htm'
+      ? (/<html[\s>]/i.test(code) ? code.replace(/<head([^>]*)>/i, `<head$1>${hook}`) : `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${hook}</head><body>${code}</body></html>`)
+      : language === 'css'
+        ? `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${hook}<style>${code}</style></head><body><h1>标题示例</h1><p>这是一段示例文字，用来预览 CSS 效果。</p><button>按钮示例</button></body></html>`
+        : `<!doctype html><html><head><meta charset="utf-8">${hook}</head><body><script>${code.replace(/<\/script>/gi, '<\\/script>')}<\/script></body></html>`
+    setRunDoc(doc)
+    setOpen(true)
+  }
+  const btn = 'flex h-8 items-center gap-1 rounded-full bg-black/5 px-3 text-[12px] font-medium dark:bg-white/10'
+  return (
+    <div className="my-1.5 overflow-hidden rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]" data-code-block={language}>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[12px] font-medium opacity-70">
+          <ChevronDown className={`size-3.5 shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} aria-hidden />
+          <span className="truncate">{language} 代码 · {lines} 行{open ? '' : '（已折叠）'}</span>
+        </button>
+        <button type="button" className={btn} onClick={copy} aria-label="复制代码"><Copy className="size-3.5" />复制</button>
+        {runnable
+          ? <button type="button" className={btn} onClick={run} aria-label="运行代码"><Play className="size-3.5" />运行</button>
+          : <span className="shrink-0 text-[11px] opacity-40">不可运行</span>}
+      </div>
+      {open && (
+        <pre className="max-h-80 overflow-auto overscroll-contain px-3 pb-3 font-mono text-[12.5px] leading-relaxed whitespace-pre">{code.replace(/\n$/, '')}</pre>
+      )}
+      {runDoc && (
+        <div className="border-t border-black/5 dark:border-white/10" data-code-run="">
+          <div className="flex items-center justify-between px-3 py-1.5 text-[12px] font-medium opacity-60">
+            <span>运行结果</span>
+            <button type="button" aria-label="关闭运行结果" onClick={() => setRunDoc(null)} className="grid size-7 place-items-center rounded-full bg-black/5 dark:bg-white/10"><X className="size-3.5" /></button>
+          </div>
+          <iframe ref={frameRef} title="代码运行预览" sandbox="allow-scripts" srcDoc={runDoc}
+            className="h-64 w-full bg-white" />
+          {logs.length > 0 && (
+            <pre className="max-h-32 overflow-auto overscroll-contain bg-black/85 px-3 py-2 font-mono text-[12px] leading-relaxed text-green-300 whitespace-pre-wrap">{logs.join('\n')}</pre>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const Md = memo(function Md({ text }: { text: string }) {
   const inline = (s: string, k: number) => (
     <span key={k}>{s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i) =>
@@ -578,16 +658,30 @@ const Md = memo(function Md({ text }: { text: string }) {
       : p.startsWith('`') ? <code key={i} className="rounded bg-black/10 dark:bg-white/15 px-1 text-[13px]">{p.slice(1, -1)}</code>
       : p)}</span>
   )
+  // 切分代码围栏（流式未闭合的围栏也按代码块处理，默认折叠不撑爆气泡）
+  const parts: ({ kind: 'text'; text: string } | { kind: 'code'; lang: string; code: string })[] = []
+  const fence = /```([^\n`]*)\n?([\s\S]*?)(?:```|$)/g
+  let last = 0, m: RegExpExecArray | null
+  while ((m = fence.exec(text))) {
+    if (m.index > last) parts.push({ kind: 'text', text: text.slice(last, m.index) })
+    parts.push({ kind: 'code', lang: m[1].trim().split(/\s+/)[0] ?? '', code: m[2] })
+    last = m.index + m[0].length
+    if (last >= text.length) break
+  }
+  if (last < text.length) parts.push({ kind: 'text', text: text.slice(last) })
   return (
     <div className="space-y-1 text-[16px] leading-[1.35] break-words">
-      {text.split('\n').map((line, i) => {
-        if (/^#{1,3}\s/.test(line)) return <p key={i} className="font-semibold">{inline(line.replace(/^#+\s/, ''), i)}</p>
-        if (/^[-*]\s/.test(line)) return <p key={i} className="pl-4 -indent-3">• {inline(line.slice(2), i)}</p>
-        return line.trim() ? <p key={i}>{inline(line, i)}</p> : null
-      })}
+      {parts.map((part, pi) => part.kind === 'code'
+        ? <CodeBlock key={pi} lang={part.lang} code={part.code} />
+        : part.text.split('\n').map((line, i) => {
+            if (/^#{1,3}\s/.test(line)) return <p key={`${pi}-${i}`} className="font-semibold">{inline(line.replace(/^#+\s/, ''), i)}</p>
+            if (/^[-*]\s/.test(line)) return <p key={`${pi}-${i}`} className="pl-4 -indent-3">• {inline(line.slice(2), i)}</p>
+            return line.trim() ? <p key={`${pi}-${i}`}>{inline(line, i)}</p> : null
+          }))}
     </div>
   )
 })
+
 
 
 // 思考过程展示：思考中呼吸点+计时，折叠/展开顺滑，展开后限高内滚动不撑爆气泡
@@ -708,6 +802,18 @@ export default function App() {
   const [incognito, setIncognito] = useState(false)
   const [incogMsgs, setIncogMsgs] = useState<Msg[]>([])
   const [attachments, setAttachments] = useState<Att[]>([])
+  const [album, setAlbum] = useState<{ imgs: ImgHit[]; idx: number } | null>(null)
+  const albumTouchX = useRef<number | null>(null)
+  useEffect(() => {
+    if (!album) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAlbum(null)
+      else if (e.key === 'ArrowRight') setAlbum(a => a && ({ ...a, idx: (a.idx + 1) % a.imgs.length }))
+      else if (e.key === 'ArrowLeft') setAlbum(a => a && ({ ...a, idx: (a.idx - 1 + a.imgs.length) % a.imgs.length }))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [album])
   const [bubbleMenu, setBubbleMenu] = useState<{ idx: number; top: number; bottom: number; left: number; right: number } | null>(null)
   const [modelMenu, setModelMenu] = useState<{ top: number; centerX: number } | null>(null)
   const [pressingIdx, setPressingIdx] = useState<number | null>(null)
@@ -725,7 +831,9 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pressRef = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null)
   const suppressClickUntil = useRef(0)
-  const composingRef = useRef(false) // 中文拼音组合中：不回写受控值，防止重复上屏/打断组合
+  const composingRef = useRef(false) // 中文拼音组合中：仅用于拦截回车发送，绝不拦截 onChange（拦截会让受控值冻结、打不进字）
+  const voiceStageRef = useRef<'recording' | 'transcribing' | null>(null)
+  const voiceCancelRef = useRef(false)
 
   const openBubbleMenu = useCallback((idx: number, el: HTMLElement) => {
     const r = el.getBoundingClientRect()
@@ -1054,7 +1162,7 @@ export default function App() {
           sources = hits.filter(h => h.url).slice(0, 5)
             .map(h => ({ title: h.title || h.url!, url: h.url!, site: h.site_name, icon: h.site_icon }))
           const imgs = hits.filter(h => h.image?.thumbnail_url || h.image?.url)
-            .map(h => ({ thumb: h.image!.thumbnail_url || h.image!.url!, url: h.url || h.image!.originurl || h.image!.url!, title: h.title }))
+            .map(h => ({ thumb: h.image!.thumbnail_url || h.image!.url!, url: h.url || h.image!.originurl || h.image!.url!, title: h.title, full: h.image!.originurl || h.image!.url || h.image!.thumbnail_url }))
           if (imgs.length) images = imgs.slice(0, 6)
           if (sources?.length || images?.length)
             apply(ms => [...ms.slice(0, -1), { ...ms[ms.length - 1], sources, images }])
@@ -1167,28 +1275,44 @@ export default function App() {
   }, [])
 
   const toggleVoiceInput = async () => {
-    if (listening) { recRef.current?.stop(); return }
+    if (listening) {
+      // 中途打断：录音中点麦克风立即停止并识别已录部分；识别中点则取消本次识别
+      if (voiceStageRef.current === 'transcribing') {
+        voiceCancelRef.current = true; voiceStageRef.current = null
+        setListening(false); setInput('')
+        toast('已取消语音识别')
+      } else {
+        recRef.current?.stop()
+      }
+      return
+    }
     const s = settingsRef.current
     if (dsVoiceReady(s)) {
       let stream: MediaStream
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
       catch { toast('麦克风没授权', { description: '请允许使用麦克风，再重试' }); return }
+      voiceCancelRef.current = false; voiceStageRef.current = 'recording'
       setListening(true)
       const handle = recordSegment(stream, { silenceMs: 1200, maxMs: 60000, noSpeechMs: 10000 })
       recRef.current = handle
       const wav = await handle.done
       stream.getTracks().forEach(t => t.stop())
-      if (!wav) { setListening(false); toast('没听清', { description: '没有检测到说话声，靠近麦克风再试一次' }); return }
+      if (!wav) { voiceStageRef.current = null; setListening(false); toast('没听清', { description: '没有检测到说话声，靠近麦克风再试一次' }); return }
+      voiceStageRef.current = 'transcribing'
       setInput('识别中…')
       try {
         const text = await dsTranscribe(settingsRef.current, wav)
+        if (voiceCancelRef.current) return
         setInput(text)
         if (!text) toast('没听清', { description: '识别结果为空，再说一次试试' })
       } catch (e: any) {
+        if (voiceCancelRef.current) return
         setInput('')
         toast('语音识别失败', { description: `${e?.message ?? e}。可以打字，或到设置切换语音引擎` })
+      } finally {
+        voiceStageRef.current = null
+        if (!voiceCancelRef.current) setListening(false)
       }
-      setListening(false)
       return
     }
     if (s.demo || !s.apiKey) {
@@ -1204,10 +1328,11 @@ export default function App() {
       setInput(t)
     }
     rec.onerror = (e: any) => {
-      setListening(false)
+      voiceStageRef.current = null; setListening(false)
       toast(`语音识别失败（${e.error}）`, { description: '系统原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek' })
     }
-    rec.onend = () => setListening(false)
+    rec.onend = () => { voiceStageRef.current = null; setListening(false) }
+    voiceCancelRef.current = false; voiceStageRef.current = 'recording'
     recRef.current = rec; setListening(true)
     try { rec.start() } catch { setListening(false) }
   }
@@ -1284,11 +1409,13 @@ export default function App() {
                   {!!m.images?.length && (
                     <div className="grid grid-cols-3 gap-1.5" data-search-images="">
                       {m.images.map((im, k) => (
-                        <a key={k} href={im.url} target="_blank" rel="noreferrer" title={im.title}
-                          className="block overflow-hidden rounded-2xl shadow-sm">
+                        <button key={k} type="button" title={im.title} aria-label="查看图片"
+                          onClick={() => setAlbum({ imgs: m.images!, idx: k })}
+                          className="block overflow-hidden rounded-2xl shadow-sm"
+                          style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
                           <img src={im.thumb} alt={im.title ?? '搜索图片'} loading="lazy"
                             className="aspect-square w-full object-cover" />
-                        </a>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -1302,7 +1429,7 @@ export default function App() {
                             ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
                             : <Globe className="size-4 shrink-0 opacity-50" />}
                           <span className="min-w-0 flex-1 truncate">{src.title}</span>
-                          {src.site && <span className="shrink-0 text-[11px] opacity-45">{src.site}</span>}
+                          {(src.date || src.site) && <span className="shrink-0 text-[11px] opacity-45">{[src.date, src.site].filter(Boolean).join(' · ')}</span>}
                         </a>
                       ))}
                     </div>
@@ -1527,7 +1654,8 @@ export default function App() {
                       clearLabel="清除"
                       onCompositionStart={() => { composingRef.current = true }}
                       onCompositionEnd={(e: any) => { composingRef.current = false; setInput(e.currentTarget.value) }}
-                      onChange={(e: any) => { if (!composingRef.current && !e.nativeEvent?.isComposing) setInput(e.target.value) }}
+                      onBlur={() => { composingRef.current = false }}
+                      onChange={(e: any) => setInput(e.target.value)}
                       onKeyDown={(e: any) => {
                         if (composingRef.current || e.nativeEvent?.isComposing || e.keyCode === 229) return
                         if (e.key === 'Enter' && !busy && hasText) {
@@ -1539,6 +1667,11 @@ export default function App() {
                   {busy ? (
                     <GlassButton size="lg" aria-label="停止" icon={<Square />} className="w-12 px-0"
                       onClick={() => abortRef.current?.abort()} />
+                  ) : listening ? (
+                    <GlassButton size="lg" aria-label="停止语音输入" icon={<Mic />} material="tinted"
+                      style={{ '--glass-tint': '#0b84ff' } as any}
+                      className="w-12 px-0 !rounded-full !bg-[#0b84ff] text-white animate-pulse"
+                      onClick={() => { void toggleVoiceInput() }} />
                   ) : hasText ? (
                     <GlassButton size="lg" aria-label="发送" icon={<ArrowUp />} material="tinted"
                       style={{ '--glass-tint': '#0b84ff' } as any}
@@ -1548,10 +1681,9 @@ export default function App() {
                         setInput(''); setAttachments([]); send(t, atts)
                       }} />
                   ) : (
-                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />} material={listening ? 'tinted' : undefined}
-                      style={listening ? { '--glass-tint': '#0b84ff' } as any : undefined}
-                      className={`w-12 px-0 ${listening ? '!rounded-full !bg-[#0b84ff] text-white animate-pulse' : ''}`}
-                      onClick={toggleVoiceInput} />
+                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />}
+                      className="w-12 px-0"
+                      onClick={() => { void toggleVoiceInput() }} />
                   )}
                 </div>
               </div>
@@ -1567,6 +1699,79 @@ export default function App() {
           </ErrorBoundary>
         </main>
       </div>
+      {album && (() => {
+        const cur = album.imgs[album.idx]
+        const go = (d: number) => setAlbum(a => a && ({ ...a, idx: (a.idx + d + a.imgs.length) % a.imgs.length }))
+        const save = async () => {
+          const src = cur.full || cur.thumb
+          try {
+            const r = await fetch(src)
+            if (!r.ok) throw new Error(String(r.status))
+            const blob = await r.blob()
+            const a = document.createElement('a')
+            a.href = URL.createObjectURL(blob)
+            a.download = `feitutu-${album.idx + 1}.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`
+            a.click()
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+            toast('图片已保存')
+          } catch {
+            window.open(src, '_blank', 'noreferrer')
+            toast('已打开原图', { description: '长按图片即可保存到相册' })
+          }
+        }
+        return (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-md"
+            role="dialog" aria-label="图片相册" data-album=""
+            onClick={e => { if (e.target === e.currentTarget) setAlbum(null) }}
+            onTouchStart={e => { albumTouchX.current = e.touches[0].clientX }}
+            onTouchEnd={e => {
+              const x0 = albumTouchX.current; albumTouchX.current = null
+              if (x0 == null) return
+              const dx = e.changedTouches[0].clientX - x0
+              if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1)
+            }}>
+            <div className="flex max-h-full w-full max-w-3xl flex-col items-center px-4 py-5">
+              <div className="mb-3 flex w-full items-center justify-between text-white">
+                <span className="text-sm font-medium tabular-nums">{album.idx + 1} / {album.imgs.length}</span>
+                <button type="button" aria-label="关闭相册" onClick={() => setAlbum(null)}
+                  className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md">
+                  <X className="size-5" />
+                </button>
+              </div>
+              <div className="relative flex w-full items-center justify-center">
+                {album.imgs.length > 1 && (
+                  <button type="button" aria-label="上一张" onClick={() => go(-1)}
+                    className="absolute left-0 z-10 grid size-10 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md">
+                    <ChevronLeft className="size-5" />
+                  </button>
+                )}
+                <img key={cur.full || cur.thumb} src={cur.full || cur.thumb} alt={cur.title ?? '搜索图片'}
+                  onError={e => { if (e.currentTarget.src !== cur.thumb) e.currentTarget.src = cur.thumb }}
+                  className="max-h-[72dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl select-none"
+                  draggable={false} />
+                {album.imgs.length > 1 && (
+                  <button type="button" aria-label="下一张" onClick={() => go(1)}
+                    className="absolute right-0 z-10 grid size-10 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md">
+                    <ChevronRight className="size-5" />
+                  </button>
+                )}
+              </div>
+              {cur.title && <p className="mt-3 max-w-full truncate text-center text-sm text-white/80">{cur.title}</p>}
+              <div className="mt-4 flex items-center gap-3">
+                <button type="button" onClick={save}
+                  className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-black">
+                  <Download className="size-4" /> 保存图片
+                </button>
+                <a href={cur.url} target="_blank" rel="noreferrer"
+                  className="flex h-11 items-center rounded-full bg-white/15 px-5 text-sm font-medium text-white backdrop-blur-md">
+                  查看来源
+                </a>
+              </div>
+              <p className="mt-2.5 text-xs text-white/50">左右滑动切换 · 长按图片也可保存</p>
+            </div>
+          </div>
+        )
+      })()}
       {bubbleMenu && msgs[bubbleMenu.idx] && (() => {
         const m = msgs[bubbleMenu.idx]
         const W = 224, n = m.role === 'assistant' ? 5 : 4, H = n * 40 + (n - 1) * 9 + 12
