@@ -116,3 +116,14 @@ body {
 /* mobile history drawer */
 .drawer-in{animation:drawer-in .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+
+/* sidebar: opaque surface so glass buttons inside never fuse with page glass beneath */
+.sidebar-solid{background:var(--secondary-grouped-background)}
+.dark .sidebar-solid{background:#1c1c1e}
+
+/* iPhone call screen backdrop: dark blurred gradient */
+.call-bg{background:
+ radial-gradient(70% 45% at 50% 0%,rgb(56 130 246/.55),transparent 70%),
+ radial-gradient(60% 40% at 85% 85%,rgb(139 92 246/.5),transparent 70%),
+ radial-gradient(55% 40% at 10% 90%,rgb(14 116 233/.45),transparent 70%),
+ linear-gradient(180deg,#1b2a4a,#14102b 60%,#0b0b18)}
