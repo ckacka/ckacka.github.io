@@ -13,9 +13,9 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowDown, ArrowUp, Camera, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon,
+  ArrowDown, ArrowUp, Brain, Camera, Check, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
-  RotateCcw, Search, Settings as SettingsIcon, Share, Sparkles, Square, SquarePen,
+  Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Sparkles, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 
@@ -23,27 +23,39 @@ type Att = {
   id: string; kind: 'image' | 'file'; name: string; size: number
   dataUrl?: string; text?: string
 }
-type Msg = { role: 'user' | 'assistant'; content: string; ts: number; atts?: Att[] }
+type Source = { title: string; url: string; site?: string; icon?: string }
+type ImgHit = { thumb: string; url: string; title?: string }
+type Msg = { role: 'user' | 'assistant'; content: string; ts: number; atts?: Att[]; sources?: Source[]; images?: ImgHit[]; reasoning?: string; serverToolCalls?: unknown }
 type Conv = { id: string; title: string; createdAt: number; updatedAt: number; msgs: Msg[] }
 type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; voiceURI: string; rate: number; pitch: number
-  dark: boolean; demo: boolean; autoSpeak: boolean
+  dark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const defaultSettings: Settings = {
-  apiKey: '', model: 'deepseek-chat', voiceURI: '', rate: 1, pitch: 1,
-  dark: false, demo: false, autoSpeak: false,
+  apiKey: '', model: 'deepseek-flash', voiceURI: '', rate: 1, pitch: 1,
+  dark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true,
 }
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
-function modelContent(m: Msg): string {
-  let out = m.content
+function modelContent(m: Msg, extra = ''): unknown {
+  const imgs = (m.atts ?? []).filter(a => a.kind === 'image' && a.dataUrl)
+  let text = m.content
   for (const a of m.atts ?? []) {
-    if (a.kind === 'image') out += `\n[用户发来一张图片附件「${a.name}」，你无法查看图片内容，请如实说明并请用户用文字描述]`
-    else if (a.text) out += `\n\n[附件文件「${a.name}」内容如下]\n${a.text}`
-    else out += `\n[用户发来文件附件「${a.name}」，该格式无法读取内容，请如实说明]`
+    if (a.kind === 'image') continue
+    else if (a.text) text += `
+
+[附件文件「${a.name}」内容如下]
+${a.text}`
+    else text += `
+[用户发来文件附件「${a.name}」，该格式无法读取内容，请如实说明]`
   }
-  return out.trim() || '（附件）'
+  text = (text.trim() || (imgs.length ? '请看这张图片' : '（附件）')) + extra
+  if (!imgs.length) return text
+  return [
+    { type: 'text', text },
+    ...imgs.map(a => ({ type: 'image_url', image_url: { url: a.dataUrl, detail: 'auto' } })),
+  ]
 }
 async function readAttachment(file: File, kind: 'image' | 'file'): Promise<Att> {
   const base: Att = { id: uid(), kind, name: file.name, size: file.size }
@@ -75,7 +87,13 @@ const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
 function loadSettings(): Settings {
   try {
     const v = localStorage.getItem(LS.set)
-    return v ? { ...defaultSettings, ...JSON.parse(v) } : defaultSettings
+    if (!v) return defaultSettings
+    const parsed = { ...defaultSettings, ...JSON.parse(v) }
+    // 旧模型名迁移：deepseek-chat→deepseek-flash，deepseek-reasoner→deepseek-v4-pro
+    if (parsed.model === 'deepseek-chat') parsed.model = 'deepseek-flash'
+    else if (parsed.model === 'deepseek-reasoner') parsed.model = 'deepseek-v4-pro'
+    else if (!['deepseek-flash', 'deepseek-v4-pro'].includes(parsed.model)) parsed.model = 'deepseek-flash'
+    return parsed
   } catch { return defaultSettings }
 }
 function loadConvs(): Conv[] {
@@ -126,43 +144,108 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   speechSynthesis.speak(u)
 }
 
+type SearchHit = {
+  title?: string; url?: string; snippet?: string; summary?: string
+  site_name?: string; site_icon?: string; date?: string
+  image?: { originurl?: string; url?: string; thumbnail_url?: string }
+}
+async function dsSearch(s: Settings, body: Record<string, unknown>, signal: AbortSignal): Promise<SearchHit[]> {
+  const res = await fetch('https://api.deepseek.com/v1/tools/search', {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(
+    res.status === 400 ? '搜索请求被拒（400，参数或内容审核）'
+    : res.status === 401 ? 'API Key 无效（401）'
+    : res.status === 402 ? 'DeepSeek 余额不足（402）'
+    : res.status === 429 ? '搜索太频繁（429）'
+    : `搜索服务返回 ${res.status}`)
+  const data = await res.json().catch(() => null)
+  return Array.isArray(data?.results) ? data.results : []
+}
+const IMAGE_INTENT = /(找|搜|来|给我|发|看看|显示).{0,10}(图片|照片|海报|壁纸|头像|表情包|插画)|(图片|壁纸|海报|表情包).{0,6}(给我|来几张|看看)/
+function searchContextOf(hits: SearchHit[], kind: string): string {
+  if (!hits.length) return '\n\n[联网搜索没有找到相关结果，请如实说明，并基于已有知识回答]'
+  const lines = hits.map((h, i) =>
+    `[${i + 1}] ${h.title ?? '（无标题）'}${h.site_name ? `（${h.site_name}）` : ''}${h.date ? ` ${h.date}` : ''}\n${(h.summary || h.snippet || '').slice(0, 600)}\n链接：${h.url ?? ''}`)
+  return `\n\n[以下是${kind}的联网搜索结果，请基于这些结果回答，关键信息标注来源编号如 [1]，结果里没有的不要编造]\n${lines.join('\n\n')}`
+}
+
+type ChatEvents = {
+  onDelta: (t: string) => void
+  onReasoning?: (t: string) => void
+  onToolEvent?: (active: boolean) => void
+  onMeta?: (meta: { sources?: Source[]; serverToolCalls?: unknown; title?: string }) => void
+}
+function annotationsToSources(ann: any): Source[] {
+  if (!Array.isArray(ann)) return []
+  const out: Source[] = []
+  for (const a of ann) {
+    const c = a?.url_citation ?? a
+    const url = c?.url ?? a?.url
+    if (!url) continue
+    let site = c?.site_name ?? c?.site
+    if (!site) { try { site = new URL(url).hostname } catch { /* ignore */ } }
+    out.push({ title: c?.title || url, url, site, icon: c?.site_icon ?? c?.icon })
+  }
+  return out.slice(0, 6)
+}
 async function streamChat(
-  history: Msg[], s: Settings, onDelta: (t: string) => void, signal: AbortSignal,
+  history: Msg[], s: Settings, ev: ChatEvents, signal: AbortSignal,
+  searchContext = '', opts: { voice?: boolean } = {},
 ): Promise<string> {
   if (s.demo || !s.apiKey) {
     const lastMsg = history[history.length - 1]
     const last = lastMsg?.content ?? ''
     const attNames = (lastMsg?.atts ?? []).map(a => `「${a.name}」`).join('、')
     const attLine = attNames
-      ? `\n\n收到附件 ${attNames}。${lastMsg?.atts?.some(a => a.text) ? '文本文件内容已读入。' : ''}${lastMsg?.atts?.some(a => a.kind === 'image') ? '当前 DeepSeek 模型不支持看图，图片只能作为附件展示。' : ''}`
+      ? `
+
+收到附件 ${attNames}。${lastMsg?.atts?.some(a => a.text) ? '文本文件内容已读入。' : ''}${lastMsg?.atts?.some(a => a.kind === 'image') ? '演示模式不联网，填 Key 后图片会直接发给模型看。' : ''}`
       : ''
-    const reply = `（演示模式）你说的是「${last || '（附件）'}」。${attLine}\n\n这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只存在你这台设备的浏览器里。`
+    const reply = `（演示模式）你说的是「${last || '（附件）'}」。${attLine}
+
+这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只存在你这台设备的浏览器里。`
     let out = ''
     for (const ch of reply) {
       if (signal.aborted) break
-      out += ch; onDelta(out)
+      out += ch; ev.onDelta(out)
       await new Promise(r => setTimeout(r, 4))
     }
     return out
   }
+  const thinkingOn = s.thinking && !opts.voice
+  const body: Record<string, unknown> = {
+    model: s.model, stream: true,
+    thinking: { type: thinkingOn ? 'enabled' : 'disabled' },
+    ...(thinkingOn ? { reasoning_effort: 'high' } : {}),
+    ...(s.webSearch ? { tools: [{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }] } : {}),
+    title: { enabled: true },
+    messages: [
+      { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。联网搜索时基于搜索结果回答并标注来源。' },
+      ...history.slice(-20).map((m, i, arr) => ({
+        role: m.role,
+        content: m.role === 'user'
+          ? modelContent(m, searchContext && i === arr.length - 1 ? searchContext : '')
+          : m.content,
+        ...(m.role === 'assistant' && m.serverToolCalls ? { server_tool_calls: m.serverToolCalls } : {}),
+      })),
+    ],
+  }
   const res = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-    body: JSON.stringify({
-      model: s.model, stream: true,
-      messages: [
-        { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。' },
-        ...history.slice(-20).map(m => ({ role: m.role, content: modelContent(m) })),
-      ],
-    }),
+    body: JSON.stringify(body),
   })
   if (!res.ok || !res.body) throw new Error(
-    res.status === 401 ? 'API Key 无效（401），请到设置里重新粘贴保存正确的 Key'
+    res.status === 400 ? '请求被拒（400，参数错误或内容审核）'
+    : res.status === 401 ? 'API Key 无效（401），请到设置里重新粘贴保存正确的 Key'
     : res.status === 402 ? 'DeepSeek 余额不足（402），请去 platform.deepseek.com 充值'
     : res.status === 429 ? '请求太频繁（429），稍等一下再试'
     : `DeepSeek 返回 ${res.status}，请稍后再试`)
   const reader = res.body.getReader(); const dec = new TextDecoder()
-  let buf = '', out = ''
+  let buf = '', out = '', reasoning = ''
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
@@ -173,12 +256,25 @@ async function streamChat(
       if (!t.startsWith('data:')) continue
       const data = t.slice(5).trim()
       if (data === '[DONE]') continue
-      try {
-        const delta = JSON.parse(data).choices?.[0]?.delta?.content ?? ''
-        if (delta) { out += delta; onDelta(out) }
-      } catch { /* partial */ }
+      let chunk: any
+      try { chunk = JSON.parse(data) } catch { continue }
+      if (chunk.server_tool_event) ev.onToolEvent?.(true)
+      const choice = chunk.choices?.[0]
+      const delta = choice?.delta ?? {}
+      if (delta.reasoning_content) { reasoning += delta.reasoning_content; ev.onReasoning?.(reasoning) }
+      if (delta.content) { ev.onToolEvent?.(false); out += delta.content; ev.onDelta(out) }
+      const ann = chunk.annotations ?? choice?.annotations ?? delta.annotations
+      const stc = chunk.server_tool_calls ?? choice?.server_tool_calls
+      const title = chunk.title ?? choice?.title
+      if (ann || stc || title)
+        ev.onMeta?.({ sources: annotationsToSources(ann), serverToolCalls: stc, title: typeof title === 'string' ? title : title?.title })
+      const fr = choice?.finish_reason
+      if (fr === 'content_filter') { out += '\n\n（回复被内容审核拦截）'; ev.onDelta(out) }
+      else if (fr === 'insufficient_system_resource') throw new Error('DeepSeek 服务资源不足，请稍后重试')
+      else if (fr === 'length') { out += '\n\n（回复达到长度上限被截断）'; ev.onDelta(out) }
     }
   }
+  ev.onToolEvent?.(false)
   return out
 }
 
@@ -216,12 +312,14 @@ export default function App() {
   }, [])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [searching, setSearching] = useState(false)
   const [listening, setListening] = useState(false)
   const [installEvt, setInstallEvt] = useState<any>(null)
   const [incognito, setIncognito] = useState(false)
   const [incogMsgs, setIncogMsgs] = useState<Msg[]>([])
   const [attachments, setAttachments] = useState<Att[]>([])
   const [bubbleMenu, setBubbleMenu] = useState<{ idx: number; top: number; bottom: number; left: number; right: number } | null>(null)
+  const [modelMenu, setModelMenu] = useState<{ top: number; centerX: number } | null>(null)
   const [pressingIdx, setPressingIdx] = useState<number | null>(null)
   const [selectText, setSelectText] = useState<string | null>(null)
   const [kbOpen, setKbOpen] = useState(false)
@@ -372,8 +470,36 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!modelMenu) return
+    const close = () => setModelMenu(null)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('resize', close)
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('resize', close); window.removeEventListener('keydown', onKey) }
+  }, [modelMenu])
+
+  const switchModel = useCallback((model: string) => {
+    setModelMenu(null)
+    if (model === settingsRef.current.model) return
+    setSettings(s => ({ ...s, model }))
+    toast('已切换模型', {
+      description: settingsRef.current.demo
+        ? `正在使用 ${model}（演示模式不联网，关闭演示后生效）`
+        : `正在使用 ${model}`,
+    })
+  }, [])
+
   const patch = useCallback((p: Partial<Settings>) => {
     setSettings(s => {
+      if (p.webSearch === true && s.demo) {
+        toast('演示模式下联网搜索不可用', { description: '请先关闭演示模式并填写 API Key' })
+        return s
+      }
+      if (p.webSearch === true && !s.apiKey) {
+        toast('先填 API Key 才能联网搜索', { description: '搜索与对话共用同一个 DeepSeek Key' })
+        return s
+      }
       if (p.demo === true && !s.demo)
         toast('正在使用演示模式', { description: '本地模拟回复，不联网。填入 DeepSeek API Key 后可关闭演示模式', duration: 4000 })
       if (p.demo === false && s.demo && s.apiKey)
@@ -449,13 +575,66 @@ export default function App() {
   // 占位助手消息已由调用方放入列表末尾，这里只流式更新它。
   const runReply = useCallback(async (
     history: Msg[], apply: (fn: (ms: Msg[]) => Msg[]) => void, autoSpeak: boolean,
+    onTitle?: (t: string) => void,
   ): Promise<string> => {
     setBusy(true)
     const ctrl = new AbortController(); abortRef.current = ctrl
+    const s = settingsRef.current
+    let searchContext = ''
+    let sources: Source[] | undefined
+    let images: ImgHit[] | undefined
     try {
-      const out = await streamChat(history, settingsRef.current, t =>
-        apply(ms => [...ms.slice(0, -1), { role: 'assistant', content: t, ts: Date.now() }]),
-        ctrl.signal)
+      if (s.webSearch && s.demo) {
+        toast('演示模式下联网搜索不可用', { description: '已按普通演示回复' })
+      } else if (s.webSearch && s.apiKey) {
+        const last = history[history.length - 1]
+        const imgAtt = last?.atts?.find(a => a.kind === 'image' && a.dataUrl)
+        setSearching(true)
+        try {
+          let hits: SearchHit[] = []
+          if (imgAtt?.dataUrl) {
+            hits = await dsSearch(s, {
+              type: 'image_to_image', count: 6,
+              image: { base64: imgAtt.dataUrl.replace(/^data:[^;]+;base64,/, '') },
+              ...(last.content ? { query: last.content, ori_question: last.content } : {}),
+            }, ctrl.signal)
+            searchContext = searchContextOf(hits, '以图搜图')
+          } else if (last?.content && IMAGE_INTENT.test(last.content)) {
+            hits = await dsSearch(s, {
+              type: 'text_to_image', query: last.content, count: 6, ori_question: last.content,
+            }, ctrl.signal)
+            searchContext = searchContextOf(hits, '以文搜图')
+          }
+          // 文本联网搜索走服务端工具 deepseek_web_search（streamChat 里带 tools），
+          // Search API 只保留图片搜索（以图搜图/以文搜图，按次计费）。
+          sources = hits.filter(h => h.url).slice(0, 5)
+            .map(h => ({ title: h.title || h.url!, url: h.url!, site: h.site_name, icon: h.site_icon }))
+          const imgs = hits.filter(h => h.image?.thumbnail_url || h.image?.url)
+            .map(h => ({ thumb: h.image!.thumbnail_url || h.image!.url!, url: h.url || h.image!.originurl || h.image!.url!, title: h.title }))
+          if (imgs.length) images = imgs.slice(0, 6)
+          if (sources?.length || images?.length)
+            apply(ms => [...ms.slice(0, -1), { ...ms[ms.length - 1], sources, images }])
+        } catch (e: any) {
+          if (!ctrl.signal.aborted)
+            toast('联网搜索失败，已改为普通对话', { description: String(e?.message ?? e) })
+          searchContext = ''; sources = undefined; images = undefined
+        } finally { setSearching(false) }
+      }
+      let reasoning = ''
+      let serverToolCalls: unknown
+      const patchLast = (extra: Partial<Msg>) =>
+        apply(ms => [...ms.slice(0, -1), { ...ms[ms.length - 1], ...extra }])
+      const out = await streamChat(history, settingsRef.current, {
+        onDelta: t => patchLast({ role: 'assistant', content: t, ts: Date.now(), sources, images, reasoning: reasoning || undefined, serverToolCalls }),
+        onReasoning: t => { reasoning = t; patchLast({ reasoning: t }) },
+        onToolEvent: active => setSearching(active),
+        onMeta: meta => {
+          if (meta.serverToolCalls) serverToolCalls = meta.serverToolCalls
+          if (meta.sources?.length) sources = [...(sources ?? []), ...meta.sources]
+          if (meta.title && onTitle) onTitle(meta.title)
+          patchLast({ sources, serverToolCalls })
+        },
+      }, ctrl.signal, searchContext, { voice: !autoSpeak })
       if (autoSpeak && settingsRef.current.autoSpeak && out && !ctrl.signal.aborted)
         speak(out, settingsRef.current)
       return out
@@ -487,7 +666,8 @@ export default function App() {
       msgs: [...history, { role: 'assistant', content: '', ts: now }],
     }))
     const out = await runReply(history,
-      fn => updateConv(convId, c => ({ ...c, msgs: fn(c.msgs) })), autoSpeak)
+      fn => updateConv(convId, c => ({ ...c, msgs: fn(c.msgs) })), autoSpeak,
+      t => { if (t.trim()) updateConv(convId, c => ({ ...c, title: t.trim().slice(0, 40) })) })
     updateConv(convId, c => ({ ...c, updatedAt: Date.now() }))
     return out
   }, [updateConv, runReply])
@@ -523,7 +703,9 @@ export default function App() {
     if (!atts.length) return
     setAttachments(prev => [...prev, ...atts].slice(0, 5))
     if (atts.some(a => a.kind === 'image'))
-      toast('图片已添加', { description: '当前 DeepSeek 模型不支持看图，图片会作为附件发送并展示' })
+      toast('图片已添加', { description: settingsRef.current.webSearch && !settingsRef.current.demo
+        ? '发送时会直接看图，并以图搜图找相关信息'
+        : '发送时会直接发给模型看图' })
     else if (atts.some(a => a.kind === 'file' && !a.text))
       toast('文件已添加', { description: '该格式无法读取内容，会作为附件发送并注明文件名' })
   }, [])
@@ -562,7 +744,7 @@ export default function App() {
     { value: 'settings' as Page, label: '设置', icon: <SettingsIcon /> },
   ]
   const status = incognito ? '隐身模式 · 不保存'
-    : busy ? '正在输入…' : settings.apiKey ? settings.model : '未填 API Key'
+    : searching ? '正在联网搜索…' : busy ? '正在输入…' : (settings.apiKey || settings.demo) ? settings.model : '未填 API Key'
   const brand = settings.demo ? '演示模式' : 'ckacka助手'
   const hasText = input.trim().length > 0 || attachments.length > 0
 
@@ -606,9 +788,16 @@ export default function App() {
                     </span>
                   </span>
                   <div className="flex flex-1 flex-col items-center">
-                    <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
+                    <button type="button" aria-label="切换模型" aria-haspopup="menu" aria-expanded={!!modelMenu}
+                      title="点击切换模型"
+                      className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md transition-transform duration-150 active:scale-90"
+                      style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
+                      onClick={e => {
+                        const r = e.currentTarget.getBoundingClientRect()
+                        setModelMenu(m => m ? null : { top: r.bottom + 8, centerX: r.left + r.width / 2 })
+                      }}>
                       {incognito ? <EyeOff className="size-5" /> : <Sparkles className="size-5" />}
-                    </span>
+                    </button>
                     <p className="mt-0.5 text-center text-[13px] font-medium leading-tight">{brand}</p>
                     <p className="text-center text-[11px] leading-tight opacity-50">{status}</p>
                   </div>
@@ -694,10 +883,47 @@ export default function App() {
                                     <span className="min-w-0 truncate">{a.name}</span>
                                   </span>
                                 ))}
+                                {m.role === 'assistant' && m.reasoning && (
+                                  <details className="mb-1.5" data-reasoning="">
+                                    <summary className="cursor-pointer select-none text-[12px] font-medium opacity-50">思考过程</summary>
+                                    <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed opacity-55">{m.reasoning}</p>
+                                  </details>
+                                )}
                                 {m.content ? <Md text={m.content} />
                                   : m.atts?.length ? null
+                                  : m.reasoning ? null
                                   : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
                               </div>
+                          {m.role === 'assistant' && (m.images?.length || m.sources?.length) ? (
+                            <div className="mt-1.5 max-w-full">
+                              {!!m.images?.length && (
+                                <div className="grid grid-cols-3 gap-1.5" data-search-images="">
+                                  {m.images.map((im, k) => (
+                                    <a key={k} href={im.url} target="_blank" rel="noreferrer" title={im.title}
+                                      className="block overflow-hidden rounded-2xl shadow-sm">
+                                      <img src={im.thumb} alt={im.title ?? '搜索图片'} loading="lazy"
+                                        className="aspect-square w-full object-cover" />
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                              {!!m.sources?.length && (
+                                <div className="mt-1.5 space-y-1" data-search-sources="">
+                                  <p className="text-[11px] font-medium opacity-45">来源</p>
+                                  {m.sources.map((src, k) => (
+                                    <a key={k} href={src.url} target="_blank" rel="noreferrer"
+                                      className="flex items-center gap-2 rounded-2xl bg-white/60 px-3 py-2 text-[13px] shadow-sm backdrop-blur-md dark:bg-white/10">
+                                      {src.icon
+                                        ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
+                                        : <Globe className="size-4 shrink-0 opacity-50" />}
+                                      <span className="min-w-0 flex-1 truncate">{src.title}</span>
+                                      {src.site && <span className="shrink-0 text-[11px] opacity-45">{src.site}</span>}
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ) : null}
                           {isLastUser && !busy && (
                             <p className="mt-0.5 text-right text-[11px] text-neutral-500 dark:text-neutral-400">已送达</p>
                           )}
@@ -753,6 +979,17 @@ export default function App() {
                     ))}
                   </div>
                 )}
+                <div className="mx-auto mb-2 flex max-w-2xl items-center gap-2.5">
+                  <GlassButton size="md" aria-label="联网搜索" aria-pressed={settings.webSearch}
+                    icon={<Globe />}
+                    className={settings.webSearch ? '!rounded-full !bg-[#0b84ff] text-white' : '!rounded-full !text-neutral-500 dark:!text-neutral-400'}
+                    onClick={() => patch({ webSearch: !settings.webSearch })}>
+                    {searching ? '正在联网搜索…' : '联网搜索'}
+                  </GlassButton>
+                  {settings.webSearch && !searching && (
+                    <span className="text-[11px] opacity-45">服务端搜索不另计费 · 图片搜索约0.005元/次</span>
+                  )}
+                </div>
                 <div className="mx-auto flex max-w-2xl items-end gap-2.5">
                   <span className="shrink-0 overflow-hidden transition-all duration-300 ease-out"
                     style={{
@@ -841,6 +1078,49 @@ export default function App() {
                 <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
                 <button role="menuitem" className={item} onClick={act(() => regenerate(bubbleMenu.idx))}><RotateCcw className="size-4.5 shrink-0 opacity-70" /> 重新生成</button>
               </>)}
+            </div>
+          </div>
+        )
+      })()}
+      {modelMenu && (() => {
+        const W = 264
+        const left = Math.min(Math.max(12, modelMenu.centerX - W / 2), window.innerWidth - W - 12)
+        const options = [
+          { value: 'deepseek-flash', name: 'deepseek-flash', desc: '快速模型 · 回复快', icon: <Zap className="size-5" /> },
+          { value: 'deepseek-v4-pro', name: 'deepseek-v4-pro', desc: '专业模型 · 更强', icon: <Brain className="size-5" /> },
+        ]
+        return (
+          <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
+            onPointerDown={e => { if (e.target === e.currentTarget) setModelMenu(null) }}
+            onContextMenu={e => e.preventDefault()}>
+            <div role="menu" aria-label="切换模型" data-model-menu=""
+              className="bubble-menu fixed overflow-hidden rounded-3xl bg-white/95 text-neutral-900 shadow-2xl ring-1 ring-black/10 backdrop-blur-xl dark:bg-neutral-800/95 dark:text-white dark:ring-white/15"
+              style={{ left, top: modelMenu.top, width: W, transformOrigin: 'top center' }}>
+              <p className="px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide opacity-45">切换模型</p>
+              {options.map((o, i) => (
+                <div key={o.value}>
+                  {i > 0 && <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />}
+                  <button role="menuitemradio" aria-checked={settings.model === o.value}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-black/5 dark:active:bg-white/10"
+                    onClick={() => switchModel(o.value)}>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white">{o.icon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium leading-tight">{o.name}</span>
+                      <span className="block text-xs leading-tight opacity-50">{o.desc}</span>
+                    </span>
+                    {settings.model === o.value && <Check className="size-5 shrink-0 text-[#0b84ff]" />}
+                  </button>
+                </div>
+              ))}
+              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
+              <div className="flex items-center gap-3 px-4 py-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium leading-tight">深度思考</span>
+                  <span className="block text-xs leading-tight opacity-50">开则先思考再回答，关则快速回答</span>
+                </span>
+                <Switch label="" labelSide="left" size="md"
+                  checked={settings.thinking} onChange={v => patch({ thinking: v })} />
+              </div>
             </div>
           </div>
         )
@@ -1261,8 +1541,8 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
             <GlassSelect label="模型" className="!w-full" value={settings.model}
               onValueChange={v => v && patch({ model: v })}
               options={[
-                { value: 'deepseek-chat', label: 'deepseek-chat（快）' },
-                { value: 'deepseek-reasoner', label: 'deepseek-reasoner（深度思考）' },
+                { value: 'deepseek-flash', label: 'deepseek-flash（快速）' },
+                { value: 'deepseek-v4-pro', label: 'deepseek-v4-pro（专业）' },
               ]} />
           </div>
           <div className={`${rowCls} ${sep}`}>
@@ -1271,6 +1551,20 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.demo} onChange={v => patch({ demo: v })} />
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <span className={label}>联网搜索
+              <span className="block text-xs opacity-50">模型自行联网搜索/读链接并标注来源，服务端搜索不另计费（只算 token）；以文搜图/以图搜图约0.005元/次</span>
+            </span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.webSearch} onChange={v => patch({ webSearch: v })} />
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <span className={label}>深度思考
+              <span className="block text-xs opacity-50">开则先思考再回答（思考过程可折叠查看），关则快速回答；语音通话默认关</span>
+            </span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.thinking} onChange={v => patch({ thinking: v })} />
           </div>
         </section>
 
