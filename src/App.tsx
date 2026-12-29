@@ -2115,8 +2115,9 @@ export default function App() {
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
       {/* 通知用原生官方 GlassToaster：gather={false} 是官方 prop，关闭页面聚集/涟漪
-          动画（黑色波纹来源）；tint={1} 是官方 prop，每条条状通知背景不透明。 */}
-      <GlassToaster gather={false} tint={1} side="top" align="start" title="肥嘟嘟助手"
+          动画（黑色波纹来源）；tint={1} 是官方 prop，每条条状通知背景不透明。
+          align 官方 prop：桌面大屏右上角（end），移动端左上角（start）。 */}
+      <GlassToaster gather={false} tint={1} side="top" align={isDesktop ? 'end' : 'start'} title="肥嘟嘟助手"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
