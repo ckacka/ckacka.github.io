@@ -988,6 +988,13 @@ function CallPage({ settings, send }: {
 
   useEffect(() => () => hangUp(), [hangUp])
   useEffect(() => {
+    if (settings.demo && phase !== 'idle') {
+      hangUp()
+      setSubtitle('演示模式下语音通话不可用，请先关闭演示模式并填写 API Key')
+      toast('演示模式下语音通话不可用', { description: '通话已挂断，请先关闭演示模式并填写 API Key' })
+    }
+  }, [settings.demo, phase, hangUp])
+  useEffect(() => {
     if (phase === 'idle') return
     const t = setInterval(() => setSecs(v => v + 1), 1000)
     return () => clearInterval(t)
@@ -1017,6 +1024,11 @@ function CallPage({ settings, send }: {
 
   const start = async () => {
     const st = state.current
+    if (settingsRef.current.demo) {
+      setSubtitle('演示模式下语音通话不可用，请先关闭演示模式并填写 API Key')
+      toast('演示模式下语音通话不可用', { description: '请先关闭演示模式并填写 API Key' })
+      return
+    }
     if (!srSupported) {
       setSubtitle('这个浏览器不支持语音识别。' + srHint)
       toast('这个浏览器不支持语音识别', { description: srHint })
@@ -1081,20 +1093,23 @@ function CallPage({ settings, send }: {
       <p className="mt-1.5 text-[15px] text-white/70">
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
-      <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle}</p>
+      <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音通话不可用，请先关闭演示模式并填写 API Key' : '')}</p>
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8">
         {!inCall ? (
+          <div onPointerDown={settings.demo ? () => toast('演示模式下语音通话不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
           <GlassSlideToConfirm
             size="lg"
             hint
+            disabled={settings.demo}
             icon={<Phone />}
             fillClassName="bg-[#34c759] text-white"
             onConfirm={start}
-            className="!w-[264px] !h-[68px] text-[17px] text-white/85 dark:text-white/85 [&_svg]:size-7 [&_[data-glass-slide='thumb']]:size-[60px] [&_[data-glass-slide='label']]:left-[68px] [&_[data-glass-slide='fill']]:h-[76px] [&_[data-glass-slide='fill']]:w-[60px] [&_[data-glass-slide='copy']]:left-[64px] [&_[data-glass-slide='copy']]:h-[68px]"
+            className="!w-[264px] !h-[68px] text-[17px] text-white/85 dark:text-white/85 [&_svg]:size-7 [&_[data-glass-slide='thumb']]:size-[60px] [&_[data-glass-slide='label']]:left-[68px] [&_[data-glass-slide='fill']]:h-[76px] [&_[data-glass-slide='fill']]:w-[60px] [&_[data-glass-slide='copy']]:left-[64px] [&_[data-glass-slide='copy']]:h-[68px] [&_[data-glass-slide='bed']]:!bg-black/45"
           >
             滑动开始对话
           </GlassSlideToConfirm>
+          </div>
         ) : (
           <div className="flex items-start gap-10">
             <div className="flex flex-col items-center gap-2">
