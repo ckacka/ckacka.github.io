@@ -1,6 +1,6 @@
 // 肥嘟嘟助手 service worker: app-shell cache for installability + offline open,
 // network-first so GitHub Pages updates land immediately when online.
-const CACHE = 'feitutu-assistant-v43';
+const CACHE = 'feitutu-assistant-v44';
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)

@@ -392,7 +392,7 @@ let currentSource: AudioBufferSourceNode | null = null
 let currentGain: GainNode | null = null
 let speakSeq = 0
 let speakDone: (() => void) | null = null
-let ttsAbort: AbortController | null = null
+const ttsAborts = new Set<AbortController>()
 // 通话扬声器按钮：声音开/直接静音切换（不是扬声器/听筒路由）。
 // 静音时当前播放立即无声（系统音色暂停），后续 speak() 直接跳过不合成不播放；
 // 再点恢复播放声音，当前音频音量立即恢复。按钮名始终「扬声器」，只换图标。
@@ -416,10 +416,12 @@ function listSystemVoices(): SpeechSynthesisVoice[] {
   } catch { return [] }
 }
 let systemSpeakToken = 0
-function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1, onfail?: () => void): boolean {
+function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1, onfail?: () => void,
+  opts: { queued?: boolean; queueDelayMs?: number } = {}): boolean {
   const synth = getSynth()
   if (!synth) return false
-  const token = ++systemSpeakToken
+  // queued：多段排队朗读共用同一 token，段与段交给系统队列连着念，不互相作废
+  const token = opts.queued ? systemSpeakToken : ++systemSpeakToken
   let done = false
   let keepAlive = 0
   const finish = () => {
@@ -432,7 +434,7 @@ function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1, 
     if (onfail) onfail(); else onend?.()
   }
   // 看门狗：部分浏览器系统语音 onend 永不触发，不兜底通话队列会永久卡住
-  const wd = window.setTimeout(finish, Math.max(20000, text.length * 700 / Math.max(0.5, s.rate)) + 3000)
+  const wd = window.setTimeout(finish, (opts.queueDelayMs ?? 0) + Math.max(20000, text.length * 700 / Math.max(0.5, s.rate)) + 3000)
   const attempt = async (useVoice: boolean) => {
     if (done || token !== systemSpeakToken) return
     // 音色列表异步加载：首次 getVoices 常为空，等 voiceschanged 再选音色，
@@ -472,15 +474,17 @@ function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1, 
       // 安卓 Chrome 已知问题：cancel() 后立刻 speak() 会把新句一起丢掉，
       // 且 pause 过的状态会让新句一直排队不出声——先 resume，忙时稍等再说
       try { synth.resume() } catch { /* noop */ }
-      if (synth.speaking || synth.pending) await sleepMs(80)
+      const wasBusy = synth.speaking || synth.pending
+      if (wasBusy && !opts.queued) await sleepMs(80)
       if (done || token !== systemSpeakToken) return
       synth.speak(u)
       try { synth.resume() } catch { /* noop */ }
       // 长句防自动暂停：朗读期间定时 resume
       window.clearInterval(keepAlive)
       keepAlive = window.setInterval(() => { try { if (synth.speaking) synth.resume() } catch { /* noop */ } }, 5000)
-      // 启动看门狗：1.2 秒还没 onstart 说明这句被系统吞了，换默认音色重试/上报失败
-      window.setTimeout(() => {
+      // 启动看门狗：1.2 秒还没 onstart 说明这句被系统吞了，换默认音色重试/上报失败。
+      // 排队段要等前段念完才 onstart，不能按 1.2 秒判死（会 cancel 掉整队）。
+      if (!wasBusy) window.setTimeout(() => {
         if (done || token !== systemSpeakToken || started) return
         try { synth.cancel() } catch { /* noop */ }
         if (useVoice) void attempt(false); else fail()
@@ -494,8 +498,8 @@ function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1, 
 }
 function stopSpeak() {
   speakSeq++; systemSpeakToken++
-  try { ttsAbort?.abort() } catch { /* noop */ }
-  ttsAbort = null
+  for (const c of ttsAborts) { try { c.abort() } catch { /* noop */ } }
+  ttsAborts.clear()
   try { currentAudio?.pause() } catch { /* noop */ }
   currentAudio = null
   try { currentSource?.stop() } catch { /* noop */ }
@@ -503,61 +507,59 @@ function stopSpeak() {
   try { getSynth()?.cancel() } catch { /* noop */ }
   const done = speakDone; speakDone = null; done?.()
 }
-function speak(text: string, s: Settings, onend?: () => void, volume = 1, forceDs = false) {
-  stopSpeak()
-  speakDone = onend ?? null
-  const seq = speakSeq
-  // 念到代码部分就不朗读：剥掉围栏代码块（含流式未闭合的）与行内代码，只念正文；
-  // 整段都是代码时 clean 为空，静默跳过（通话循环靠 onend 继续，不卡住）
+
+// ---- 朗读连贯性：合并短句 + 并行预合成 + 句间无缝衔接 ----
+// 以前通话按句串行：念完一句才发下一句的 TTS 请求，句间要干等整段合成延迟，
+// 短句又碎（念一两秒、停一两秒），听着断断续续。现在：
+// 1) 短句合并成约 40~85 字一段再合成，段长足够覆盖下一段的合成时间；
+// 2) 播放当前段时并行预合成后面最多 3 段，轮到时音频已备好，句间几乎零间隔；
+// 3) 系统音色整队交给系统队列连着念，不再逐句重启。
+function cleanSpeakText(text: string): string {
+  // 念到代码部分就不朗读：剥掉围栏代码块（含流式未闭合的）与行内代码，只念正文
   const noCode = text
     .replace(/```[\s\S]*?(?:```|$)/g, ' ')
     .replace(/~~~[\s\S]*?(?:~~~|$)/g, ' ')
     .replace(/`[^`\n]*`/g, ' ')
-  const clean = noCode.replace(/[*#`>_-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 1500)
-  if (!clean) { onend?.(); return }
-  // 扬声器静音：后续不合成、不播放，直接收尾让通话队列继续
-  if (outputGain === 0) { speakDone = null; onend?.(); return }
-  // 系统原生：语音引擎选「系统原生」或朗读音色选了系统音色，且在系统浏览器，
-  // 直接用系统语音朗读（以前只看音色，选了系统原生引擎朗读仍走 DeepSeek，
-  // 没 Key 时直接被拦，系统原生等于用不了）
-  const wantSystem = canSystemVoice && (s.voiceEngine === 'browser' || s.dsVoice.startsWith('sys:'))
-  if (wantSystem && !forceDs) {
-    const ok = speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain, () => {
-      if (seq !== speakSeq) return
-      if (s.apiKey && !s.demo) {
-        toast('系统语音没能启动', { description: '已切换 DeepSeek 音色朗读' })
-        speak(clean, { ...s, dsVoice: 'stella', voiceEngine: 'deepseek' }, onend, volume, true)
-      } else {
-        toast('系统语音没能启动', { description: '请检查手机文字转语音（TTS）引擎是否可用，或切换 DeepSeek 音色' })
-        onend?.()
-      }
-    })
-    if (ok) return
+  return noCode.replace(/[*#`>_-]/g, '').replace(/\s+/g, ' ').trim()
+}
+function splitSpeakChunks(clean: string): string[] {
+  if (!clean) return []
+  const sentences = clean.match(/[^。！？；.!?;…]+[。！？；.!?;…]*/g) ?? [clean]
+  const pieces: string[] = []
+  for (const sen of sentences) {
+    const t = sen.trim()
+    if (!t) continue
+    if (t.length <= 110) { pieces.push(t); continue }
+    // 超长句按逗号类停顿切开，避免一段合成太久、首字迟迟不出
+    let rest = t
+    while (rest.length > 110) {
+      const cut = Math.max(rest.lastIndexOf('，', 110), rest.lastIndexOf('、', 110),
+        rest.lastIndexOf('：', 110), rest.lastIndexOf(',', 110))
+      const at = cut >= 40 ? cut + 1 : 110
+      pieces.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim()
+    }
+    if (rest) pieces.push(rest)
   }
-  if (s.voiceEngine === 'browser' && !canSystemVoice && !forceDs) {
-    toast('当前环境不支持系统原生语音', { description: '微信等内置浏览器不读取系统音色，已改走 DeepSeek 音色' })
+  // 合并短句：首段约 42 字（尽快开口），后续约 85 字（念得久、盖住预合成延迟）
+  const chunks: string[] = []
+  let cur = ''
+  for (const p of pieces) {
+    const limit = chunks.length === 0 ? 42 : 85
+    if (cur && cur.length + p.length > limit) { chunks.push(cur); cur = p }
+    else cur += p
   }
-  if (s.demo || !s.apiKey) {
-    // 没 Key/演示模式：系统浏览器回退系统语音，内置 WebView 明确提示
-    if (canSystemVoice && speakSystem(clean, s, () => { if (seq === speakSeq) onend?.() }, volume * outputGain)) return
-    toast('朗读需要 API Key', { description: '朗读走 DeepSeek 自带音色。去设置填 Key 并关闭演示模式' })
-    onend?.(); return
-  }
-  // DeepSeek 音色（内置 WebView 选过系统音色时也走这里，用 stella）
+  if (cur) chunks.push(cur)
+  return chunks
+}
+
+type PreparedSpeech = { buf?: AudioBuffer; blob?: Blob; failed?: boolean }
+// 合成一段 DeepSeek TTS 并提前解码好，播放时直接 start，不再等网络/解码
+async function synthDsSpeech(clean: string, s: Settings, seq: number): Promise<PreparedSpeech> {
   const dsVoice = s.dsVoice === 'tide' ? 'tide' : 'stella'
-  const ctrl = new AbortController(); ttsAbort = ctrl
-  // onend 只触发一次且必触发：失败/超时/播放卡死都走 finish，通话队列不卡死
-  let finished = false
-  const finish = () => { if (!finished && seq === speakSeq) { finished = true; onend?.() } }
-  const fallback = () => {
-    if (seq !== speakSeq) return
-    if (canSystemVoice && speakSystem(clean, s, finish, volume * outputGain)) return
-    toast('朗读失败', { description: 'DeepSeek 语音接口没连上，已自动重试，请检查网络和 API Key' })
-    finish()
-  }
-  void (async () => {
+  const ctrl = new AbortController(); ttsAborts.add(ctrl)
+  try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      if (seq !== speakSeq) return
+      if (seq !== speakSeq) return { failed: true }
       if (attempt) await sleepMs(attempt * 800)
       try {
         const res = await fetchTimed('https://api.deepseek.com/v1/tools/tts', {
@@ -567,63 +569,194 @@ function speak(text: string, s: Settings, onend?: () => void, volume = 1, forceD
         }, 15000, '朗读', ctrl.signal)
         if (!res.ok) {
           if (retryableStatus(res.status) && attempt < 2) continue
-          throw new Error(String(res.status))
+          return { failed: true }
         }
         const blob = await Promise.race([res.blob(),
           sleepMs(15000).then(() => { throw new TimeoutError('朗读') })])
-        if (seq !== speakSeq) return
-        if (!blob.size) { if (attempt < 2) continue; throw new Error('empty-audio') }
-        const rate = Math.min(2, Math.max(0.5, s.rate))
+        if (seq !== speakSeq) return { failed: true }
+        if (!blob.size) { if (attempt < 2) continue; return { failed: true } }
         // 首选 WebAudio 解码播放：共享上下文已在滑动接听手势时解锁，
         // 不受微信等 WebView 媒体元素自动播放策略限制，异步拿到音频也能出声。
-        let played = false
         try {
           const ctx = sharedAudioCtx()
           if (ctx.state === 'suspended') await Promise.race([ctx.resume(), sleepMs(600)])
-          if (seq !== speakSeq) return
           if (ctx.state === 'running') {
             const buf = await ctx.decodeAudioData(await blob.arrayBuffer())
-            if (seq !== speakSeq) return
-            const srcNode = ctx.createBufferSource(); srcNode.buffer = buf
-            srcNode.playbackRate.value = rate
-            const gain = ctx.createGain(); gain.gain.value = volume * outputGain
-            srcNode.connect(gain); gain.connect(ctx.destination)
-            currentSource = srcNode; currentGain = gain
-            const wd = window.setTimeout(() => finish(), buf.duration * 1000 / rate + 5000)
-            srcNode.onended = () => {
-              window.clearTimeout(wd)
-              if (currentSource === srcNode) { currentSource = null; currentGain = null }
-              finish()
-            }
-            srcNode.start(0)
-            played = true
+            return { buf }
           }
-        } catch { played = false }
-        if (played) return
-        if (seq !== speakSeq) return
-        // 兜底：复用手势时已预热解锁的同一个音频元素（不再每句新建未解锁元素）
-        const url = URL.createObjectURL(blob)
-        if (!ttsAudioEl) unlockPlayback()
-        const audio = ttsAudioEl ?? new Audio()
-        audio.src = url
-        // 创建时读最新扬声器开/静音状态：合成期间切换也生效
-        audio.volume = volume * outputGain
-        audio.playbackRate = rate
-        currentAudio = audio
-        const cleanup = () => { try { URL.revokeObjectURL(url) } catch { /* noop */ } }
-        // 播放看门狗：ended 不触发（解码卡死/被系统打断）时按文本长度估时兜底收尾
-        const wd = window.setTimeout(() => { cleanup(); finish() },
-          Math.max(20000, clean.length * 700 / Math.max(0.5, s.rate)))
-        audio.onended = () => { window.clearTimeout(wd); cleanup(); finish() }
-        audio.onerror = () => { window.clearTimeout(wd); cleanup(); fallback() }
-        try { await audio.play() } catch { window.clearTimeout(wd); cleanup(); fallback() }
-        return
+        } catch { /* 解码失败退回媒体元素播 blob */ }
+        return { blob }
       } catch {
-        if (seq !== speakSeq || ctrl.signal.aborted) return
-        if (attempt === 2) fallback()
+        if (seq !== speakSeq || ctrl.signal.aborted) return { failed: true }
+        if (attempt === 2) return { failed: true }
       }
     }
+    return { failed: true }
+  } finally { ttsAborts.delete(ctrl) }
+}
+
+// 播放一段已合成好的音频；合成失败时回退系统语音/提示，onend 必触发不卡队列
+function playPreparedSpeech(prep: PreparedSpeech, clean: string, s: Settings, seq: number,
+  volume: number, state: { toasted: boolean }): Promise<void> {
+  return new Promise<void>(resolve => {
+    let finished = false
+    const finish = () => { if (!finished) { finished = true; resolve() } }
+    if (seq !== speakSeq || outputGain === 0) { finish(); return }
+    const fallback = () => {
+      if (seq !== speakSeq) { finish(); return }
+      if (canSystemVoice && speakSystem(clean, s, finish, volume * outputGain)) return
+      if (!state.toasted) {
+        state.toasted = true
+        toast('朗读失败', { description: 'DeepSeek 语音接口没连上，已自动重试，请检查网络和 API Key' })
+      }
+      finish()
+    }
+    if (prep.failed || (!prep.buf && !prep.blob)) { fallback(); return }
+    const rate = Math.min(2, Math.max(0.5, s.rate))
+    if (prep.buf) {
+      try {
+        const ctx = sharedAudioCtx()
+        const srcNode = ctx.createBufferSource(); srcNode.buffer = prep.buf
+        srcNode.playbackRate.value = rate
+        const gain = ctx.createGain(); gain.gain.value = volume * outputGain
+        srcNode.connect(gain); gain.connect(ctx.destination)
+        currentSource = srcNode; currentGain = gain
+        const wd = window.setTimeout(finish, prep.buf.duration * 1000 / rate + 5000)
+        srcNode.onended = () => {
+          window.clearTimeout(wd)
+          if (currentSource === srcNode) { currentSource = null; currentGain = null }
+          finish()
+        }
+        srcNode.start(0)
+        return
+      } catch { /* 落到下面媒体元素兜底（无 blob 时 fallback） */ }
+      if (!prep.blob) { fallback(); return }
+    }
+    // 兜底：复用手势时已预热解锁的同一个音频元素（不再每句新建未解锁元素）
+    const url = URL.createObjectURL(prep.blob!)
+    if (!ttsAudioEl) unlockPlayback()
+    const audio = ttsAudioEl ?? new Audio()
+    audio.src = url
+    audio.volume = volume * outputGain
+    audio.playbackRate = rate
+    currentAudio = audio
+    const cleanup = () => { try { URL.revokeObjectURL(url) } catch { /* noop */ } }
+    const wd = window.setTimeout(() => { cleanup(); finish() },
+      Math.max(20000, clean.length * 700 / Math.max(0.5, s.rate)))
+    audio.onended = () => { window.clearTimeout(wd); cleanup(); finish() }
+    audio.onerror = () => { window.clearTimeout(wd); cleanup(); fallback() }
+    audio.play().catch(() => { window.clearTimeout(wd); cleanup(); fallback() })
+  })
+}
+
+type SpeakStream = { push: (text: string) => void; finish: () => void; done: Promise<void> }
+// 流式朗读队列：push 进来的段落边播边预合成后续段，finish 后播完 done 才 resolve。
+// 打断走 stopSpeak()：seq 作废、预合成中止、当前播放停止、done 立即 resolve。
+function createSpeakStream(s: Settings, volume = 1, forceDs = false): SpeakStream {
+  stopSpeak()
+  const seq = speakSeq
+  let resolveDone: () => void = () => {}
+  const done = new Promise<void>(r => { resolveDone = r })
+  let doneFired = false
+  const fireDone = () => { if (!doneFired) { doneFired = true; resolveDone() } }
+  speakDone = fireDone
+  let inputDone = false
+  const state = { toasted: false }
+
+  // 系统原生：语音引擎选「系统原生」或朗读音色选了系统音色，且在系统浏览器。
+  // 没 Key/演示模式时系统浏览器也回退系统语音。整队排进系统队列连着念。
+  const wantSystem = canSystemVoice && !forceDs &&
+    (s.voiceEngine === 'browser' || s.dsVoice.startsWith('sys:') || s.demo || !s.apiKey)
+  if (wantSystem) {
+    let pending = 0
+    let queuedChars = 0
+    const maybeDone = () => { if (inputDone && pending === 0) fireDone() }
+    return {
+      push: text => {
+        if (inputDone || seq !== speakSeq || outputGain === 0) return
+        for (const chunk of splitSpeakChunks(cleanSpeakText(text).slice(0, 1500))) {
+          pending++
+          const delay = queuedChars * 320 / Math.max(0.5, s.rate)
+          queuedChars += chunk.length
+          const ok = speakSystem(chunk, s, () => { pending--; maybeDone() }, volume * outputGain, () => {
+            pending--
+            if (seq === speakSeq && s.apiKey && !s.demo && !state.toasted) {
+              state.toasted = true
+              toast('系统语音没能启动', { description: '已切换 DeepSeek 音色朗读' })
+              pending++
+              void synthDsSpeech(chunk, { ...s, dsVoice: 'stella' }, seq)
+                .then(prep => playPreparedSpeech(prep, chunk, s, seq, volume, state))
+                .then(() => { pending--; maybeDone() })
+            } else if (seq === speakSeq && !state.toasted) {
+              state.toasted = true
+              toast('系统语音没能启动', { description: '请检查手机文字转语音（TTS）引擎是否可用，或切换 DeepSeek 音色' })
+            }
+            maybeDone()
+          }, { queued: true, queueDelayMs: delay })
+          if (!ok) { pending--; maybeDone() }
+        }
+      },
+      finish: () => { inputDone = true; maybeDone() },
+      done,
+    }
+  }
+  if (s.voiceEngine === 'browser' && !canSystemVoice && !forceDs) {
+    toast('当前环境不支持系统原生语音', { description: '微信等内置浏览器不读取系统音色，已改走 DeepSeek 音色' })
+  }
+  if (s.demo || !s.apiKey) {
+    // 内置 WebView 又没 Key：明确提示，队列直接收尾不卡通话
+    toast('朗读需要 API Key', { description: '朗读走 DeepSeek 自带音色。去设置填 Key 并关闭演示模式' })
+    return { push: () => {}, finish: fireDone, done }
+  }
+
+  // DeepSeek 音色：预合成窗口 3 段，播放与合成并行，句间零等待
+  type Item = { text: string; prep?: Promise<PreparedSpeech> }
+  const queue: Item[] = []
+  let playIdx = 0
+  let synthIdx = 0
+  let wake: (() => void) | null = null
+  const notify = () => { wake?.(); wake = null }
+  const startPrefetch = () => {
+    while (synthIdx < queue.length && synthIdx < playIdx + 3 && seq === speakSeq) {
+      const item = queue[synthIdx++]
+      item.prep = synthDsSpeech(item.text, s, seq)
+    }
+  }
+  void (async () => {
+    while (seq === speakSeq) {
+      const item = queue[playIdx]
+      if (!item) {
+        if (inputDone) break
+        await new Promise<void>(r => { wake = r })
+        continue
+      }
+      startPrefetch()
+      const prep = await item.prep!
+      if (seq !== speakSeq) break
+      await playPreparedSpeech(prep, item.text, s, seq, volume, state)
+      playIdx++
+      startPrefetch()
+    }
+    if (seq === speakSeq) fireDone()
   })()
+  return {
+    push: text => {
+      if (inputDone || seq !== speakSeq || outputGain === 0) return
+      for (const chunk of splitSpeakChunks(cleanSpeakText(text).slice(0, 1500)))
+        queue.push({ text: chunk })
+      startPrefetch()
+      notify()
+    },
+    finish: () => { inputDone = true; notify() },
+    done,
+  }
+}
+
+function speak(text: string, s: Settings, onend?: () => void, volume = 1, forceDs = false) {
+  const stream = createSpeakStream(s, volume, forceDs)
+  stream.push(text)
+  stream.finish()
+  if (onend) void stream.done.then(onend)
 }
 
 type SearchHit = {
@@ -2693,25 +2826,38 @@ function CallPage({ settings, incognito, send, abortSend }: {
       pushCap('user', heard)
       setPhase('thinking'); setSubtitle('')
 
-      // 按句提前朗读：回复流式生成时切出完整句子排队 TTS，不等整段
-      const queue: string[] = []
-      let barged = false, replyDone = false
-      let wake: (() => void) | null = null
-      const notify = () => { wake?.(); wake = null }
-      const pump = (async () => {
-        while (st.alive && !barged) {
-          const next = queue.shift()
-          if (!next) {
-            if (replyDone) break
-            await new Promise<void>(r => { wake = r })
-            continue
+      // 流式提前朗读：回复生成时攒够一段就喂给朗读队列预合成，不等整段。
+      // 以前逐句串行合成，短句念完要干等下一句合成，断断续续；现在短句先
+      // 合并（首段约 36 字尽快开口、后续约 72 字），队列里边播边预合成后续段。
+      const speech = createSpeakStream(settingsRef.current)
+      const pump = speech.done
+      let barged = false
+      let pendingSpeech = ''
+      let firstChunk = true
+      let flushTimer = 0
+      const pushSpeech = (force = false) => {
+        window.clearTimeout(flushTimer)
+        while (pendingSpeech && !barged) {
+          const threshold = firstChunk ? 36 : 72
+          if (!force && pendingSpeech.length < threshold) break
+          let chunk = pendingSpeech
+          if (chunk.length > 110) {
+            const cut = Math.max(chunk.lastIndexOf('。', 110), chunk.lastIndexOf('！', 110),
+              chunk.lastIndexOf('？', 110), chunk.lastIndexOf('；', 110), chunk.lastIndexOf('，', 110))
+            chunk = chunk.slice(0, cut >= 36 ? cut + 1 : 110)
           }
+          pendingSpeech = pendingSpeech.slice(chunk.length)
+          firstChunk = false
           setPhase('speaking')
           setSubtitle('') // 要念的文字只进字幕悬浮窗，界面不显示
-          await new Promise<void>(res => speak(next, settingsRef.current, res))
+          speech.push(chunk)
+          if (!force) break
         }
-        notify()
-      })()
+        // 生成停顿（联网/思考）时攒着的话别一直等：1.2 秒没新句就先念已攒的
+        if (pendingSpeech && !barged && !force) {
+          flushTimer = window.setTimeout(() => pushSpeech(true), 1200)
+        }
+      }
 
       // 实时打断：生成+朗读全程持续监听，用户开口立即停播、中止生成并接住这句话。
       // 阈值 0.032（正常聆听 0.012）：0.018 时气息/环境小声都能误打断，
@@ -2727,8 +2873,9 @@ function CallPage({ settings, incognito, send, abortSend }: {
           onLevel: lv => { if (barged) setLevel(lv) },
           onSpeechStart: () => {
             if (barged) return
-            barged = true; queue.length = 0
-            stopSpeak(); abortSend(); notify()
+            barged = true; pendingSpeech = ''
+            window.clearTimeout(flushTimer)
+            stopSpeak(); abortSend(); speech.finish()
             setPhase('listening'); setSubtitle('聆听中，说吧…')
           },
         })
@@ -2744,24 +2891,23 @@ function CallPage({ settings, incognito, send, abortSend }: {
         const parts = rest.match(/[^。！？；.!?;\n]+[。！？；.!?;\n]+/g) ?? []
         let used = 0
         for (const part of parts) {
-          if (part.trim().length >= 2) { queue.push(part.trim()); used += part.length }
+          if (part.trim().length >= 2) { pendingSpeech += part.trim(); used += part.length }
           else break
         }
         spokenUpTo += used
         if (flush) {
           const tail = full.slice(spokenUpTo).trim()
-          if (tail) queue.push(tail)
+          if (tail) pendingSpeech += tail
           spokenUpTo = full.length
-        }
-        if (queue.length) notify()
+          pushSpeech(true)
+        } else pushSpeech()
       }
       const reply = await send(heard, t => {
         updateLastCap(t.replace(/[*#`]/g, ''))
         if (!barged) feedSentences(t)
       })
-      replyDone = true
       if (!barged) feedSentences(reply, true)
-      notify()
+      speech.finish()
       await pump
       st.onUnmute = null
       if (!st.alive) break
