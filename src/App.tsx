@@ -8,27 +8,68 @@ import {
   GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger,
 } from '@/components/liquid-glass/glass-dialog'
 import {
-  GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuSeparator, GlassMenuTrigger,
+  GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuTrigger,
 } from '@/components/liquid-glass/glass-menu'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowUp, ChevronRight, Download, KeyRound, MessageCircle, Mic, MicOff, Moon,
-  PanelLeft, Phone, PhoneOff, Play, Plus, Search, Settings as SettingsIcon,
-  Share, Sparkles, Square, SquarePen, Trash2, Volume2, VolumeX,
+  ArrowUp, Camera, ChevronRight, Copy, Download, EyeOff, FileText, FileUp, Image as ImageIcon,
+  KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
+  RotateCcw, Search, Settings as SettingsIcon, Share, Sparkles, Square, SquarePen,
+  TextSelect, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
 
-type Msg = { role: 'user' | 'assistant'; content: string; ts: number }
+type Att = {
+  id: string; kind: 'image' | 'file'; name: string; size: number
+  dataUrl?: string; text?: string
+}
+type Msg = { role: 'user' | 'assistant'; content: string; ts: number; atts?: Att[] }
 type Conv = { id: string; title: string; createdAt: number; updatedAt: number; msgs: Msg[] }
 type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; voiceURI: string; rate: number; pitch: number
-  dark: boolean; demo: boolean
+  dark: boolean; demo: boolean; autoSpeak: boolean
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-chat', voiceURI: '', rate: 1, pitch: 1,
-  dark: false, demo: false,
+  dark: false, demo: false, autoSpeak: false,
+}
+const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
+function modelContent(m: Msg): string {
+  let out = m.content
+  for (const a of m.atts ?? []) {
+    if (a.kind === 'image') out += `\n[用户发来一张图片附件「${a.name}」，你无法查看图片内容，请如实说明并请用户用文字描述]`
+    else if (a.text) out += `\n\n[附件文件「${a.name}」内容如下]\n${a.text}`
+    else out += `\n[用户发来文件附件「${a.name}」，该格式无法读取内容，请如实说明]`
+  }
+  return out.trim() || '（附件）'
+}
+async function readAttachment(file: File, kind: 'image' | 'file'): Promise<Att> {
+  const base: Att = { id: uid(), kind, name: file.name, size: file.size }
+  if (kind === 'image' || file.type.startsWith('image/')) {
+    base.kind = 'image'
+    try {
+      const bmp = await createImageBitmap(file)
+      const scale = Math.min(1, 1024 / Math.max(bmp.width, bmp.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(bmp.width * scale)
+      canvas.height = Math.round(bmp.height * scale)
+      canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+      base.dataUrl = canvas.toDataURL('image/jpeg', 0.82)
+    } catch {
+      base.dataUrl = await new Promise<string>((res, rej) => {
+        const r = new FileReader()
+        r.onload = () => res(String(r.result)); r.onerror = rej
+        r.readAsDataURL(file)
+      })
+    }
+    return base
+  }
+  if (TEXT_FILE.test(file.name) || file.type.startsWith('text/')) {
+    base.text = (await file.text()).slice(0, 20000)
+  }
+  return base
 }
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
 function loadSettings(): Settings {
@@ -89,13 +130,18 @@ async function streamChat(
   history: Msg[], s: Settings, onDelta: (t: string) => void, signal: AbortSignal,
 ): Promise<string> {
   if (s.demo || !s.apiKey) {
-    const last = history[history.length - 1]?.content ?? ''
-    const reply = `（演示模式）你说的是「${last}」。\n\n这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只存在你这台设备的浏览器里。`
+    const lastMsg = history[history.length - 1]
+    const last = lastMsg?.content ?? ''
+    const attNames = (lastMsg?.atts ?? []).map(a => `「${a.name}」`).join('、')
+    const attLine = attNames
+      ? `\n\n收到附件 ${attNames}。${lastMsg?.atts?.some(a => a.text) ? '文本文件内容已读入。' : ''}${lastMsg?.atts?.some(a => a.kind === 'image') ? '当前 DeepSeek 模型不支持看图，图片只能作为附件展示。' : ''}`
+      : ''
+    const reply = `（演示模式）你说的是「${last || '（附件）'}」。${attLine}\n\n这是本地模拟回复，界面和语音都可以先体验。去「设置」填入 DeepSeek API Key 后，我就能真正回答了。Key 在 platform.deepseek.com 申请，只存在你这台设备的浏览器里。`
     let out = ''
     for (const ch of reply) {
       if (signal.aborted) break
       out += ch; onDelta(out)
-      await new Promise(r => setTimeout(r, 10))
+      await new Promise(r => setTimeout(r, 4))
     }
     return out
   }
@@ -106,7 +152,7 @@ async function streamChat(
       model: s.model, stream: true,
       messages: [
         { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。' },
-        ...history.slice(-20).map(m => ({ role: m.role, content: m.content })),
+        ...history.slice(-20).map(m => ({ role: m.role, content: modelContent(m) })),
       ],
     }),
   })
@@ -168,18 +214,42 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
   const [installEvt, setInstallEvt] = useState<any>(null)
+  const [incognito, setIncognito] = useState(false)
+  const [incogMsgs, setIncogMsgs] = useState<Msg[]>([])
+  const [attachments, setAttachments] = useState<Att[]>([])
+  const [menuIdx, setMenuIdx] = useState<number | null>(null)
+  const [selectText, setSelectText] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const recRef = useRef<any>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const imgInputRef = useRef<HTMLInputElement>(null)
+  const camInputRef = useRef<HTMLInputElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const pressTimer = useRef<number | undefined>(undefined)
+  const suppressMenuClose = useRef(0)
+  const selectRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef(settings); settingsRef.current = settings
   const convsRef = useRef(convs); convsRef.current = convs
   const activeRef = useRef(activeId); activeRef.current = activeId
+  const incognitoRef = useRef(incognito); incognitoRef.current = incognito
+  const incogRef = useRef(incogMsgs); incogRef.current = incogMsgs
 
   const active = convs.find(c => c.id === activeId) ?? convs[0]
-  const msgs = active?.msgs ?? []
+  const msgs = incognito ? incogMsgs : (active?.msgs ?? [])
 
   useEffect(() => { localStorage.setItem(LS.set, JSON.stringify(settings)) }, [settings])
-  useEffect(() => { localStorage.setItem(LS.convs, JSON.stringify(convs.slice(0, 100))) }, [convs])
+  useEffect(() => {
+    try { localStorage.setItem(LS.convs, JSON.stringify(convs.slice(0, 100))) }
+    catch { /* 图片附件可能超配额，忽略本次保存 */ }
+  }, [convs])
+  useEffect(() => {
+    if (selectText !== null && selectRef.current) {
+      const range = document.createRange()
+      range.selectNodeContents(selectRef.current)
+      const sel = window.getSelection()
+      sel?.removeAllRanges(); sel?.addRange(range)
+    }
+  }, [selectText])
   useEffect(() => { if (active) localStorage.setItem(LS.active, active.id) }, [active?.id])
   useEffect(() => { document.documentElement.classList.toggle('dark', settings.dark) }, [settings.dark])
   useEffect(() => { scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' }) }, [msgs, page, activeId])
@@ -210,11 +280,31 @@ export default function App() {
   }, [])
 
   const newConv = useCallback(() => {
+    if (incognitoRef.current) { setIncognito(false); setIncogMsgs([]) }
     const now = Date.now()
     const c: Conv = { id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }
     setConvs(cs => [c, ...cs])
     setActiveId(c.id); setPage('chat'); setDrawer(false)
   }, [])
+
+  const toggleIncognito = useCallback(() => {
+    if (incognitoRef.current) {
+      setIncognito(false); setIncogMsgs([])
+      toast('已退出隐身模式', { description: '隐身期间的对话已清除，不会保存' })
+    } else {
+      setIncognito(true); setIncogMsgs([])
+      toast('隐身模式已开启', { description: '这个对话不会保存，切换或刷新后消失' })
+    }
+  }, [])
+
+  const toggleAutoSpeak = useCallback(() => {
+    const next = !settingsRef.current.autoSpeak
+    patch({ autoSpeak: next })
+    if (!next) speechSynthesis.cancel()
+    toast(next ? '语音播报已开启' : '语音播报已关闭', {
+      description: next ? '助手的每一句回复都会自动播放' : '回复不再自动播放，仍可手动朗读',
+    })
+  }, [patch])
 
   const deleteConv = useCallback((id: string) => {
     setConvs(cs => {
@@ -248,34 +338,97 @@ export default function App() {
     }
   }, [])
 
-  const send = useCallback(async (text: string): Promise<string> => {
-    const q = text.trim(); if (!q) return ''
-    const convId = (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).id
-    const now = Date.now()
-    const base = convsRef.current.find(c => c.id === convId)!
-    const history: Msg[] = [...base.msgs, { role: 'user', content: q, ts: now }]
-    updateConv(convId, c => ({
-      ...c, title: titleOf(history), updatedAt: now,
-      msgs: [...history, { role: 'assistant', content: '', ts: now }],
-    }))
+  // 在当前对话（普通或隐身）里跑一轮回复：history 为含最后一条用户消息的历史，
+  // 占位助手消息已由调用方放入列表末尾，这里只流式更新它。
+  const runReply = useCallback(async (
+    history: Msg[], apply: (fn: (ms: Msg[]) => Msg[]) => void, autoSpeak: boolean,
+  ): Promise<string> => {
     setBusy(true)
     const ctrl = new AbortController(); abortRef.current = ctrl
     try {
       const out = await streamChat(history, settingsRef.current, t =>
-        updateConv(convId, c => ({
-          ...c, msgs: [...c.msgs.slice(0, -1), { role: 'assistant', content: t, ts: Date.now() }],
-        })), ctrl.signal)
-      updateConv(convId, c => ({ ...c, updatedAt: Date.now() }))
+        apply(ms => [...ms.slice(0, -1), { role: 'assistant', content: t, ts: Date.now() }]),
+        ctrl.signal)
+      if (autoSpeak && settingsRef.current.autoSpeak && out && !ctrl.signal.aborted)
+        speak(out, settingsRef.current)
       return out
     } catch (e: any) {
       const msg = `出错了：${e?.message ?? e}`
-      updateConv(convId, c => ({
-        ...c, msgs: [...c.msgs.slice(0, -1), { role: 'assistant', content: msg, ts: Date.now() }],
-      }))
+      apply(ms => [...ms.slice(0, -1), { role: 'assistant', content: msg, ts: Date.now() }])
       toast('发送失败', { description: String(e?.message ?? e) })
       return msg
     } finally { setBusy(false) }
-  }, [updateConv])
+  }, [])
+
+  const send = useCallback(async (text: string, atts: Att[] = [], autoSpeak = true): Promise<string> => {
+    const q = text.trim()
+    if (!q && !atts.length) return ''
+    const now = Date.now()
+    const userMsg: Msg = { role: 'user', content: q, ts: now, ...(atts.length ? { atts } : {}) }
+    if (incognitoRef.current) {
+      const history = [...incogRef.current, userMsg]
+      setIncogMsgs([...history, { role: 'assistant', content: '', ts: now }])
+      return runReply(history, fn => setIncogMsgs(fn), autoSpeak)
+    }
+    const convId = (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).id
+    const base = convsRef.current.find(c => c.id === convId)!
+    const history: Msg[] = [...base.msgs, userMsg]
+    updateConv(convId, c => ({
+      ...c,
+      title: titleOf(history) !== '新对话' ? titleOf(history) : (atts[0]?.name ?? c.title),
+      updatedAt: now,
+      msgs: [...history, { role: 'assistant', content: '', ts: now }],
+    }))
+    const out = await runReply(history,
+      fn => updateConv(convId, c => ({ ...c, msgs: fn(c.msgs) })), autoSpeak)
+    updateConv(convId, c => ({ ...c, updatedAt: Date.now() }))
+    return out
+  }, [updateConv, runReply])
+
+  const regenerate = useCallback(async (idx: number) => {
+    if (busy) return
+    const cur = incognitoRef.current ? incogRef.current
+      : (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).msgs
+    if (cur[idx]?.role !== 'assistant' || idx === 0) return
+    const history = cur.slice(0, idx)
+    const now = Date.now()
+    if (incognitoRef.current) {
+      setIncogMsgs([...history, { role: 'assistant', content: '', ts: now }])
+      await runReply(history, fn => setIncogMsgs(fn), true)
+      return
+    }
+    const convId = (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).id
+    updateConv(convId, c => ({
+      ...c, updatedAt: now,
+      msgs: [...history, { role: 'assistant', content: '', ts: now }],
+    }))
+    await runReply(history, fn => updateConv(convId, c => ({ ...c, msgs: fn(c.msgs) })), true)
+    updateConv(convId, c => ({ ...c, updatedAt: Date.now() }))
+  }, [busy, runReply, updateConv])
+
+  const pickFiles = useCallback(async (files: FileList | null, kind: 'image' | 'file') => {
+    if (!files?.length) return
+    const atts: Att[] = []
+    for (const f of Array.from(files).slice(0, 5)) {
+      try { atts.push(await readAttachment(f, kind)) }
+      catch { toast(`读取「${f.name}」失败`) }
+    }
+    if (!atts.length) return
+    setAttachments(prev => [...prev, ...atts].slice(0, 5))
+    if (atts.some(a => a.kind === 'image'))
+      toast('图片已添加', { description: '当前 DeepSeek 模型不支持看图，图片会作为附件发送并展示' })
+    else if (atts.some(a => a.kind === 'file' && !a.text))
+      toast('文件已添加', { description: '该格式无法读取内容，会作为附件发送并注明文件名' })
+  }, [])
+
+  const copyMsg = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('已复制')
+    } catch {
+      toast('复制失败', { description: '这个浏览器不支持剪贴板，请用「选择文本」手动复制' })
+    }
+  }, [])
 
   const toggleVoiceInput = () => {
     if (listening) { recRef.current?.stop(); return }
@@ -301,13 +454,19 @@ export default function App() {
     { value: 'call' as Page, label: '语音电话', icon: <Phone /> },
     { value: 'settings' as Page, label: '设置', icon: <SettingsIcon /> },
   ]
-  const status = busy ? '正在输入…' : settings.apiKey ? settings.model : '未填 API Key'
+  const status = incognito ? '隐身模式 · 不保存'
+    : busy ? '正在输入…' : settings.apiKey ? settings.model : '未填 API Key'
   const brand = settings.demo ? '演示模式' : 'ckacka助手'
+  const hasText = input.trim().length > 0 || attachments.length > 0
 
   const sidebar = (
-    <Sidebar convs={convs} activeId={active?.id ?? ''} page={page} setPage={p => { setPage(p); setDrawer(false) }}
+    <Sidebar convs={convs} activeId={incognito ? '' : (active?.id ?? '')} page={page} setPage={p => { setPage(p); setDrawer(false) }}
       nav={nav} brand={brand} model={settings.model}
-      onNew={newConv} onPick={id => { setActiveId(id); setPage('chat'); setDrawer(false) }}
+      onNew={newConv}
+      onPick={id => {
+        if (incognito) { setIncognito(false); setIncogMsgs([]) }
+        setActiveId(id); setPage('chat'); setDrawer(false)
+      }}
       onDelete={deleteConv} onShare={shareConv} />
   )
 
@@ -333,20 +492,35 @@ export default function App() {
             <>
               <header className="material sticky top-0 z-10 border-b border-black/5 dark:border-white/10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
                 <div className="mx-auto flex max-w-2xl items-center gap-2">
-                  <span className="md:hidden">
-                    <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />}
-                      onClick={() => setDrawer(true)} />
+                  <span className="flex w-[90px] shrink-0 justify-start">
+                    <span className="md:hidden">
+                      <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />}
+                        onClick={() => setDrawer(true)} />
+                    </span>
                   </span>
                   <div className="flex flex-1 flex-col items-center">
                     <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
-                      <Sparkles className="size-5" />
+                      {incognito ? <EyeOff className="size-5" /> : <Sparkles className="size-5" />}
                     </span>
                     <p className="mt-0.5 flex items-center gap-0.5 text-[13px] font-medium leading-tight">
                       {brand} <ChevronRight className="size-3.5 opacity-40" />
                     </p>
                     <p className="text-[11px] leading-tight opacity-50">{status}</p>
                   </div>
-                  <GlassButton size="md" aria-label="新对话" icon={<SquarePen />} onClick={newConv} />
+                  <span className="flex w-[90px] shrink-0 justify-end gap-2.5">
+                    <GlassButton size="md" aria-label="语音播报" aria-pressed={settings.autoSpeak}
+                      icon={settings.autoSpeak ? <Volume2 /> : <VolumeX />}
+                      material={settings.autoSpeak ? 'tinted' : 'clear'}
+                      style={settings.autoSpeak ? ({ '--glass-tint': '#0b84ff' } as any) : undefined}
+                      className={settings.autoSpeak ? '!bg-[#0b84ff] text-white' : ''}
+                      onClick={toggleAutoSpeak} />
+                    <GlassButton size="md" aria-label="隐身模式" aria-pressed={incognito}
+                      icon={<EyeOff />}
+                      material={incognito ? 'tinted' : 'clear'}
+                      style={incognito ? ({ '--glass-tint': '#26262b' } as any) : undefined}
+                      className={incognito ? '!bg-neutral-800 text-white' : ''}
+                      onClick={toggleIncognito} />
+                  </span>
                 </div>
               </header>
 
@@ -371,14 +545,17 @@ export default function App() {
                       <span className="mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-xl">
                         <Sparkles className="size-8" />
                       </span>
-                      <p className="mt-4 text-lg font-semibold">你好，我是 ckacka助手</p>
-                      <p className="mt-1 text-sm opacity-60">打字、按麦克风说话，或去「语音电话」直接聊</p>
+                      <p className="mt-4 text-lg font-semibold">
+                        {incognito ? '隐身模式' : '你好，我是 ckacka助手'}
+                      </p>
+                      <p className="mt-1 text-sm opacity-60">
+                        {incognito ? '这个对话不会保存，切换或刷新后消失' : '打字、按麦克风说话，或去「语音电话」直接聊'}
+                      </p>
                     </div>
                   )}
                   {msgs.map((m, i) => {
                     const prev = msgs[i - 1]
                     const showTime = !prev || m.ts - prev.ts > 10 * 60 * 1000
-                    const lastOfGroup = !msgs[i + 1] || msgs[i + 1].role !== m.role
                     const isLastUser = m.role === 'user' && !msgs.slice(i + 1).some(x => x.role === 'user')
                     return (
                       <div key={i} className="flex flex-col">
@@ -389,13 +566,53 @@ export default function App() {
                         )}
                         <div className={m.role === 'user' ? 'self-end max-w-[78%]' : 'self-start max-w-[82%]'}
                           style={{ marginTop: prev && prev.role === m.role && !showTime ? 2 : 8 }}>
-                          <div className={
-                            (m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant') +
-                            (lastOfGroup ? ' bubble-tail' : '')
-                          }>
-                            {m.content ? <Md text={m.content} />
-                              : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
-                          </div>
+                          <GlassMenu open={menuIdx === i}
+                            onOpenChange={(o: boolean) => {
+                              if (!o && Date.now() > suppressMenuClose.current) setMenuIdx(null)
+                            }}>
+                            <GlassMenuTrigger asChild>
+                              <div
+                                className={m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant'}
+                                style={{ WebkitTouchCallout: 'none', userSelect: 'none' }}
+                                onPointerDown={() => {
+                                  window.clearTimeout(pressTimer.current)
+                                  pressTimer.current = window.setTimeout(() => { suppressMenuClose.current = Date.now() + 800; setMenuIdx(i) }, 450)
+                                }}
+                                onPointerUp={() => window.clearTimeout(pressTimer.current)}
+                                onPointerLeave={() => window.clearTimeout(pressTimer.current)}
+                                onPointerCancel={() => window.clearTimeout(pressTimer.current)}
+                                onContextMenu={e => { e.preventDefault(); suppressMenuClose.current = Date.now() + 800; setMenuIdx(i) }}>
+                                {(m.atts ?? []).map(a => a.kind === 'image' && a.dataUrl ? (
+                                  <img key={a.id} src={a.dataUrl} alt={a.name}
+                                    className="mb-1.5 block max-h-64 w-full rounded-2xl object-cover" />
+                                ) : (
+                                  <span key={a.id} className={`mb-1.5 flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${m.role === 'user' ? 'bg-white/20' : 'bg-black/5 dark:bg-white/10'}`}>
+                                    <FileText className="size-4 shrink-0" />
+                                    <span className="min-w-0 truncate">{a.name}</span>
+                                  </span>
+                                ))}
+                                {m.content ? <Md text={m.content} />
+                                  : m.atts?.length ? null
+                                  : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
+                              </div>
+                            </GlassMenuTrigger>
+                            <GlassMenuContent side="top" align={m.role === 'user' ? 'end' : 'start'} sideOffset={10}>
+                              <GlassMenuItem onSelect={() => { setMenuIdx(null); copyMsg(m.content) }}>
+                                <Copy className="size-4" /> 复制
+                              </GlassMenuItem>
+                              <GlassMenuItem onSelect={() => { setMenuIdx(null); setSelectText(m.content) }}>
+                                <TextSelect className="size-4" /> 选择文本
+                              </GlassMenuItem>
+                              <GlassMenuItem onSelect={() => { setMenuIdx(null); speak(m.content, settingsRef.current) }}>
+                                <Volume2 className="size-4" /> 朗读
+                              </GlassMenuItem>
+                              {m.role === 'assistant' && (
+                                <GlassMenuItem onSelect={() => { setMenuIdx(null); regenerate(i) }}>
+                                  <RotateCcw className="size-4" /> 重新生成
+                                </GlassMenuItem>
+                              )}
+                            </GlassMenuContent>
+                          </GlassMenu>
                           {m.role === 'assistant' && m.content && (
                             <button className="mt-0.5 ml-1.5 inline-flex items-center gap-1 text-xs opacity-50 hover:opacity-100"
                               onClick={() => speak(m.content, settingsRef.current)}>
@@ -413,36 +630,82 @@ export default function App() {
               </div>
 
               <div className="material border-t border-black/5 dark:border-white/10 px-3 pt-2 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <input ref={imgInputRef} type="file" accept="image/*" multiple hidden
+                  onChange={e => { pickFiles(e.target.files, 'image'); e.target.value = '' }} />
+                <input ref={camInputRef} type="file" accept="image/*" capture="environment" hidden
+                  onChange={e => { pickFiles(e.target.files, 'image'); e.target.value = '' }} />
+                <input ref={fileInputRef} type="file" multiple hidden
+                  accept=".txt,.md,.json,.csv,.log,.xml,.html,.css,.js,.ts,.tsx,.py,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,text/*"
+                  onChange={e => { pickFiles(e.target.files, 'file'); e.target.value = '' }} />
+                {attachments.length > 0 && (
+                  <div className="mx-auto mb-2 flex max-w-2xl gap-2.5 overflow-x-auto pb-0.5">
+                    {attachments.map(a => (
+                      <span key={a.id} className="relative shrink-0">
+                        {a.kind === 'image' && a.dataUrl ? (
+                          <img src={a.dataUrl} alt={a.name} className="size-16 rounded-2xl object-cover shadow-sm" />
+                        ) : (
+                          <span className="flex h-16 max-w-40 items-center gap-2 rounded-2xl bg-white/70 px-3 text-[13px] shadow-sm dark:bg-white/10">
+                            <FileText className="size-5 shrink-0 opacity-60" />
+                            <span className="min-w-0 truncate">{a.name}</span>
+                          </span>
+                        )}
+                        <button aria-label={`移除附件 ${a.name}`}
+                          className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-neutral-800 text-white shadow-md dark:bg-white dark:text-neutral-900"
+                          onClick={() => setAttachments(prev => prev.filter(x => x.id !== a.id))}>
+                          <X className="size-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="mx-auto flex max-w-2xl items-end gap-2.5">
-                  <GlassMenu>
-                    <GlassMenuTrigger className="w-12 px-0" aria-label="更多"><Plus /></GlassMenuTrigger>
-                    <GlassMenuContent side="top">
-                      <GlassMenuItem onSelect={newConv}><SquarePen className="size-4" /> 新对话</GlassMenuItem>
-                      <GlassMenuItem onSelect={() => setPage('call')}><Phone className="size-4" /> 语音电话</GlassMenuItem>
-                      <GlassMenuSeparator />
-                      <GlassMenuItem onSelect={() => active && shareConv(active)}><Share className="size-4" /> 分享当前对话</GlassMenuItem>
-                      <GlassMenuItem onSelect={() => setPage('settings')}><SettingsIcon className="size-4" /> 设置</GlassMenuItem>
-                    </GlassMenuContent>
-                  </GlassMenu>
+                  <span className="shrink-0 overflow-hidden transition-all duration-300 ease-out"
+                    style={{
+                      width: hasText ? 0 : 48,
+                      opacity: hasText ? 0 : 1,
+                      marginRight: hasText ? -10 : 0,
+                      pointerEvents: hasText ? 'none' : 'auto',
+                    }}>
+                    <GlassMenu>
+                      <GlassMenuTrigger className="w-12 px-0" aria-label="添加附件"><Plus /></GlassMenuTrigger>
+                      <GlassMenuContent side="top">
+                        <GlassMenuItem onSelect={() => imgInputRef.current?.click()}>
+                          <ImageIcon className="size-4" /> 上传图片
+                        </GlassMenuItem>
+                        <GlassMenuItem onSelect={() => camInputRef.current?.click()}>
+                          <Camera className="size-4" /> 拍照
+                        </GlassMenuItem>
+                        <GlassMenuItem onSelect={() => fileInputRef.current?.click()}>
+                          <FileUp className="size-4" /> 上传文件
+                        </GlassMenuItem>
+                      </GlassMenuContent>
+                    </GlassMenu>
+                  </span>
                   <div className="min-w-0 flex-1">
                     <GlassInput size="lg" className="w-full" value={input}
-                      placeholder={listening ? '正在听，说吧…' : 'iMessage'}
+                      placeholder={listening ? '正在听，说吧…' : incognito ? '隐身消息，不保存' : 'iMessage'}
                       clearLabel="清除"
                       onChange={(e: any) => setInput(e.target.value)}
                       onKeyDown={(e: any) => {
-                        if (e.key === 'Enter' && !busy && input.trim()) { const t = input; setInput(''); send(t) }
+                        if (e.key === 'Enter' && !busy && hasText) {
+                          const t = input; const atts = attachments
+                          setInput(''); setAttachments([]); send(t, atts)
+                        }
                       }} />
                   </div>
                   {busy ? (
-                    <GlassButton size="lg" aria-label="停止" icon={<Square />}
+                    <GlassButton size="lg" aria-label="停止" icon={<Square />} className="w-12 px-0"
                       onClick={() => abortRef.current?.abort()} />
-                  ) : input.trim() ? (
-                    <GlassButton size="lg" aria-label="发送" icon={<ArrowUp />}
-                      className="!bg-[#0b84ff] text-white"
-                      onClick={() => { const t = input; setInput(''); send(t) }} />
+                  ) : hasText ? (
+                    <GlassButton size="lg" aria-label="发送" icon={<ArrowUp />} material="tinted"
+                      style={{ '--glass-tint': '#0b84ff' } as any}
+                      className="w-12 px-0 !rounded-full !bg-[#0b84ff] text-white"
+                      onClick={() => {
+                        const t = input; const atts = attachments
+                        setInput(''); setAttachments([]); send(t, atts)
+                      }} />
                   ) : (
-                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />}
-                      className={listening ? '!bg-red-500/85 text-white animate-pulse' : ''}
+                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />} className={`w-12 px-0 ${listening ? '!bg-red-500/85 text-white animate-pulse' : ''}`}
                       onClick={toggleVoiceInput} />
                   )}
                 </div>
@@ -450,7 +713,7 @@ export default function App() {
             </>
           )}
           {page === 'call' && (
-            <CallPage settings={settings} send={send} />
+            <CallPage settings={settings} send={t => send(t, [], false)} />
           )}
           {page === 'settings' && (
             <SettingsPage settings={settings} patch={patch} installEvt={installEvt}
@@ -458,8 +721,25 @@ export default function App() {
           )}
         </main>
       </div>
+      <GlassDialog open={selectText !== null}
+        onOpenChange={(o: boolean) => { if (!o) setSelectText(null) }}>
+        <GlassDialogContent>
+          <GlassDialogTitle>选择文本</GlassDialogTitle>
+          <GlassDialogDescription>已全选，长按或右键即可复制，也可以拖动调整选区。</GlassDialogDescription>
+          <div ref={selectRef}
+            className="max-h-[50dvh] select-text overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-black/5 p-3.5 text-left text-[15px] leading-relaxed dark:bg-white/10">
+            {selectText ?? ''}
+          </div>
+          <GlassDialogFooter>
+            <GlassDialogClose variant="quiet">关闭</GlassDialogClose>
+            <GlassDialogClose variant="solid"
+              onClick={() => selectText !== null && copyMsg(selectText)}>复制全部</GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={drawer ? { visibility: 'hidden' } : undefined}>
-        <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav} />
+        <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav}
+          className="bottom-tabs" />
       </nav>
     </div>
   )
@@ -825,6 +1105,13 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
               value={Math.round(settings.pitch * 10)}
               onChange={v => patch({ pitch: v / 10 })} />
             <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.pitch.toFixed(1)}</span>
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <span className={label}>语音播报
+              <span className="block text-xs opacity-50">助手的每一句回复自动播放，也可在对话页右上角开关</span>
+            </span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.autoSpeak} onChange={v => patch({ autoSpeak: v })} />
           </div>
           <div className={`${rowCls} ${sep}`}>
             <GlassButton size="md" icon={<Play />}
