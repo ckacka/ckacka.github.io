@@ -2659,8 +2659,7 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
       </div>
       {selected.length > 0 && (
         <div className="mb-2 flex items-center gap-3 px-1" role="toolbar" aria-label="已选对话操作">
-          <Btn size="sm" className="px-3" onClick={() => setSelected(list.map(c => c.id))}>全选</Btn>
-          <Btn size="sm" className="px-3" onClick={() => setSelected([])}>全不选</Btn>
+          <Btn size="sm" className="px-3" aria-label={selected.length >= list.length ? '全不选' : '全选'} onClick={() => setSelected(selected.length >= list.length ? [] : list.map(c => c.id))}>{selected.length >= list.length ? '全不选' : '全选'}</Btn>
           <GlassDialog alert>
             <GlassDialogTrigger asChild>
               <Btn size="sm" className="px-3 text-red-500">删除</Btn>
@@ -2703,7 +2702,8 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
                 aria-label={`选择对话 ${c.title}`}
                 material={checked ? 'tinted' : 'clear'}
                 icon={checked ? <Check /> : undefined}
-                className={`mt-0.5 size-8 shrink-0 px-0 ${checked ? 'bg-[#0b84ff] text-white ring-1 ring-[#0b84ff]' : activeRow ? 'bg-white/25 text-white ring-1 ring-white/50' : 'ring-1 ring-black/15 dark:ring-white/25'}`}
+                style={{ width: 24, height: 24, minWidth: 24, padding: 0 }}
+                className={`mt-1 shrink-0 px-0 [&_svg]:size-3 ${checked ? 'bg-[#0b84ff] text-white ring-1 ring-[#0b84ff]' : activeRow ? 'bg-white/25 text-white ring-1 ring-white/50' : 'ring-1 ring-black/15 dark:ring-white/25'}`}
                 onClick={() => toggleSelect(c.id, !checked)} />
               <button className="min-w-0 flex-1 text-left"
                 onClick={() => selected.length > 0 ? toggleSelect(c.id, !checked) : onPick(c.id)}>
