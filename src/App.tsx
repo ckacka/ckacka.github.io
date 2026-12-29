@@ -1,24 +1,75 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { GlassButton, GlassTabs } from '@/components/liquid-glass'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { GlassBadge, GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
+import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import {
-  MessageCircle, Phone, Settings as SettingsIcon, Mic, Send, Volume2, Square,
-  PhoneOff, MicOff, Plus, Trash2, Sparkles, KeyRound, Moon, Play,
+  GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription,
+  GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger,
+} from '@/components/liquid-glass/glass-dialog'
+import {
+  GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuSeparator, GlassMenuTrigger,
+} from '@/components/liquid-glass/glass-menu'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
+import {
+  ArrowUp, ChevronRight, Download, KeyRound, MessageCircle, Mic, MicOff, Moon,
+  PanelLeft, Phone, PhoneOff, Play, Plus, Search, Settings as SettingsIcon,
+  Share, Sparkles, Square, SquarePen, Trash2, Volume2,
 } from 'lucide-react'
 
-type Msg = { role: 'user' | 'assistant'; content: string }
+type Msg = { role: 'user' | 'assistant'; content: string; ts: number }
+type Conv = { id: string; title: string; createdAt: number; updatedAt: number; msgs: Msg[] }
 type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; voiceURI: string; rate: number; pitch: number
   dark: boolean; demo: boolean
 }
-const LS = { msgs: 'ckacka-msgs', set: 'ckacka-settings' }
+const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-chat', voiceURI: '', rate: 1, pitch: 1,
   dark: false, demo: false,
 }
-function load<T>(k: string, fb: T): T {
-  try { const v = localStorage.getItem(k); return v ? { ...fb, ...JSON.parse(v) } : fb } catch { return fb }
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
+function loadSettings(): Settings {
+  try {
+    const v = localStorage.getItem(LS.set)
+    return v ? { ...defaultSettings, ...JSON.parse(v) } : defaultSettings
+  } catch { return defaultSettings }
+}
+function loadConvs(): Conv[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS.convs) ?? 'null')
+    if (Array.isArray(v) && v.length) return v
+    const old = JSON.parse(localStorage.getItem(LS.msgs) ?? '[]')
+    if (Array.isArray(old) && old.length) {
+      const now = Date.now()
+      const msgs: Msg[] = old.map((m: any, i: number) => ({ role: m.role, content: m.content, ts: now - (old.length - i) * 60000 }))
+      return [{ id: uid(), title: titleOf(msgs), createdAt: now, updatedAt: now, msgs }]
+    }
+  } catch { /* fall through */ }
+  const now = Date.now()
+  return [{ id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }]
+}
+function titleOf(msgs: Msg[]) {
+  const first = msgs.find(m => m.role === 'user')?.content.trim()
+  return first ? (first.length > 24 ? first.slice(0, 24) + '…' : first) : '新对话'
+}
+function fmtTime(ts: number) {
+  const d = new Date(ts), now = new Date()
+  const hm = d.toLocaleTimeString('zh-CN', { hour: 'numeric', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return hm
+  const y = new Date(now); y.setDate(now.getDate() - 1)
+  if (d.toDateString() === y.toDateString()) return '昨天 ' + hm
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`
+}
+function fmtListTime(ts: number) {
+  const d = new Date(ts), now = new Date()
+  if (d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString('zh-CN', { hour: 'numeric', minute: '2-digit' })
+  const y = new Date(now); y.setDate(now.getDate() - 1)
+  if (d.toDateString() === y.toDateString()) return '昨天'
+  return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
@@ -44,7 +95,7 @@ async function streamChat(
     for (const ch of reply) {
       if (signal.aborted) break
       out += ch; onDelta(out)
-      await new Promise(r => setTimeout(r, 18))
+      await new Promise(r => setTimeout(r, 10))
     }
     return out
   }
@@ -55,7 +106,7 @@ async function streamChat(
       model: s.model, stream: true,
       messages: [
         { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。' },
-        ...history.slice(-20),
+        ...history.slice(-20).map(m => ({ role: m.role, content: m.content })),
       ],
     }),
   })
@@ -89,7 +140,7 @@ function Md({ text }: { text: string }) {
       : p)}</span>
   )
   return (
-    <div className="space-y-1.5 text-[15px] leading-relaxed break-words">
+    <div className="space-y-1 text-[16px] leading-[1.35] break-words">
       {text.split('\n').map((line, i) => {
         if (/^#{1,3}\s/.test(line)) return <p key={i} className="font-semibold">{inline(line.replace(/^#+\s/, ''), i)}</p>
         if (/^[-*]\s/.test(line)) return <p key={i} className="pl-4 -indent-3">• {inline(line.slice(2), i)}</p>
@@ -101,45 +152,135 @@ function Md({ text }: { text: string }) {
 
 export default function App() {
   const [page, setPage] = useState<Page>('chat')
-  const [settings, setSettings] = useState<Settings>(() => load(LS.set, defaultSettings))
-  const [msgs, setMsgs] = useState<Msg[]>(() => {
-    try { return JSON.parse(localStorage.getItem(LS.msgs) ?? '[]') } catch { return [] }
-  })
+  const [settings, setSettings] = useState<Settings>(loadSettings)
+  const [convs, setConvs] = useState<Conv[]>(loadConvs)
+  const [activeId, setActiveId] = useState<string>(() =>
+    localStorage.getItem(LS.active) ?? '')
+  const [drawer, setDrawer] = useState(false)
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)')
+    const on = () => setIsDesktop(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [installEvt, setInstallEvt] = useState<any>(null)
   const abortRef = useRef<AbortController | null>(null)
   const recRef = useRef<any>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef(settings); settingsRef.current = settings
-  const msgsRef = useRef(msgs); msgsRef.current = msgs
+  const convsRef = useRef(convs); convsRef.current = convs
+  const activeRef = useRef(activeId); activeRef.current = activeId
+
+  const active = convs.find(c => c.id === activeId) ?? convs[0]
+  const msgs = active?.msgs ?? []
+  const demoOn = settings.demo || !settings.apiKey
 
   useEffect(() => { localStorage.setItem(LS.set, JSON.stringify(settings)) }, [settings])
-  useEffect(() => { localStorage.setItem(LS.msgs, JSON.stringify(msgs.slice(-100))) }, [msgs])
+  useEffect(() => { localStorage.setItem(LS.convs, JSON.stringify(convs.slice(0, 100))) }, [convs])
+  useEffect(() => { if (active) localStorage.setItem(LS.active, active.id) }, [active?.id])
   useEffect(() => { document.documentElement.classList.toggle('dark', settings.dark) }, [settings.dark])
-  useEffect(() => { scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' }) }, [msgs, page])
-  const patch = (p: Partial<Settings>) => setSettings(s => ({ ...s, ...p }))
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 1e9, behavior: 'smooth' }) }, [msgs, page, activeId])
+  useEffect(() => {
+    const onBip = (e: any) => { e.preventDefault(); setInstallEvt(e) }
+    const onInstalled = () => { setInstallEvt(null); toast('已添加到桌面', { description: '以后从桌面图标打开 ckacka助手' }) }
+    window.addEventListener('beforeinstallprompt', onBip)
+    window.addEventListener('appinstalled', onInstalled)
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {})
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBip)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const patch = useCallback((p: Partial<Settings>) => {
+    setSettings(s => {
+      if (p.demo === true && !s.demo)
+        toast('正在使用演示模式', { description: '本地模拟回复，不联网。填入 DeepSeek API Key 后可关闭演示模式', duration: 4000 })
+      if (p.demo === false && s.demo && s.apiKey)
+        toast('已退出演示模式', { description: `正在使用 ${s.model}` })
+      return { ...s, ...p }
+    })
+  }, [])
+
+  const updateConv = useCallback((id: string, fn: (c: Conv) => Conv) => {
+    setConvs(cs => cs.map(c => (c.id === id ? fn(c) : c)))
+  }, [])
+
+  const newConv = useCallback(() => {
+    const now = Date.now()
+    const c: Conv = { id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }
+    setConvs(cs => [c, ...cs])
+    setActiveId(c.id); setPage('chat'); setDrawer(false)
+  }, [])
+
+  const deleteConv = useCallback((id: string) => {
+    setConvs(cs => {
+      const rest = cs.filter(c => c.id !== id)
+      if (!rest.length) {
+        const now = Date.now()
+        const c: Conv = { id: uid(), title: '新对话', createdAt: now, updatedAt: now, msgs: [] }
+        setActiveId(c.id)
+        return [c]
+      }
+      if (activeRef.current === id) setActiveId(rest[0].id)
+      return rest
+    })
+    toast('对话已删除')
+  }, [])
+
+  const shareConv = useCallback(async (c: Conv) => {
+    const text = c.msgs.map(m => `${m.role === 'user' ? '我' : 'ckacka助手'}：${m.content}`).join('\n\n')
+    const payload = { title: `ckacka助手 · ${c.title}`, text: text || c.title, url: location.href }
+    try {
+      if (navigator.share) { await navigator.share(payload); return }
+      throw new Error('no-share')
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return
+      try {
+        await navigator.clipboard.writeText(`${payload.title}\n\n${payload.text}\n\n${payload.url}`)
+        toast('已复制对话内容', { description: '粘贴到任意应用即可分享', duration: 3000 })
+      } catch {
+        toast('分享失败', { description: '这个浏览器不支持分享与剪贴板，请手动复制' })
+      }
+    }
+  }, [])
 
   const send = useCallback(async (text: string): Promise<string> => {
     const q = text.trim(); if (!q) return ''
-    const history = [...msgsRef.current, { role: 'user' as const, content: q }]
-    setMsgs([...history, { role: 'assistant', content: '' }])
+    const convId = (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).id
+    const now = Date.now()
+    const base = convsRef.current.find(c => c.id === convId)!
+    const history: Msg[] = [...base.msgs, { role: 'user', content: q, ts: now }]
+    updateConv(convId, c => ({
+      ...c, title: titleOf(history), updatedAt: now,
+      msgs: [...history, { role: 'assistant', content: '', ts: now }],
+    }))
     setBusy(true)
     const ctrl = new AbortController(); abortRef.current = ctrl
     try {
-      return await streamChat(history, settingsRef.current, t =>
-        setMsgs(m => [...m.slice(0, -1), { role: 'assistant', content: t }]), ctrl.signal)
+      const out = await streamChat(history, settingsRef.current, t =>
+        updateConv(convId, c => ({
+          ...c, msgs: [...c.msgs.slice(0, -1), { role: 'assistant', content: t, ts: Date.now() }],
+        })), ctrl.signal)
+      updateConv(convId, c => ({ ...c, updatedAt: Date.now() }))
+      return out
     } catch (e: any) {
       const msg = `出错了：${e?.message ?? e}`
-      setMsgs(m => [...m.slice(0, -1), { role: 'assistant', content: msg }])
+      updateConv(convId, c => ({
+        ...c, msgs: [...c.msgs.slice(0, -1), { role: 'assistant', content: msg, ts: Date.now() }],
+      }))
+      toast('发送失败', { description: String(e?.message ?? e) })
       return msg
     } finally { setBusy(false) }
-  }, [])
+  }, [updateConv])
 
   const toggleVoiceInput = () => {
     if (listening) { recRef.current?.stop(); return }
-    if (!srSupported) { setNotice('这个浏览器不支持语音识别。' + srHint); return }
+    if (!srSupported) { toast('这个浏览器不支持语音识别', { description: srHint }); return }
     const rec = new SR()
     rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false
     rec.onresult = (e: any) => {
@@ -147,9 +288,12 @@ export default function App() {
       for (const r of e.results) t += r[0].transcript
       setInput(t)
     }
-    rec.onerror = (e: any) => { setListening(false); setNotice(`语音识别失败（${e.error}）。` + srHint) }
+    rec.onerror = (e: any) => {
+      setListening(false)
+      toast(`语音识别失败（${e.error}）`, { description: srHint })
+    }
     rec.onend = () => setListening(false)
-    recRef.current = rec; setNotice(''); setListening(true)
+    recRef.current = rec; setListening(true)
     try { rec.start() } catch { setListening(false) }
   }
 
@@ -158,103 +302,163 @@ export default function App() {
     { value: 'call' as Page, label: '语音电话', icon: <Phone /> },
     { value: 'settings' as Page, label: '设置', icon: <SettingsIcon /> },
   ]
+  const status = busy ? '正在输入…' : demoOn ? '演示模式' : settings.model
+
+  const sidebar = (
+    <Sidebar convs={convs} activeId={active?.id ?? ''} page={page} setPage={p => { setPage(p); setDrawer(false) }}
+      nav={nav} demoOn={demoOn} model={settings.model}
+      onNew={newConv} onPick={id => { setActiveId(id); setPage('chat'); setDrawer(false) }}
+      onDelete={deleteConv} onShare={shareConv} />
+  )
 
   return (
     <div className="min-h-dvh text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
+      <GlassToaster gather={false} side="top" align="start" title="ckacka助手" className="z-[70]"
+        labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex min-h-dvh max-w-6xl">
-        <aside className="hidden md:flex w-60 shrink-0 flex-col gap-4 p-5">
-          <div className="flex items-center gap-2.5 px-1 pt-2">
-            <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-lg">
-              <Sparkles className="size-5" />
-            </span>
-            <div>
-              <p className="font-semibold leading-tight">ckacka助手</p>
-              <p className="text-xs opacity-60">DeepSeek 语音 AI</p>
-            </div>
+        {isDesktop && (
+          <aside className="sticky top-0 h-dvh w-72 shrink-0">{sidebar}</aside>
+        )}
+        {!isDesktop && drawer && (
+          <div className="fixed inset-0 z-30 md:hidden">
+            <button aria-label="关闭侧边栏" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
+              onClick={() => setDrawer(false)} />
+            <div className="drawer-in absolute inset-y-0 left-0 w-[82vw] max-w-80 shadow-2xl">{sidebar}</div>
           </div>
-          <GlassTabs aria-label="页面" orientation="vertical" size="lg" value={page}
-            onValueChange={setPage} options={nav} />
-          <p className="mt-auto px-1 text-xs leading-relaxed opacity-50">
-            {settings.demo || !settings.apiKey ? '演示模式 · 未填 API Key' : `模型 ${settings.model}`}
-          </p>
-        </aside>
+        )}
 
         <main className="flex min-w-0 flex-1 flex-col">
           {page === 'chat' && (
             <>
-              <header className="flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 md:pt-5">
-                <h1 className="text-xl font-bold md:text-2xl">ckacka助手</h1>
-                <div className="flex gap-2">
-                  <GlassButton size="sm" icon={<Plus />} onClick={() => setMsgs([])}>新对话</GlassButton>
-                  <GlassButton size="sm" icon={<Trash2 />} aria-label="清空历史"
-                    onClick={() => { setMsgs([]); localStorage.removeItem(LS.msgs) }} />
+              <header className="material sticky top-0 z-10 border-b border-black/5 dark:border-white/10 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+                <div className="mx-auto flex max-w-2xl items-center gap-2">
+                  <span className="md:hidden">
+                    <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />}
+                      onClick={() => setDrawer(true)} />
+                  </span>
+                  <div className="flex flex-1 flex-col items-center">
+                    <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
+                      <Sparkles className="size-5" />
+                    </span>
+                    <p className="mt-0.5 flex items-center gap-0.5 text-[13px] font-medium leading-tight">
+                      ckacka助手 <ChevronRight className="size-3.5 opacity-40" />
+                    </p>
+                    {settings.demo
+                      ? <span className="mt-1"><GlassBadge speed={0}>演示模式</GlassBadge></span>
+                      : <p className="text-[11px] leading-tight opacity-50">{status}</p>}
+                  </div>
+                  <GlassButton size="md" aria-label="新对话" icon={<SquarePen />} onClick={newConv} />
                 </div>
               </header>
+
               {!settings.apiKey && !settings.demo && (
-                <div className="mx-4 mb-2 rounded-2xl bg-white/55 dark:bg-white/10 backdrop-blur-md p-3.5 text-sm leading-relaxed shadow-sm">
-                  还没填 DeepSeek API Key。可以去{' '}
-                  <a className="font-medium text-sky-600 dark:text-sky-300 underline" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>{' '}
-                  申请后到「设置」填入（只存这台设备浏览器）；或先开
-                  <button className="mx-1 font-medium text-sky-600 dark:text-sky-300 underline"
-                    onClick={() => patch({ demo: true })}>演示模式</button>
-                  体验界面和语音。
+                <div className="mx-auto mt-3 w-full max-w-2xl px-4">
+                  <div className="rounded-3xl bg-white/60 dark:bg-white/10 backdrop-blur-md p-4 text-sm leading-relaxed shadow-sm">
+                    还没填 DeepSeek API Key。可以去{' '}
+                    <a className="font-medium text-sky-600 dark:text-sky-300 underline" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>{' '}
+                    申请后到「设置」填入（只存这台设备浏览器）；或先开演示模式体验界面和语音。
+                    <div className="mt-3 flex gap-2">
+                      <GlassButton size="md" onClick={() => patch({ demo: true })}>开启演示模式</GlassButton>
+                      <GlassButton size="md" icon={<KeyRound />} onClick={() => setPage('settings')}>去填 Key</GlassButton>
+                    </div>
+                  </div>
                 </div>
               )}
-              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-4">
-                <div className="mx-auto flex max-w-2xl flex-col gap-3 pt-2">
+
+              <div ref={scrollRef} className="flex-1 overflow-y-auto px-4">
+                <div className="mx-auto flex max-w-2xl flex-col pb-3 pt-3">
                   {msgs.length === 0 && (
                     <div className="mt-16 text-center">
-                      <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-xl">
+                      <span className="mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-xl">
                         <Sparkles className="size-8" />
                       </span>
                       <p className="mt-4 text-lg font-semibold">你好，我是 ckacka助手</p>
                       <p className="mt-1 text-sm opacity-60">打字、按麦克风说话，或去「语音电话」直接聊</p>
                     </div>
                   )}
-                  {msgs.map((m, i) => (
-                    <div key={i} className={m.role === 'user' ? 'self-end max-w-[85%]' : 'self-start max-w-[92%]'}>
-                      <div className={m.role === 'user'
-                        ? 'rounded-3xl rounded-br-lg bg-sky-500 px-4 py-2.5 text-white shadow-md'
-                        : 'rounded-3xl rounded-bl-lg bg-white/65 dark:bg-white/10 backdrop-blur-md px-4 py-3 shadow-sm'}>
-                        {m.content ? <Md text={m.content} /> : <span className="animate-pulse text-sm opacity-60">思考中…</span>}
+                  {msgs.map((m, i) => {
+                    const prev = msgs[i - 1]
+                    const showTime = !prev || m.ts - prev.ts > 10 * 60 * 1000
+                    const lastOfGroup = !msgs[i + 1] || msgs[i + 1].role !== m.role
+                    const isLastUser = m.role === 'user' && !msgs.slice(i + 1).some(x => x.role === 'user')
+                    return (
+                      <div key={i} className="flex flex-col">
+                        {showTime && (
+                          <p className="py-2.5 text-center text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                            {fmtTime(m.ts)}
+                          </p>
+                        )}
+                        <div className={m.role === 'user' ? 'self-end max-w-[78%]' : 'self-start max-w-[82%]'}
+                          style={{ marginTop: prev && prev.role === m.role && !showTime ? 2 : 8 }}>
+                          <div className={
+                            (m.role === 'user' ? 'bubble bubble-user' : 'bubble bubble-assistant') +
+                            (lastOfGroup ? ' bubble-tail' : '')
+                          }>
+                            {m.content ? <Md text={m.content} />
+                              : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
+                          </div>
+                          {m.role === 'assistant' && m.content && (
+                            <button className="mt-0.5 ml-1.5 inline-flex items-center gap-1 text-xs opacity-50 hover:opacity-100"
+                              onClick={() => speak(m.content, settingsRef.current)}>
+                              <Volume2 className="size-3.5" /> 朗读
+                            </button>
+                          )}
+                          {isLastUser && !busy && (
+                            <p className="mt-0.5 text-right text-[11px] text-neutral-500 dark:text-neutral-400">已送达</p>
+                          )}
+                        </div>
                       </div>
-                      {m.role === 'assistant' && m.content && (
-                        <button className="mt-1 ml-1 inline-flex items-center gap-1 text-xs opacity-60 hover:opacity-100"
-                          onClick={() => speak(m.content, settingsRef.current)}>
-                          <Volume2 className="size-3.5" /> 朗读
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
-              {notice && <p className="mx-4 mb-2 rounded-xl bg-amber-100/80 dark:bg-amber-500/20 px-3 py-2 text-xs leading-relaxed">{notice}</p>}
-              <div className="px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-5">
-                <div className="mx-auto flex max-w-2xl items-center gap-2">
-                  <GlassButton size="lg" aria-label="语音输入" onClick={toggleVoiceInput}
-                    className={listening ? '!bg-red-500/80 text-white animate-pulse' : ''} icon={<Mic />} />
+
+              <div className="material border-t border-black/5 dark:border-white/10 px-3 pt-2 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div className="mx-auto flex max-w-2xl items-end gap-2">
+                  <GlassMenu>
+                    <GlassMenuTrigger className="w-12 px-0" aria-label="更多"><Plus /></GlassMenuTrigger>
+                    <GlassMenuContent side="top">
+                      <GlassMenuItem onSelect={newConv}><SquarePen className="size-4" /> 新对话</GlassMenuItem>
+                      <GlassMenuItem onSelect={() => setPage('call')}><Phone className="size-4" /> 语音电话</GlassMenuItem>
+                      <GlassMenuSeparator />
+                      <GlassMenuItem onSelect={() => active && shareConv(active)}><Share className="size-4" /> 分享当前对话</GlassMenuItem>
+                      <GlassMenuItem onSelect={() => setPage('settings')}><SettingsIcon className="size-4" /> 设置</GlassMenuItem>
+                    </GlassMenuContent>
+                  </GlassMenu>
                   <div className="min-w-0 flex-1">
-                    <GlassInput size="lg" className="w-full" value={input} placeholder={listening ? '正在听，说吧…' : '输入消息，或按麦克风说话'}
+                    <GlassInput size="lg" className="w-full" value={input}
+                      placeholder={listening ? '正在听，说吧…' : 'iMessage'}
+                      clearLabel="清除"
                       onChange={(e: any) => setInput(e.target.value)}
                       onKeyDown={(e: any) => {
                         if (e.key === 'Enter' && !busy && input.trim()) { const t = input; setInput(''); send(t) }
                       }} />
                   </div>
                   {busy ? (
-                    <GlassButton size="lg" aria-label="停止" icon={<Square />} onClick={() => abortRef.current?.abort()} />
+                    <GlassButton size="lg" aria-label="停止" icon={<Square />}
+                      onClick={() => abortRef.current?.abort()} />
+                  ) : input.trim() ? (
+                    <GlassButton size="lg" aria-label="发送" icon={<ArrowUp />}
+                      className="!bg-[#0b84ff] text-white"
+                      onClick={() => { const t = input; setInput(''); send(t) }} />
                   ) : (
-                    <GlassButton size="lg" aria-label="发送" icon={<Send />}
-                      onClick={() => { if (input.trim()) { const t = input; setInput(''); send(t) } }} />
+                    <GlassButton size="lg" aria-label="语音输入" icon={<Mic />}
+                      className={listening ? '!bg-red-500/85 text-white animate-pulse' : ''}
+                      onClick={toggleVoiceInput} />
                   )}
                 </div>
               </div>
             </>
           )}
           {page === 'call' && (
-            <CallPage settings={settings} patch={patch} send={send} goSettings={() => setPage('settings')} />
+            <CallPage settings={settings} patch={patch} send={send}
+              goSettings={() => setPage('settings')} openDrawer={() => setDrawer(true)} />
           )}
-          {page === 'settings' && <SettingsPage settings={settings} patch={patch} />}
+          {page === 'settings' && (
+            <SettingsPage settings={settings} patch={patch} installEvt={installEvt}
+              openDrawer={() => setDrawer(true)} />
+          )}
         </main>
       </div>
       <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
@@ -264,9 +468,103 @@ export default function App() {
   )
 }
 
-function CallPage({ settings, patch, send, goSettings }: {
+function Sidebar({ convs, activeId, page, setPage, nav, demoOn, model, onNew, onPick, onDelete, onShare }: {
+  convs: Conv[]; activeId: string; page: Page; setPage: (p: Page) => void
+  nav: { value: Page; label: string; icon: React.ReactNode }[]
+  demoOn: boolean; model: string
+  onNew: () => void; onPick: (id: string) => void
+  onDelete: (id: string) => void; onShare: (c: Conv) => void
+}) {
+  const [q, setQ] = useState('')
+  const list = useMemo(() => {
+    const sorted = [...convs].sort((a, b) => b.updatedAt - a.updatedAt)
+    const kw = q.trim().toLowerCase()
+    if (!kw) return sorted
+    return sorted.filter(c =>
+      c.title.toLowerCase().includes(kw) ||
+      c.msgs.some(m => m.content.toLowerCase().includes(kw)))
+  }, [convs, q])
+  return (
+    <div className="material flex h-full flex-col border-r border-black/5 dark:border-white/10 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] md:pb-4">
+      <div className="flex items-center gap-2.5 px-1.5">
+        <span className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
+          <Sparkles className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="font-semibold leading-tight">ckacka助手</p>
+          <p className="text-xs opacity-55">{demoOn ? '演示模式' : model}</p>
+        </div>
+        <span className="ml-auto">
+          <GlassButton size="md" aria-label="新对话" icon={<SquarePen />} onClick={onNew} />
+        </span>
+      </div>
+      <div className="mt-3 hidden md:block">
+        <GlassTabs aria-label="页面" orientation="vertical" size="md" value={page} onValueChange={setPage} options={nav} />
+      </div>
+      <div className="mt-3">
+        <GlassInput size="md" className="w-full" value={q} placeholder="搜索对话"
+          start={<Search />} clearLabel="清除搜索"
+          onChange={(e: any) => setQ(e.target.value)} />
+      </div>
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+        {list.length === 0 && (
+          <p className="px-2 py-8 text-center text-sm opacity-50">
+            {q ? '没有匹配的对话' : '暂无历史对话'}
+          </p>
+        )}
+        {list.map(c => {
+          const last = c.msgs[c.msgs.length - 1]
+          const activeRow = c.id === activeId && page === 'chat'
+          return (
+            <div key={c.id}
+              className={`group flex items-start gap-2.5 rounded-2xl px-2.5 py-2.5 ${activeRow ? 'bg-[#0b84ff] text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
+              <button className="flex min-w-0 flex-1 items-start gap-2.5 text-left" onClick={() => onPick(c.id)}>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white">
+                  <Sparkles className="size-4.5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{c.title}</span>
+                    <span className={`shrink-0 text-[11px] ${activeRow ? 'text-white/75' : 'opacity-45'}`}>
+                      {fmtListTime(c.updatedAt)}
+                    </span>
+                  </span>
+                  <span className={`mt-0.5 line-clamp-2 text-[13px] leading-snug ${activeRow ? 'text-white/80' : 'opacity-55'}`}>
+                    {last ? last.content.replace(/\s+/g, ' ').slice(0, 60) : '暂无消息'}
+                  </span>
+                </span>
+              </button>
+              <span className="flex shrink-0 flex-col gap-1">
+                <GlassButton size="sm" aria-label="分享对话" icon={<Share />} onClick={() => onShare(c)} />
+                <GlassDialog alert>
+                  <GlassDialogTrigger size="sm" icon={<Trash2 />} aria-label="删除对话" />
+                  <GlassDialogContent>
+                    <GlassDialogTitle>删除这个对话？</GlassDialogTitle>
+                    <GlassDialogDescription>
+                      「{c.title}」将被删除，无法恢复。
+                    </GlassDialogDescription>
+                    <GlassDialogFooter>
+                      <GlassDialogClose variant="quiet">取消</GlassDialogClose>
+                      <GlassDialogClose variant="destructive" value="confirm"
+                        onClick={() => onDelete(c.id)}>删除</GlassDialogClose>
+                    </GlassDialogFooter>
+                  </GlassDialogContent>
+                </GlassDialog>
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <div className="pt-2 md:hidden">
+        <GlassButton size="lg" className="w-full" icon={<SquarePen />} onClick={onNew}>新对话</GlassButton>
+      </div>
+    </div>
+  )
+}
+
+function CallPage({ settings, patch, send, goSettings, openDrawer }: {
   settings: Settings; patch: (p: Partial<Settings>) => void
-  send: (t: string) => Promise<string>; goSettings: () => void
+  send: (t: string) => Promise<string>; goSettings: () => void; openDrawer: () => void
 }) {
   type Phase = 'idle' | 'listening' | 'thinking' | 'speaking'
   const [phase, setPhase] = useState<Phase>('idle')
@@ -304,7 +602,10 @@ function CallPage({ settings, patch, send, goSettings }: {
       if (t) setSubtitle(`你：${t}`)
     }
     rec.onerror = (e: any) => {
-      if (st.alive && e.error !== 'aborted') setSubtitle(`识别失败（${e.error}）。${srHint}`)
+      if (st.alive && e.error !== 'aborted') {
+        setSubtitle(`识别失败（${e.error}）。${srHint}`)
+        toast(`语音识别失败（${e.error}）`, { description: srHint })
+      }
       resolve('')
     }
     rec.onend = () => resolve(final.trim())
@@ -313,11 +614,16 @@ function CallPage({ settings, patch, send, goSettings }: {
 
   const start = async () => {
     const st = state.current
-    if (!srSupported) { setSubtitle('这个浏览器不支持语音识别。' + srHint); return }
+    if (!srSupported) {
+      setSubtitle('这个浏览器不支持语音识别。' + srHint)
+      toast('这个浏览器不支持语音识别', { description: srHint })
+      return
+    }
     try {
       st.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       setSubtitle('麦克风没授权。请允许浏览器使用麦克风（需 HTTPS），再重试。')
+      toast('麦克风没授权', { description: '请允许浏览器使用麦克风（需 HTTPS），再重试' })
       return
     }
     st.alive = true
@@ -354,8 +660,14 @@ function CallPage({ settings, patch, send, goSettings }: {
   const phaseText = { idle: '未通话', listening: muted ? '已静音' : '聆听中', thinking: '思考中', speaking: '说话中（点头像可打断）' }[phase]
 
   return (
-    <div className="flex flex-1 flex-col items-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
-      <h1 className="self-start text-xl font-bold md:text-2xl">语音电话</h1>
+    <div className="flex flex-1 flex-col items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
+      <div className="flex w-full items-center">
+        <span className="md:hidden">
+          <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
+        </span>
+        <h1 className="flex-1 text-center text-[17px] font-semibold md:text-left md:text-xl">语音电话</h1>
+        <span className="w-10 md:hidden" />
+      </div>
       <button onClick={() => { if (phase === 'speaking') speechSynthesis.cancel() }} aria-label="打断播报" className="relative mt-10 md:mt-16">
         <span className="absolute inset-0 -m-6 rounded-full bg-gradient-to-br from-sky-400 to-violet-500 blur-2xl transition-opacity duration-150"
           style={{ opacity: glow }} />
@@ -369,13 +681,10 @@ function CallPage({ settings, patch, send, goSettings }: {
       <p className="max-w-md text-center text-xs leading-relaxed opacity-50">{srHint}</p>
       <div className="mt-auto flex flex-col items-center gap-4 pt-6">
         {voices.length > 0 && (
-          <label className="flex items-center gap-2 text-sm">音色
-            <select value={settings.voiceURI} onChange={e => patch({ voiceURI: e.target.value })}
-              className="max-w-52 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur px-3 py-1.5 text-sm outline-none">
-              <option value="">系统默认</option>
-              {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
-            </select>
-          </label>
+          <GlassSelect label="音色" className="!w-64" value={settings.voiceURI || '__default'}
+            onValueChange={v => patch({ voiceURI: !v || v === '__default' ? '' : v })}
+            options={[{ value: '__default', label: '系统默认' },
+              ...voices.map(v => ({ value: v.voiceURI, label: v.name }))]} />
         )}
         <div className="flex items-center gap-3">
           {phase === 'idle' ? (
@@ -383,7 +692,7 @@ function CallPage({ settings, patch, send, goSettings }: {
           ) : (
             <>
               <GlassButton size="lg" aria-label="静音" icon={muted ? <MicOff /> : <Mic />}
-                className={muted ? '!bg-red-500/80 text-white' : ''}
+                className={muted ? '!bg-red-500/85 text-white' : ''}
                 onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }} />
               <GlassButton size="xl" icon={<PhoneOff />} onClick={hangUp} className="!bg-red-500/85 text-white">挂断</GlassButton>
             </>
@@ -395,69 +704,171 @@ function CallPage({ settings, patch, send, goSettings }: {
   )
 }
 
-function SettingsPage({ settings, patch }: { settings: Settings; patch: (p: Partial<Settings>) => void }) {
+function platformKind(): 'ios' | 'harmony' | 'android' | 'other' {
+  const ua = navigator.userAgent
+  if (/HarmonyOS|ArkWeb/i.test(ua)) return 'harmony'
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios'
+  if (/Android/i.test(ua)) return 'android'
+  return 'other'
+}
+
+function SettingsPage({ settings, patch, installEvt, openDrawer }: {
+  settings: Settings; patch: (p: Partial<Settings>) => void
+  installEvt: any; openDrawer: () => void
+}) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const kind = platformKind()
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches
+    || (navigator as any).standalone === true
   useEffect(() => {
     const upd = () => setVoices(speechSynthesis.getVoices().filter(v => v.lang.startsWith('zh')))
     upd(); speechSynthesis.addEventListener('voiceschanged', upd)
     return () => speechSynthesis.removeEventListener('voiceschanged', upd)
   }, [])
-  const row = 'rounded-3xl bg-white/55 dark:bg-white/10 backdrop-blur-md p-4 shadow-sm space-y-3'
+
+  const install = async () => {
+    if (!installEvt) return
+    installEvt.prompt()
+    const choice = await installEvt.userChoice.catch(() => null)
+    if (choice?.outcome === 'accepted') toast('正在安装 ckacka助手')
+  }
+
+  const group = 'overflow-hidden rounded-[20px] bg-white/70 dark:bg-white/10 backdrop-blur-md shadow-sm'
+  const rowCls = 'flex min-h-12 items-center gap-3 px-4 py-2.5'
+  const sep = 'border-t border-black/5 dark:border-white/10'
+  const label = 'flex-1 text-[16px]'
+  const hint = 'px-4 pb-3 text-xs leading-relaxed opacity-55'
+
+  const steps: Record<string, string[]> = {
+    ios: ['用 Safari 打开本站（微信/其他 App 内置浏览器不行）', '点底部工具栏的「分享」按钮（方框加向上箭头）', '在菜单里选「添加到主屏幕」', '点右上角「添加」，桌面上就有了'],
+    android: ['用 Chrome / Edge 打开本站', '点右上角「⋮」菜单', '选「安装应用」或「添加到主屏幕」', '确认后桌面上就有了'],
+    harmony: ['用华为浏览器打开本站', '点底部「菜单」', '选「添加到桌面」/「添加书签到桌面」', '确认后桌面上就有了；若提示安装应用，直接点安装'],
+    other: ['用 Chrome / Edge 打开本站', '点地址栏右侧的安装图标，或菜单里的「安装应用」', '确认后桌面/开始菜单里就有了'],
+  }
+  const kindName = { ios: '苹果 iPhone / iPad', android: '安卓', harmony: '鸿蒙', other: '电脑 / 其他' }[kind]
+
   return (
-    <div className="flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
-      <h1 className="text-xl font-bold md:text-2xl">设置</h1>
-      <div className="mx-auto mt-4 flex max-w-2xl flex-col gap-4">
-        <section className={row}>
-          <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="size-4" /> DeepSeek</h2>
-          <label className="block text-sm">API Key
-            <input type="password" value={settings.apiKey} placeholder="sk-…"
-              onChange={e => patch({ apiKey: e.target.value.trim() })}
-              className="mt-1.5 w-full rounded-2xl bg-white/70 dark:bg-white/10 px-3.5 py-2.5 outline-none" />
-          </label>
-          <p className="text-xs leading-relaxed opacity-60">
+    <div className="flex-1 overflow-y-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+      <div className="mx-auto max-w-2xl">
+        <div className="flex items-center gap-2">
+          <span className="md:hidden">
+            <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
+          </span>
+          <h1 className="text-[28px] font-bold">设置</h1>
+        </div>
+
+        <h2 className="mb-1.5 mt-5 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
+        <section className={group}>
+          <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
+            <span className="flex items-center gap-2 text-[16px]"><KeyRound className="size-4.5 opacity-60" /> API Key</span>
+            <GlassInput size="lg" className="w-full" type="password" value={settings.apiKey}
+              placeholder="sk-…" clearLabel="清除"
+              onChange={(e: any) => patch({ apiKey: e.target.value.trim() })} />
+          </div>
+          <p className={hint}>
             Key 只存在这台设备的浏览器 localStorage，不会上传到本站服务器（本站没有服务器），请求由浏览器直连 DeepSeek。
             没有 Key？去 <a className="underline text-sky-600 dark:text-sky-300" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a> 注册申请。
           </p>
-          <label className="flex items-center justify-between text-sm">模型
-            <select value={settings.model} onChange={e => patch({ model: e.target.value })}
-              className="rounded-full bg-white/70 dark:bg-white/10 px-3 py-1.5 outline-none">
-              <option value="deepseek-chat">deepseek-chat（快）</option>
-              <option value="deepseek-reasoner">deepseek-reasoner（深度思考）</option>
-            </select>
-          </label>
-          <label className="flex items-center justify-between text-sm">演示模式（不联网，本地模拟回复）
-            <input type="checkbox" checked={settings.demo} onChange={e => patch({ demo: e.target.checked })}
-              className="size-5 accent-sky-500" />
-          </label>
+          <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
+            <GlassSelect label="模型" className="!w-full" value={settings.model}
+              onValueChange={v => v && patch({ model: v })}
+              options={[
+                { value: 'deepseek-chat', label: 'deepseek-chat（快）' },
+                { value: 'deepseek-reasoner', label: 'deepseek-reasoner（深度思考）' },
+              ]} />
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <span className={label}>演示模式
+              <span className="block text-xs opacity-50">不联网，本地模拟回复</span>
+            </span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.demo} onChange={v => patch({ demo: v })} />
+          </div>
         </section>
-        <section className={row}>
-          <h2 className="flex items-center gap-2 font-semibold"><Volume2 className="size-4" /> 语音</h2>
-          <label className="flex items-center justify-between gap-3 text-sm">音色（系统中文语音）
-            <select value={settings.voiceURI} onChange={e => patch({ voiceURI: e.target.value })}
-              className="max-w-56 rounded-full bg-white/70 dark:bg-white/10 px-3 py-1.5 outline-none">
-              <option value="">系统默认</option>
-              {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
-            </select>
-          </label>
-          {voices.length === 0 && <p className="text-xs opacity-60">没检测到中文音色，将使用系统默认语音。Edge / Safari 的中文音色通常更全。</p>}
-          <label className="block text-sm">语速 {settings.rate.toFixed(1)}
-            <input type="range" min={0.5} max={2} step={0.1} value={settings.rate}
-              onChange={e => patch({ rate: +e.target.value })} className="w-full accent-sky-500" />
-          </label>
-          <label className="block text-sm">音调 {settings.pitch.toFixed(1)}
-            <input type="range" min={0.5} max={2} step={0.1} value={settings.pitch}
-              onChange={e => patch({ pitch: +e.target.value })} className="w-full accent-sky-500" />
-          </label>
-          <GlassButton size="md" icon={<Play />}
-            onClick={() => speak('你好，我是 ckacka助手，这是当前音色。', settings)}>试听</GlassButton>
-          <p className="text-xs leading-relaxed opacity-60">{srHint}</p>
+
+        <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">语音</h2>
+        <section className={group}>
+          <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
+            <GlassSelect label="音色（系统中文语音）" className="!w-full"
+              value={settings.voiceURI || '__default'}
+              onValueChange={v => patch({ voiceURI: !v || v === '__default' ? '' : v })}
+              options={[{ value: '__default', label: '系统默认' },
+                ...voices.map(v => ({ value: v.voiceURI, label: v.name }))]} />
+          </div>
+          {voices.length === 0 && <p className={hint}>没检测到中文音色，将使用系统默认语音。Edge / Safari 的中文音色通常更全。</p>}
+          <div className={`${rowCls} ${sep}`}>
+            <RangeSlider label="语速" size="md" showValue={false} min={5} max={20} step={1}
+              value={Math.round(settings.rate * 10)}
+              onChange={v => patch({ rate: v / 10 })} />
+            <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.rate.toFixed(1)}</span>
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <RangeSlider label="音调" size="md" showValue={false} min={5} max={20} step={1}
+              value={Math.round(settings.pitch * 10)}
+              onChange={v => patch({ pitch: v / 10 })} />
+            <span className="w-8 text-right text-sm tabular-nums opacity-60">{settings.pitch.toFixed(1)}</span>
+          </div>
+          <div className={`${rowCls} ${sep}`}>
+            <GlassButton size="md" icon={<Play />}
+              onClick={() => speak('你好，我是 ckacka助手，这是当前音色。', settings)}>试听</GlassButton>
+          </div>
+          <p className={hint}>{srHint}</p>
         </section>
-        <section className={row}>
-          <h2 className="flex items-center gap-2 font-semibold"><Moon className="size-4" /> 外观</h2>
-          <label className="flex items-center justify-between text-sm">深色模式
-            <input type="checkbox" checked={settings.dark} onChange={e => patch({ dark: e.target.checked })}
-              className="size-5 accent-sky-500" />
-          </label>
+
+        <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
+        <section className={group}>
+          <div className={rowCls}>
+            <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 深色模式</span>
+            <Switch label="" labelSide="left" size="md"
+              checked={settings.dark} onChange={v => patch({ dark: v })} />
+          </div>
+        </section>
+
+        <h2 className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
+        <section className={group}>
+          <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3.5`}>
+            <span className="flex items-center gap-2 text-[16px]">
+              <Download className="size-4.5 opacity-60" /> 添加到桌面 / 安装应用
+            </span>
+            {standalone ? (
+              <p className="text-sm opacity-60">已经是桌面应用模式，正在以独立应用运行。</p>
+            ) : installEvt ? (
+              <GlassButton size="lg" className="w-full" icon={<Download />} onClick={install}>
+                一键安装到桌面
+              </GlassButton>
+            ) : (
+              <GlassDialog>
+                <GlassDialogTrigger size="lg" icon={<Download />} className="w-full">
+                  添加到桌面（{kindName}）
+                </GlassDialogTrigger>
+                <GlassDialogContent>
+                  <GlassDialogTitle>添加到桌面</GlassDialogTitle>
+                  <GlassDialogDescription>
+                    {kindName}的操作步骤：
+                  </GlassDialogDescription>
+                  <ol className="space-y-2 text-left text-[15px] leading-relaxed">
+                    {steps[kind].map((s, i) => (
+                      <li key={i} className="flex gap-2.5">
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#0b84ff] text-[13px] font-semibold text-white">{i + 1}</span>
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-left text-xs leading-relaxed opacity-55">
+                    苹果：Safari 分享 → 添加到主屏幕。安卓：Chrome 菜单 → 安装应用。
+                    鸿蒙：华为浏览器菜单 → 添加到桌面。装好后从桌面图标打开，全屏运行。
+                  </p>
+                  <GlassDialogFooter>
+                    <GlassDialogClose variant="solid">知道了</GlassDialogClose>
+                  </GlassDialogFooter>
+                </GlassDialogContent>
+              </GlassDialog>
+            )}
+            <p className="text-xs leading-relaxed opacity-55">
+              支持苹果（Safari 添加到主屏幕）、安卓（Chrome 一键安装）、鸿蒙（华为浏览器添加到桌面）。
+              {installEvt ? '你的浏览器支持一键安装，点上面按钮即可。' : '你的浏览器没有给出一键安装入口，点按钮看对应步骤。'}
+            </p>
+          </div>
         </section>
       </div>
     </div>

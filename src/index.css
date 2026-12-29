@@ -91,3 +91,28 @@ body {
  radial-gradient(60% 55% at 80% 90%,rgb(219 39 119/.4),transparent 70%),
  radial-gradient(50% 45% at 10% 90%,rgb(5 150 105/.4),transparent 70%),
  linear-gradient(160deg,#0b1220,#17122b 55%,#1d1025)}
+
+/* iMessage bubbles */
+.bubble{position:relative;padding:8px 14px;border-radius:20px}
+.bubble-user{background:#0b84ff;color:#fff}
+.dark .bubble-user{background:#0a84ff}
+.bubble-assistant{background:#e9e9eb;color:#000}
+.dark .bubble-assistant{background:#26252a;color:#fff}
+.bubble-tail.bubble-user{border-bottom-right-radius:4px}
+.bubble-tail.bubble-assistant{border-bottom-left-radius:4px}
+.bubble-tail::after{content:"";position:absolute;bottom:0;width:14px;height:14px}
+.bubble-tail.bubble-user::after{right:-6px;background:#0b84ff;clip-path:path("M0 0 L0 14 L14 14 Q4 12 0 0 Z")}
+.dark .bubble-tail.bubble-user::after{background:#0a84ff}
+.bubble-tail.bubble-assistant::after{left:-6px;background:#e9e9eb;clip-path:path("M14 0 L14 14 L0 14 Q10 12 14 0 Z")}
+.dark .bubble-tail.bubble-assistant::after{background:#26252a}
+
+/* typing indicator */
+.typing-dots{display:inline-flex;gap:4px;padding:6px 2px}
+.typing-dots i{width:8px;height:8px;border-radius:50%;background:#8e8e93;animation:typing-bounce 1.2s infinite}
+.typing-dots i:nth-child(2){animation-delay:.15s}
+.typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+
+/* mobile history drawer */
+.drawer-in{animation:drawer-in .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}

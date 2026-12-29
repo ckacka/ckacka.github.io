@@ -4,13 +4,14 @@
 
 ## 功能
 
-- **对话**：流式打字回复、轻量 Markdown 渲染、历史记录（浏览器 localStorage）、每条回复可朗读
+- **对话**：iMessage 样式气泡（蓝/灰气泡、时间分隔、已送达、打字指示），流式回复、轻量 Markdown、每条回复可朗读
+- **多会话历史**：侧边栏（手机抽屉 / 电脑常驻）列出历史对话，支持搜索、删除（确认弹窗）、分享（系统分享或复制）；会话存浏览器 localStorage
 - **语音输入**：输入框旁麦克风，实时转文字填入输入框
 - **语音电话**：全屏通话界面，麦克风采集（WebRTC `getUserMedia`）+ 音量波形光晕，识别 → DeepSeek → 语音合成循环对话；支持打断播报、静音、挂断、通话中切换音色
 - **音色切换**：列出系统中文语音，可调语速/音调，设置里可试听
 - **响应式**：手机底部液态玻璃导航（对话 / 语音电话 / 设置），平板/电脑左侧栏 + 主区
-- **Liquid Glass UI**：控件使用 [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) 组件，彩色渐变背景衬托折射；深色模式在设置里开关
-- **PWA**：可添加到主屏幕
+- **Liquid Glass UI**：全部控件使用 [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) 官方组件（液态玻璃开关、通知 Toast、弹窗、菜单、选择器、滑杆、按钮、输入框、标签页、徽章）；开启演示模式时左上角弹通知、标题栏显示演示徽章
+- **PWA / 添加到桌面**：设置里一键安装（安卓 Chrome / 鸿蒙支持时）或分平台步骤引导（苹果 Safari 分享→添加到主屏幕、安卓菜单→安装应用、鸿蒙华为浏览器菜单→添加到桌面）；manifest 含 192/512（含 maskable）图标，service worker 缓存应用壳
 
 ## 技术
 
