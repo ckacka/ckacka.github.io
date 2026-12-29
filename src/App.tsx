@@ -13,7 +13,7 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowDown, ArrowUp, Brain, Camera, Check, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
+  ArrowDown, ArrowUp, Brain, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
   Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Sparkles, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
@@ -787,20 +787,23 @@ export default function App() {
                         onClick={() => setDrawer(true)} />
                     </span>
                   </span>
-                  <div className="flex flex-1 flex-col items-center">
-                    <button type="button" aria-label="切换模型" aria-haspopup="menu" aria-expanded={!!modelMenu}
-                      title="点击切换模型"
-                      className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md transition-transform duration-150 active:scale-90"
-                      style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
-                      onClick={e => {
-                        const r = e.currentTarget.getBoundingClientRect()
-                        setModelMenu(m => m ? null : { top: r.bottom + 8, centerX: r.left + r.width / 2 })
-                      }}>
+                  <button type="button" aria-label="切换模型" aria-haspopup="menu" aria-expanded={!!modelMenu}
+                    title="点击切换模型"
+                    className="flex min-w-0 flex-1 flex-col items-center rounded-3xl transition-transform duration-150 active:scale-[0.97]"
+                    style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}
+                    onClick={e => {
+                      const r = e.currentTarget.getBoundingClientRect()
+                      setModelMenu(m => m ? null : { top: r.bottom + 8, centerX: r.left + r.width / 2 })
+                    }}>
+                    <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-500 text-white shadow-md">
                       {incognito ? <EyeOff className="size-5" /> : <Sparkles className="size-5" />}
-                    </button>
-                    <p className="mt-0.5 text-center text-[13px] font-medium leading-tight">{brand}</p>
-                    <p className="text-center text-[11px] leading-tight opacity-50">{status}</p>
-                  </div>
+                    </span>
+                    <span className="mt-0.5 flex items-center justify-center gap-0.5 text-center text-[13px] font-medium leading-tight">
+                      {brand}
+                      <ChevronDown className={`size-3.5 shrink-0 opacity-45 transition-transform duration-200 ${modelMenu ? 'rotate-180' : ''}`} aria-hidden />
+                    </span>
+                    <span className="text-center text-[11px] leading-tight opacity-50">{status}</span>
+                  </button>
                   <span className="flex w-[108px] shrink-0 justify-end">
                     <GlassButtonGroup size="md" material="clear" aria-label="语音播报与隐身模式">
                       <GlassButtonGroupItem aria-label="语音播报" aria-pressed={settings.autoSpeak}
@@ -979,17 +982,6 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                <div className="mx-auto mb-2 flex max-w-2xl items-center gap-2.5">
-                  <GlassButton size="md" aria-label="联网搜索" aria-pressed={settings.webSearch}
-                    icon={<Globe />}
-                    className={settings.webSearch ? '!rounded-full !bg-[#0b84ff] text-white' : '!rounded-full !text-neutral-500 dark:!text-neutral-400'}
-                    onClick={() => patch({ webSearch: !settings.webSearch })}>
-                    {searching ? '正在联网搜索…' : '联网搜索'}
-                  </GlassButton>
-                  {settings.webSearch && !searching && (
-                    <span className="text-[11px] opacity-45">服务端搜索不另计费 · 图片搜索约0.005元/次</span>
-                  )}
-                </div>
                 <div className="mx-auto flex max-w-2xl items-end gap-2.5">
                   <span className="shrink-0 overflow-hidden transition-all duration-300 ease-out"
                     style={{
@@ -1120,6 +1112,18 @@ export default function App() {
                 </span>
                 <Switch label="" labelSide="left" size="md"
                   checked={settings.thinking} onChange={v => patch({ thinking: v })} />
+              </div>
+              <div className="mx-4 h-px bg-black/8 dark:bg-white/10" />
+              <div className="flex items-center gap-3 px-4 py-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 dark:bg-white/10">
+                  <Globe className={`size-5 ${settings.webSearch ? 'text-[#0b84ff]' : 'opacity-50'}`} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium leading-tight">联网搜索</span>
+                  <span className="block text-xs leading-tight opacity-50">服务端搜索不另计费 · 图片搜索约0.005元/次</span>
+                </span>
+                <Switch label="" labelSide="left" size="md"
+                  checked={settings.webSearch} onChange={v => patch({ webSearch: v })} />
               </div>
             </div>
           </div>
