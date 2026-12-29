@@ -1912,6 +1912,9 @@ export default function App() {
   }, [])
 
   const toggleVoiceInput = async () => {
+    // 对话模式点麦克风先暂停正在播报的内容（停朗读、清预合成队列），再录音，
+    // 避免播报声被录进去、也避免边念边听互相干扰。
+    stopSpeak()
     if (listening) {
       // 中途打断：录音中点麦克风立即停止并识别已录部分；识别中点则取消本次识别
       if (voiceStageRef.current === 'transcribing') {
