@@ -820,6 +820,41 @@ function ReasoningBlock({ text, streaming }: { text: string; streaming: boolean 
   )
 }
 
+// 联网来源：默认折叠不占屏，点「来源 · N 条」平滑展开/收起
+function SourcesBlock({ sources }: { sources: Source[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-1.5" data-search-sources="">
+      <button type="button" aria-expanded={open} aria-label={open ? '收起来源' : '展开来源'}
+        onClick={() => setOpen(o => !o)}
+        className="flex w-full items-center gap-1.5 rounded-xl py-1 text-left text-[12px] font-medium opacity-55 transition-opacity hover:opacity-90"
+        style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
+        <Globe className="size-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">来源 · {sources.length} 条</span>
+        <span className="shrink-0">{open ? '收起' : '展开'}</span>
+        <ChevronDown className={`size-3.5 shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      <div className="grid transition-[grid-template-rows] duration-300 ease-out"
+        style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-1 pt-1">
+            {sources.map((src, k) => (
+              <a key={k} href={src.url} target="_blank" rel="noreferrer" tabIndex={open ? undefined : -1}
+                className="flex items-center gap-2 rounded-2xl bg-white/60 px-3 py-2 text-[13px] shadow-sm backdrop-blur-md dark:bg-white/10">
+                {src.icon
+                  ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
+                  : <Globe className="size-4 shrink-0 opacity-50" />}
+                <span className="min-w-0 flex-1 truncate">{src.title}</span>
+                {(src.date || src.site) && <span className="shrink-0 text-[11px] opacity-45">{[src.date, src.site].filter(Boolean).join(' · ')}</span>}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function PrivacyText() {
   const h = 'mt-5 text-[15px] font-semibold'
   const t = 'mt-1.5 text-[14px] leading-relaxed opacity-75'
@@ -1550,21 +1585,7 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                  {!!m.sources?.length && (
-                    <div className="mt-1.5 space-y-1" data-search-sources="">
-                      <p className="text-[11px] font-medium opacity-45">来源</p>
-                      {m.sources.map((src, k) => (
-                        <a key={k} href={src.url} target="_blank" rel="noreferrer"
-                          className="flex items-center gap-2 rounded-2xl bg-white/60 px-3 py-2 text-[13px] shadow-sm backdrop-blur-md dark:bg-white/10">
-                          {src.icon
-                            ? <img src={src.icon} alt="" className="size-4 shrink-0 rounded" loading="lazy" />
-                            : <Globe className="size-4 shrink-0 opacity-50" />}
-                          <span className="min-w-0 flex-1 truncate">{src.title}</span>
-                          {(src.date || src.site) && <span className="shrink-0 text-[11px] opacity-45">{[src.date, src.site].filter(Boolean).join(' · ')}</span>}
-                        </a>
-                      ))}
-                    </div>
-                  )}
+                  {!!m.sources?.length && <SourcesBlock sources={m.sources} />}
                 </div>
               ) : null}
               {isLastUser && !busy && (
