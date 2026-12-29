@@ -13,7 +13,7 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
-  ArrowDown, ArrowUp, Brain, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
+  ArrowDown, ArrowUp, Brain, Captions, Camera, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
   KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
   Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
@@ -169,15 +169,17 @@ type RecHandle = { stop: () => void; abort: () => void; done: Promise<Blob | nul
 // 在已有 stream 上录一段：说完静音 silenceMs 自动结束；最长 maxMs；无声超时 noSpeechMs 返回 null
 function recordSegment(stream: MediaStream, opts: {
   onLevel?: (lv: number) => void; silenceMs?: number; maxMs?: number; noSpeechMs?: number
+  threshold?: number; onSpeechStart?: () => void; graceMs?: number
 } = {}): RecHandle {
   const silenceMs = opts.silenceMs ?? 1000, maxMs = opts.maxMs ?? 60000, noSpeechMs = opts.noSpeechMs ?? 8000
+  const threshold = opts.threshold ?? 0.012, graceMs = opts.graceMs ?? 0
   const ctx = new AudioContext()
   const src = ctx.createMediaStreamSource(stream)
   const proc = ctx.createScriptProcessor(4096, 1, 1)
   const chunks: Float32Array[] = []
   let resolveDone: (b: Blob | null) => void = () => {}
   const done = new Promise<Blob | null>(r => { resolveDone = r })
-  let finished = false, heardSpeech = false, lastVoice = performance.now()
+  let finished = false, heardSpeech = false, lastVoice = performance.now(), loudFrames = 0
   const started = performance.now()
   const finish = (keep: boolean) => {
     if (finished) return; finished = true
@@ -196,7 +198,11 @@ function recordSegment(stream: MediaStream, opts: {
     const rms = Math.sqrt(sum / (data.length / 4))
     opts.onLevel?.(Math.min(1, rms * 6))
     const now = performance.now()
-    if (rms > 0.012) { heardSpeech = true; lastVoice = now }
+    if (rms > threshold && now - started > graceMs) {
+      loudFrames++
+      if (!heardSpeech && loudFrames >= 2) { heardSpeech = true; opts.onSpeechStart?.() }
+      if (heardSpeech) lastVoice = now
+    } else loudFrames = 0
     if (heardSpeech && now - lastVoice > silenceMs) finish(true)
     else if (!heardSpeech && now - started > noSpeechMs) finish(false)
     else if (now - started > maxMs) finish(true)
@@ -224,11 +230,13 @@ async function dsTranscribe(s: Settings, wav: Blob): Promise<string> {
 // ---- 朗读：优先 DeepSeek TTS（stella/tide），失败或选系统音色时回退 speechSynthesis ----
 let currentAudio: HTMLAudioElement | null = null
 let speakSeq = 0
+let speakDone: (() => void) | null = null
 function stopSpeak() {
   speakSeq++
   try { currentAudio?.pause() } catch { /* noop */ }
   currentAudio = null
   try { speechSynthesis.cancel() } catch { /* noop */ }
+  const done = speakDone; speakDone = null; done?.()
 }
 function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1) {
   speechSynthesis.cancel()
@@ -241,6 +249,7 @@ function speakSystem(text: string, s: Settings, onend?: () => void, volume = 1) 
 }
 function speak(text: string, s: Settings, onend?: () => void, volume = 1) {
   stopSpeak()
+  speakDone = onend ?? null
   const seq = speakSeq
   const clean = text.replace(/[*#`>_-]/g, '').trim().slice(0, 1500)
   if (!clean) { onend?.(); return }
@@ -724,7 +733,7 @@ export default function App() {
   // 占位助手消息已由调用方放入列表末尾，这里只流式更新它。
   const runReply = useCallback(async (
     history: Msg[], apply: (fn: (ms: Msg[]) => Msg[]) => void, autoSpeak: boolean,
-    onTitle?: (t: string) => void,
+    onTitle?: (t: string) => void, onDelta?: (t: string) => void,
   ): Promise<string> => {
     setBusy(true)
     const ctrl = new AbortController(); abortRef.current = ctrl
@@ -774,7 +783,7 @@ export default function App() {
       const patchLast = (extra: Partial<Msg>) =>
         apply(ms => [...ms.slice(0, -1), { ...ms[ms.length - 1], ...extra }])
       const out = await streamChat(history, settingsRef.current, {
-        onDelta: t => patchLast({ role: 'assistant', content: t, ts: Date.now(), sources, images, reasoning: reasoning || undefined, serverToolCalls }),
+        onDelta: t => { patchLast({ role: 'assistant', content: t, ts: Date.now(), sources, images, reasoning: reasoning || undefined, serverToolCalls }); onDelta?.(t) },
         onReasoning: t => { reasoning = t; patchLast({ reasoning: t }) },
         onToolEvent: active => setSearching(active),
         onMeta: meta => {
@@ -795,7 +804,7 @@ export default function App() {
     } finally { setBusy(false) }
   }, [])
 
-  const send = useCallback(async (text: string, atts: Att[] = [], autoSpeak = true): Promise<string> => {
+  const send = useCallback(async (text: string, atts: Att[] = [], autoSpeak = true, onDelta?: (t: string) => void): Promise<string> => {
     const q = text.trim()
     if (!q && !atts.length) return ''
     const now = Date.now()
@@ -803,7 +812,7 @@ export default function App() {
     if (incognitoRef.current) {
       const history = [...incogRef.current, userMsg]
       setIncogMsgs([...history, { role: 'assistant', content: '', ts: now }])
-      return runReply(history, fn => setIncogMsgs(fn), autoSpeak)
+      return runReply(history, fn => setIncogMsgs(fn), autoSpeak, undefined, onDelta)
     }
     const convId = (convsRef.current.find(c => c.id === activeRef.current) ?? convsRef.current[0]).id
     const base = convsRef.current.find(c => c.id === convId)!
@@ -816,7 +825,7 @@ export default function App() {
     }))
     const out = await runReply(history,
       fn => updateConv(convId, c => ({ ...c, msgs: fn(c.msgs) })), autoSpeak,
-      t => { if (t.trim()) updateConv(convId, c => ({ ...c, title: t.trim().slice(0, 40) })) })
+      t => { if (t.trim()) updateConv(convId, c => ({ ...c, title: t.trim().slice(0, 40) })) }, onDelta)
     updateConv(convId, c => ({ ...c, updatedAt: Date.now() }))
     return out
   }, [updateConv, runReply])
@@ -1216,7 +1225,7 @@ export default function App() {
             </>
           )}
           {page === 'call' && (
-            <CallPage settings={settings} incognito={incognito} send={t => send(t, [], false)} />
+            <CallPage settings={settings} incognito={incognito} send={(t, onDelta) => send(t, [], false, onDelta)} />
           )}
           {page === 'settings' && (
             <SettingsPage settings={settings} patch={patch} installEvt={installEvt}
@@ -1353,10 +1362,11 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
       <div data-brand-capsule="" className="flex h-10 w-full items-center gap-2 rounded-full bg-black/5 pl-1.5 pr-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
         {incognito ? <span className="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-300 dark:bg-neutral-600"><EyeOff className="size-4 text-neutral-500 dark:text-neutral-300" /></span> : <img src={LOGO} alt="肥嘟嘟助手" className="size-7 shrink-0 rounded-full object-cover" />}
         <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-none">{brand}</p>
-        <button type="button" aria-label="新对话" title="新对话" onClick={onNew}
-          className="grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15"
+        <button type="button" aria-label="新建对话" title="新建对话" onClick={onNew}
+          className="grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15 md:flex md:h-9 md:w-auto md:px-2.5"
           style={{ WebkitTapHighlightColor: 'transparent', touchAction: 'manipulation' }}>
-          <SquarePen className="size-4" />
+          <SquarePen className="size-4 md:hidden" />
+          <span className="hidden whitespace-nowrap text-sm font-medium leading-none md:inline">新建对话</span>
         </button>
       </div>
       <div className="mt-2">
@@ -1425,7 +1435,8 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
 }
 
 function CallPage({ settings, incognito, send }: {
-  settings: Settings; incognito?: boolean; send: (t: string) => Promise<string>
+  settings: Settings; incognito?: boolean
+  send: (t: string, onDelta?: (t: string) => void) => Promise<string>
 }) {
   type Phase = 'idle' | 'listening' | 'thinking' | 'speaking'
   const [phase, setPhase] = useState<Phase>('idle')
@@ -1434,6 +1445,15 @@ function CallPage({ settings, incognito, send }: {
   const [secs, setSecs] = useState(0)
   const [subtitle, setSubtitle] = useState('')
   const [level, setLevel] = useState(0)
+  const [showCaps, setShowCaps] = useState(false)
+  const [caps, setCaps] = useState<{ role: 'user' | 'assistant'; text: string }[]>([])
+  const capsRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => { capsRef.current?.scrollTo({ top: capsRef.current.scrollHeight, behavior: 'smooth' }) }, [caps, showCaps])
+  const pushCap = (role: 'user' | 'assistant', text: string) =>
+    setCaps(cs => [...cs.slice(-30), { role, text }])
+  const updateLastCap = (text: string) =>
+    setCaps(cs => cs.length && cs[cs.length - 1].role === 'assistant'
+      ? [...cs.slice(0, -1), { role: 'assistant', text }] : [...cs.slice(-30), { role: 'assistant', text }])
   const state = useRef({ alive: false, muted: false, speaker: true, rec: null as any, stream: null as MediaStream | null, raf: 0, ctx: null as AudioContext | null })
   const settingsRef = useRef(settings); settingsRef.current = settings
   const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
@@ -1444,7 +1464,7 @@ function CallPage({ settings, incognito, send }: {
     st.stream?.getTracks().forEach(t => t.stop())
     cancelAnimationFrame(st.raf); st.ctx?.close().catch(() => {})
     stopSpeak()
-    setPhase('idle'); setLevel(0); setSecs(0); setSubtitle('')
+    setPhase('idle'); setLevel(0); setSecs(0); setSubtitle(''); setCaps([])
   }, [])
 
   useEffect(() => () => hangUp(), [hangUp])
@@ -1461,15 +1481,18 @@ function CallPage({ settings, incognito, send }: {
     return () => clearInterval(t)
   }, [phase === 'idle'])
 
-  const listenOnce = async (): Promise<string> => {
+  const listenOnce = async (preWav?: Blob | null): Promise<string> => {
     const st = state.current
     if (dsVoiceReady(settingsRef.current) && st.stream) {
-      const handle = recordSegment(st.stream, {
-        silenceMs: 900, maxMs: 30000, noSpeechMs: 15000,
-        onLevel: lv => setLevel(lv),
-      })
-      st.rec = handle
-      const wav = await handle.done
+      let wav = preWav ?? null
+      if (!wav) {
+        const handle = recordSegment(st.stream, {
+          silenceMs: 700, maxMs: 30000, noSpeechMs: 15000,
+          onLevel: lv => setLevel(lv),
+        })
+        st.rec = handle
+        wav = await handle.done
+      }
       setLevel(0)
       if (!wav || !st.alive) return ''
       setPhase('thinking'); setSubtitle('识别中…')
@@ -1526,7 +1549,7 @@ function CallPage({ settings, incognito, send }: {
       return
     }
     try {
-      st.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      st.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     } catch {
       setSubtitle('麦克风没授权。请允许浏览器使用麦克风（需 HTTPS），再重试。')
       toast('麦克风没授权', { description: '请允许浏览器使用麦克风（需 HTTPS），再重试' })
@@ -1549,17 +1572,87 @@ function CallPage({ settings, incognito, send }: {
       tick()
     } catch { /* meter optional */ }
 
+    let pendingWav: Blob | null = null
     while (st.alive) {
       if (st.muted) { setPhase('listening'); setSubtitle('已静音，点麦克风恢复'); await new Promise(r => setTimeout(r, 600)); continue }
       setPhase('listening'); setSubtitle('聆听中，说吧…')
-      const heard = await listenOnce()
+      const heard = await listenOnce(pendingWav); pendingWav = null
       if (!st.alive) break
-      if (!heard) { await new Promise(r => setTimeout(r, 400)); continue }
+      if (!heard) { await new Promise(r => setTimeout(r, 200)); continue }
+      pushCap('user', heard)
       setPhase('thinking'); setSubtitle(`你：${heard}`)
-      const reply = await send(heard)
+
+      // 按句提前朗读：回复流式生成时切出完整句子排队 TTS，不等整段
+      const queue: string[] = []
+      let speaking = false, barged = false, replyDone = false
+      let wake: (() => void) | null = null
+      const notify = () => { wake?.(); wake = null }
+      const pump = (async () => {
+        while (st.alive && !barged) {
+          const next = queue.shift()
+          if (!next) {
+            if (replyDone) break
+            await new Promise<void>(r => { wake = r })
+            continue
+          }
+          speaking = true; setPhase('speaking')
+          setSubtitle(next.replace(/[*#`]/g, '').slice(0, 200))
+          await new Promise<void>(res => speak(next, settingsRef.current, res, st.speaker ? 1 : 0.35))
+        }
+        speaking = false; notify()
+      })()
+
+      // 实时打断：生成+朗读期间持续监听，用户开口立即停播并接住这句话
+      let bargeRec: RecHandle | null = null
+      if (dsVoiceReady(settingsRef.current) && st.stream && !st.muted) {
+        bargeRec = recordSegment(st.stream, {
+          silenceMs: 700, maxMs: 30000, noSpeechMs: 120000,
+          threshold: 0.03, graceMs: 500,
+          onLevel: lv => { if (barged) setLevel(lv) },
+          onSpeechStart: () => {
+            if (!speaking && queue.length === 0) return
+            barged = true; queue.length = 0
+            stopSpeak(); notify()
+            setPhase('listening'); setSubtitle('聆听中，说吧…')
+          },
+        })
+        st.rec = bargeRec
+      }
+
+      let spokenUpTo = 0
+      const feedSentences = (full: string, flush = false) => {
+        const rest = full.slice(spokenUpTo)
+        const parts = rest.match(/[^。！？；.!?;\n]+[。！？；.!?;\n]+/g) ?? []
+        let used = 0
+        for (const part of parts) {
+          if (part.trim().length >= 2) { queue.push(part.trim()); used += part.length }
+          else break
+        }
+        spokenUpTo += used
+        if (flush) {
+          const tail = full.slice(spokenUpTo).trim()
+          if (tail) queue.push(tail)
+          spokenUpTo = full.length
+        }
+        if (queue.length) notify()
+      }
+      const reply = await send(heard, t => {
+        updateLastCap(t.replace(/[*#`]/g, ''))
+        if (!barged) feedSentences(t)
+      })
+      replyDone = true
+      if (!barged) feedSentences(reply, true)
+      notify()
+      await pump
       if (!st.alive) break
-      setPhase('speaking'); setSubtitle(reply.replace(/[*#`]/g, '').slice(0, 200))
-      await new Promise<void>(res => speak(reply, settingsRef.current, res, st.speaker ? 1 : 0.35))
+      if (barged && bargeRec) {
+        // 打断的那句话已在录，录完直接识别进入下一轮
+        const wav = await bargeRec.done
+        setLevel(0)
+        pendingWav = wav
+      } else {
+        bargeRec?.abort()
+      }
     }
   }
 
@@ -1568,7 +1661,7 @@ function CallPage({ settings, incognito, send }: {
   const phaseText = !inCall ? '语音'
     : muted ? '已静音'
     : phase === 'listening' ? '聆听中'
-    : phase === 'thinking' ? '思考中…' : '说话中（点头像可打断）'
+    : phase === 'thinking' ? '思考中…' : '说话中（开口可打断）'
 
   return (
     <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-10 md:pt-10">
@@ -1585,7 +1678,31 @@ function CallPage({ settings, incognito, send }: {
       <p className="mt-1.5 text-[15px] text-white/70">
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
-      <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音不可用，请先关闭演示模式并填写 API Key' : '')}</p>
+      {!showCaps && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音不可用，请先关闭演示模式并填写 API Key' : '')}</p>}
+      {inCall && (
+        <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
+          <GlassButton size="md" aria-label="字幕" aria-pressed={showCaps}
+            material={showCaps ? 'tinted' : 'clear'}
+            style={showCaps ? { '--glass-tint': '#ffffff' } as any : undefined}
+            className={`!size-11 rounded-full !px-0 [&_svg]:size-5 ${showCaps ? '!bg-white !text-black' : 'text-white'}`}
+            onClick={() => setShowCaps(v => !v)}>
+            <Captions />
+          </GlassButton>
+        </div>
+      )}
+      {inCall && showCaps && (
+        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(12.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md !rounded-3xl bg-black/55 p-0 text-left text-white md:bottom-10">
+          <div ref={capsRef} className="max-h-44 overflow-y-auto overscroll-contain px-4 py-3">
+            {caps.length === 0
+              ? <p className="py-2 text-center text-sm text-white/70">字幕将显示在这里</p>
+              : caps.map((c, i) => (
+                <p key={i} className={`py-1 text-[15px] leading-relaxed ${i === caps.length - 1 ? 'font-medium text-white' : 'text-white/60'}`}>
+                  <span className="mr-1.5 text-xs opacity-70">{c.role === 'user' ? '你' : '肥嘟嘟'}</span>{c.text}
+                </p>
+              ))}
+          </div>
+        </GlassCard>
+      )}
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
