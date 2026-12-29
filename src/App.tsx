@@ -15,7 +15,7 @@ import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import {
   ArrowDown, ArrowUp, Brain, Captions, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileText, FileUp, Image as ImageIcon, Zap,
-  KeyRound, MessageCircle, Mic, MicOff, Moon, PanelLeft, Phone, PhoneOff, Play, Plus,
+  KeyRound, MessageCircle, Mic, MicOff, PanelLeft, Phone, PhoneOff, Play, Plus,
   Globe, RotateCcw, Search, Settings as SettingsIcon, Share, Square, SquarePen,
   TextSelect, Trash2, Volume2, VolumeX, X,
 } from 'lucide-react'
@@ -2631,7 +2631,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           </div>
           {!settings.autoDark && (
           <div className={`${rowCls} ${sep}`}>
-            <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 深色模式</span>
+            <span className={label}>深色模式</span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.dark} onChange={v => patch({ dark: v, autoDark: false })} />
           </div>
