@@ -10,3 +10,11 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// 应用已挂载：淡出并移除 index.html 里的首次加载启动屏
+requestAnimationFrame(() => {
+  const splash = document.getElementById('app-splash')
+  if (!splash) return
+  splash.classList.add('splash-hide')
+  window.setTimeout(() => splash.remove(), 400)
+})
