@@ -2520,15 +2520,16 @@ function CallPage({ settings, incognito, send, abortSend }: {
       })()
 
       // 实时打断：生成+朗读全程持续监听，用户开口立即停播、中止生成并接住这句话。
-      // 阈值只比正常聆听（0.012）略高：扬声器播放时回声消除会压低近端人声，
-      // 阈值太高（旧版 0.03）等于要喊才打得断；靠持续 3 帧（约 0.25 秒）防回声误触。
-      // 生成阶段开口同样算打断（旧版 guard 把它丢弃且不再触发，播报压着用户念）。
+      // 阈值 0.032（正常聆听 0.012）：0.018 时气息/环境小声都能误打断，
+      // 提到 0.032 并要求持续 4 帧（约 0.35 秒）确认，正常说话仍能打断、
+      // 气息声不触发。生成阶段开口同样算打断（旧版 guard 把它丢弃且不再触发，
+      // 播报压着用户念）。
       let bargeRec: RecHandle | null = null
       const startBarge = () => {
         if (!dsVoiceReady(settingsRef.current) || !st.stream || st.muted || barged) return
         bargeRec = recordSegment(st.stream, {
           silenceMs: 700, maxMs: 30000, noSpeechMs: 120000,
-          threshold: 0.018, graceMs: 350, loudFrames: 3,
+          threshold: 0.032, graceMs: 350, loudFrames: 4,
           onLevel: lv => { if (barged) setLevel(lv) },
           onSpeechStart: () => {
             if (barged) return
