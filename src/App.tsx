@@ -2805,8 +2805,8 @@ function CallPage({ settings, incognito, send, abortSend }: {
         </div>
       )}
       {inCall && showCaps && (
-        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md rounded-3xl bg-black/55 p-0 text-left text-white md:static md:mt-5 md:w-full">
-          <div ref={capsRef} className="max-h-44 overflow-y-auto overscroll-contain px-4 py-3">
+        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md rounded-3xl bg-black/55 p-0 text-left text-white md:relative md:inset-auto md:mx-0 md:mt-5 md:w-[min(28rem,100%)] md:max-w-none md:shrink-0 md:self-center">
+          <div ref={capsRef} className="max-h-44 overflow-y-auto overscroll-contain px-4 py-3 md:max-h-[min(11rem,28vh)]">
             {caps.length === 0
               ? <p className="py-2 text-center text-sm text-white/70">字幕将显示在这里</p>
               : caps.map((c, i) => (
@@ -2818,7 +2818,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
         </GlassCard>
       )}
 
-      <div className="mt-auto flex flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
+      <div className="mt-auto flex shrink-0 flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
           <div className="flex h-16 w-[264px] items-center justify-center" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
           <div className="w-[230px] shrink-0 origin-center scale-[1.15]">
