@@ -50,7 +50,7 @@ const getSynth = (): SpeechSynthesis | null => {
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
 const defaultSettings: Settings = {
   apiKey: '', model: 'deepseek-flash', rate: 1,
-  dark: false, autoDark: false, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella', pitch: 1,
+  dark: false, autoDark: true, demo: false, autoSpeak: false, webSearch: false, thinking: true, voiceEngine: 'auto', dsVoice: 'stella', pitch: 1,
 }
 const TEXT_FILE = /\.(txt|md|markdown|json|csv|tsv|log|xml|html?|css|jsx?|tsx?|py|java|c|cpp|h|sh|ya?ml|toml|ini|sql)$/i
 function modelContent(m: Msg, extra = ''): unknown {
@@ -2315,17 +2315,19 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
         <h2 ref={el => { secRefs.current.look = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">外观</h2>
         <section className={group}>
           <div className={rowCls}>
-            <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 自适应系统模式
+            <span className={label}>跟随系统
               <span className="block text-xs opacity-50">开则深浅色跟随系统，关则用下方手动开关</span>
             </span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.autoDark} onChange={v => patch({ autoDark: v })} />
           </div>
+          {!settings.autoDark && (
           <div className={`${rowCls} ${sep}`}>
             <span className={`${label} flex items-center gap-2`}><Moon className="size-4.5 opacity-60" /> 深色模式</span>
             <Switch label="" labelSide="left" size="md"
               checked={settings.dark} onChange={v => patch({ dark: v, autoDark: false })} />
           </div>
+          )}
         </section>
 
         {!standalone && (<>
@@ -2369,10 +2371,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
                 </GlassDialogContent>
               </GlassDialog>
             )}
-            <p className="text-xs leading-relaxed opacity-55">
-              支持苹果添加到主屏幕、安卓一键安装、鸿蒙添加到桌面。
-              {installEvt ? '当前设备支持一键安装，点上面按钮即可。' : '当前设备未提供一键安装入口，点按钮看对应步骤。'}
-            </p>
           </div>
         </section>
         </>)}
