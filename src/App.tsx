@@ -2664,9 +2664,8 @@ function CallPage({ settings, incognito, send, abortSend }: {
         ) : (
           <div className="flex items-start gap-10">
             <div className="flex flex-col items-center gap-2">
-              <Btn size="xl" aria-label={muted ? '取消静音' : '静音'} aria-pressed={muted} material="tinted"
-                style={{ '--glass-tint': muted ? '#ff3b30' : '#0a84ff' } as any}
-                className={`w-16 rounded-full px-0 text-white ${muted ? 'bg-[#ff3b30]' : 'bg-[#0a84ff]'}`}
+              <Btn size="xl" aria-label={muted ? '取消静音' : '静音'} aria-pressed={muted}
+                className="w-16 rounded-full px-0"
                 onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) { try { state.current.rec?.abort() } catch { /* noop */ } } else state.current.onUnmute?.() }}>
                 {muted ? <MicOff /> : <Mic />}
               </Btn>
@@ -2681,9 +2680,8 @@ function CallPage({ settings, incognito, send, abortSend }: {
               <span className="text-xs text-neutral-600 dark:text-white/85">挂断</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <Btn size="xl" aria-label={speaker ? '扬声器已开，点按静音' : '扬声器已静音，点按播放声音'} aria-pressed={speaker} material="tinted"
-                style={{ '--glass-tint': speaker ? '#0a84ff' : '#8e8e93' } as any}
-                className={`w-16 rounded-full px-0 text-white ${speaker ? 'bg-[#0a84ff]' : 'bg-[#8e8e93]'}`}
+              <Btn size="xl" aria-label={speaker ? '扬声器已开，点按静音' : '扬声器已静音，点按播放声音'} aria-pressed={speaker}
+                className="w-16 rounded-full px-0"
                 onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v; setSpeakerOutput(v) }}>
                 {speaker ? <Volume2 /> : <VolumeX />}
               </Btn>
