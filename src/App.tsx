@@ -966,7 +966,7 @@ export default function App() {
           {page === 'chat' && (
             <>
               <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
-                <div className="mx-auto flex max-w-2xl items-center gap-2.5">
+                <div className="mx-auto flex max-w-2xl items-center gap-3">
                   <span className="flex w-[108px] shrink-0 justify-start">
                     <span className="md:hidden">
                       <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />}
@@ -1014,7 +1014,7 @@ export default function App() {
                     还没填 DeepSeek API Key。可以去{' '}
                     <a className="font-medium text-sky-600 dark:text-sky-300 underline" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>{' '}
                     申请后到「设置」填入（只存这台设备浏览器）；或先开演示模式体验界面和语音。
-                    <div className="mt-3 flex gap-2.5">
+                    <div className="mt-3 flex gap-3">
                       <GlassButton size="md" onClick={() => patch({ demo: true })}>开启演示模式</GlassButton>
                       <GlassButton size="md" icon={<KeyRound />} onClick={() => setPage('settings')}>去填 Key</GlassButton>
                     </div>
@@ -1168,12 +1168,12 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                <div className="mx-auto flex max-w-2xl items-end gap-2.5">
+                <div className="mx-auto flex max-w-2xl items-end gap-3">
                   <span className="shrink-0 overflow-hidden transition-all duration-300 ease-out"
                     style={{
                       width: hasText ? 0 : 48,
                       opacity: hasText ? 0 : 1,
-                      marginRight: hasText ? -10 : 0,
+                      marginRight: hasText ? -12 : 0,
                       pointerEvents: hasText ? 'none' : 'auto',
                     }}>
                     <GlassMenu>
@@ -1369,12 +1369,12 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
           <span className="hidden whitespace-nowrap text-sm font-medium leading-none md:inline">新建对话</span>
         </button>
       </div>
-      <div className="mt-2">
+      <div className="mt-3">
         <GlassInput size="md" className="w-full" value={q} placeholder="搜索对话"
           start={<Search />} clearLabel="清除搜索"
           onChange={(e: any) => setQ(e.target.value)} />
       </div>
-      <div className="mt-2 hidden md:block">
+      <div className="mt-3 hidden md:block">
         {/* 桌面导航横排胶囊：与形象胶囊、搜索框同宽齐平（40px），选中态与手机底栏一致 */}
         <GlassTabs aria-label="页面" size="md" value={page} onValueChange={setPage} options={nav}
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
@@ -1498,7 +1498,7 @@ function CallPage({ settings, incognito, send }: {
       setPhase('thinking'); setSubtitle('识别中…')
       try {
         const text = await dsTranscribe(settingsRef.current, wav)
-        if (text) setSubtitle(`你：${text}`)
+        if (text) setSubtitle('') // 识别文字只进字幕悬浮窗，界面不显示
         return text
       } catch (e: any) {
         if (st.alive) {
@@ -1517,7 +1517,6 @@ function CallPage({ settings, incognito, send }: {
       rec.onresult = (e: any) => {
         let t = ''
         for (const r of e.results) { t += r[0].transcript; if (r.isFinal) final = t }
-        if (t) setSubtitle(`你：${t}`)
       }
       rec.onerror = (e: any) => {
         if (st.alive && e.error !== 'aborted') {
@@ -1580,7 +1579,7 @@ function CallPage({ settings, incognito, send }: {
       if (!st.alive) break
       if (!heard) { await new Promise(r => setTimeout(r, 200)); continue }
       pushCap('user', heard)
-      setPhase('thinking'); setSubtitle(`你：${heard}`)
+      setPhase('thinking'); setSubtitle('')
 
       // 按句提前朗读：回复流式生成时切出完整句子排队 TTS，不等整段
       const queue: string[] = []
@@ -1596,7 +1595,7 @@ function CallPage({ settings, incognito, send }: {
             continue
           }
           speaking = true; setPhase('speaking')
-          setSubtitle(next.replace(/[*#`]/g, '').slice(0, 200))
+          setSubtitle('') // 要念的文字只进字幕悬浮窗，界面不显示
           await new Promise<void>(res => speak(next, settingsRef.current, res, st.speaker ? 1 : 0.35))
         }
         speaking = false; notify()
@@ -1678,7 +1677,7 @@ function CallPage({ settings, incognito, send }: {
       <p className="mt-1.5 text-[15px] text-white/70">
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
-      {!showCaps && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || (settings.demo && !inCall ? '演示模式下语音不可用，请先关闭演示模式并填写 API Key' : '')}</p>}
+      {!showCaps && (subtitle || (settings.demo && !inCall)) && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-white/85">{subtitle || '演示模式下语音不可用，请先关闭演示模式并填写 API Key'}</p>}
       {inCall && (
         <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
           <GlassButton size="md" aria-label="字幕" aria-pressed={showCaps}
@@ -1873,7 +1872,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
       {/* 粘性顶栏遮罩横向铺满整个内容区，左右不留空隙 */}
       <div className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:px-5 md:pt-5">
         <div className="mx-auto max-w-2xl">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <span className="md:hidden">
               <GlassButton size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
             </span>
@@ -1881,19 +1880,19 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
           </div>
           <GlassTabs aria-label="设置分类" size="md" value={cat} onValueChange={jumpCat} options={cats}
             highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
-            className="settings-tabs mt-2.5 w-full [&_[role=radio]]:flex-1" />
+            className="settings-tabs mt-3 w-full [&_[role=radio]]:flex-1" />
         </div>
       </div>
       <div className="mx-auto max-w-2xl px-4 md:px-5">
 
         <h2 ref={el => { secRefs.current.deepseek = el }} className="mb-2 mt-6 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
         <section className={group}>
-          <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3`}>
+          <div className={`${rowCls} flex-col !items-stretch gap-3 py-3`}>
             <span className="flex items-center gap-2 text-[16px]"><KeyRound className="size-4.5 opacity-60" /> API Key
               {masked && <span className="text-sm opacity-50">已保存 {masked}</span>}
             </span>
             <GlassButton size="lg" className="w-full" onClick={pasteKey}>直接粘贴剪贴板里的 Key</GlassButton>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <GlassInput size="lg" className="min-w-0 flex-1" type="text" value={keyDraft}
                 autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 inputClassName="[-webkit-text-security:disc]"
