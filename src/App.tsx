@@ -1500,11 +1500,12 @@ export default function App() {
         )}
         {!isDesktop && drawer && (
           <div className="fixed inset-x-0 top-0 z-30 md:hidden" style={{ height: 'var(--app-h, 100dvh)' }}>
-            {/* 右侧空余位置实时背景模糊：底层内容模糊透出，不是纯色遮罩 */}
-            <button aria-label="关闭侧边栏" className="absolute inset-0 bg-black/15"
-              style={{ backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' }}
+            {/* 只有右侧空余位置实时背景模糊：模糊层从抽屉右边缘开始，
+                不延伸到抽屉底下，避免把抽屉内的玻璃按钮也带透明 */}
+            <button aria-label="关闭侧边栏" className="absolute inset-y-0 right-0 bg-black/15"
+              style={{ left: 'min(82vw, 20rem)', backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' }}
               onClick={() => setDrawer(false)} />
-            <div className="drawer-in absolute inset-y-0 left-0 w-[82vw] max-w-80 shadow-2xl">{sidebar}</div>
+            <div className="drawer-in absolute inset-y-0 left-0 isolate w-[82vw] max-w-80 bg-[var(--secondary-system-background)] shadow-2xl">{sidebar}</div>
           </div>
         )}
 
@@ -2044,8 +2045,9 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
           )
         })}
       </div>
-      <div className="pt-2 md:hidden">
-        <GlassButton size="lg" className="w-full" icon={<SquarePen />} onClick={onNew}>新对话</GlassButton>
+      <div className="shrink-0 pt-2 md:hidden">
+        {/* 吸底按钮在抽屉实底上用 tinted 玻璃：实感不透明，不被右侧模糊带透明 */}
+        <GlassButton size="lg" material="tinted" className="w-full bg-white shadow-sm ring-1 ring-black/5 dark:bg-[#2c2c2e] dark:ring-white/10" icon={<SquarePen />} onClick={onNew}>新对话</GlassButton>
       </div>
     </div>
   )
@@ -2322,10 +2324,11 @@ function CallPage({ settings, incognito, send }: {
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
-          <div className="w-64 max-w-64" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
+          <div className="w-[264px]" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
           <GlassSlideToConfirm
-            className="call-slide max-w-64"
-            size="xl"
+            className="call-slide"
+            size="lg"
+            fillClassName="bg-[#34c759] text-white"
             pendingLabel="正在接通"
             successLabel="已接通"
             disabled={settings.demo}

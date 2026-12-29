@@ -160,7 +160,13 @@ body{background:var(--system-background)}
  radial-gradient(90% 55% at 50% 110%,rgb(94 92 230/.18),transparent 70%),
  var(--secondary-system-background)}
 
-/* slide-to-answer track: faint hairline border */
+/* slide-to-answer: slimmer than the xl demo (264x66, thumb 58), faint hairline border */
+.call-slide{height:66px!important;font-size:17px!important}
+.call-slide svg{width:24px!important;height:24px!important}
+.call-slide [data-glass-slide='thumb']{width:58px!important;height:58px!important}
+.call-slide [data-glass-slide='fill']{width:58px!important;height:74px!important}
+.call-slide [data-glass-slide='label']{left:66px!important}
+.call-slide [data-glass-slide='copy']{left:62px!important;height:66px!important}
 .call-slide [data-glass-slide='bed']{box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
 .dark .call-slide [data-glass-slide='bed']{box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
 
