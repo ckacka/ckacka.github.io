@@ -34,7 +34,7 @@ type Page = 'chat' | 'call' | 'settings'
 type Settings = {
   apiKey: string; model: string; rate: number
   dark: boolean; autoDark: boolean; demo: boolean; autoSpeak: boolean; webSearch: boolean; thinking: boolean
-  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: string; pitch: number; downloadFormat?: 'txt' | 'html'
+  voiceEngine: 'auto' | 'deepseek' | 'browser'; dsVoice: string; pitch: number
 }
 const LS = { convs: 'ckacka-convs', active: 'ckacka-active', set: 'ckacka-settings', msgs: 'ckacka-msgs' }
 const APP_VERSION = '1.0.0'
@@ -594,19 +594,6 @@ async function streamChat(
 // 代码块：默认折叠（语言+行数），一键复制；点运行打开新页面呈现结果（不在气泡里内嵌）
 const RUNNABLE = new Set(['html', 'htm', 'css', 'js', 'javascript', 'ts', 'typescript'])
 type DownloadFormat = 'txt' | 'html'
-function readDownloadFormat(): DownloadFormat | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(LS.set) ?? '{}')?.downloadFormat
-    return v === 'txt' || v === 'html' ? v : null
-  } catch { return null }
-}
-function saveDownloadFormat(f: DownloadFormat) {
-  try {
-    const cur = JSON.parse(localStorage.getItem(LS.set) ?? '{}')
-    localStorage.setItem(LS.set, JSON.stringify({ ...cur, downloadFormat: f }))
-  } catch { /* ignore */ }
-  window.dispatchEvent(new CustomEvent('ckacka-download-format', { detail: f }))
-}
 function downloadArtifact(code: string, language: string, format: DownloadFormat) {
   const isHtml = format === 'html'
   const content = !isHtml ? code
@@ -658,13 +645,9 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
         : `<!doctype html><html><head><meta charset="utf-8">${hook}</head><body><script>${code.replace(/<\/script>/gi, '<\\/script>')}<\/script></body></html>`
     setRunDoc(doc)
   }
-  const download = () => {
-    const f = readDownloadFormat()
-    if (!f) { setAskFormat(true); return }
-    downloadArtifact(code, language, f)
-  }
+  const download = () => setAskFormat(true)
   const pickFormat = (f: DownloadFormat) => {
-    saveDownloadFormat(f); setAskFormat(false); downloadArtifact(code, language, f)
+    setAskFormat(false); downloadArtifact(code, language, f)
   }
   const btn = 'flex h-8 items-center gap-1 rounded-full bg-black/5 px-3 text-[12px] font-medium dark:bg-white/10'
   return (
@@ -703,7 +686,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
               <div className="fixed inset-0 z-10 grid place-items-center bg-black/35 px-6" role="dialog" aria-modal="true" aria-label="选择下载格式" data-download-format-dialog="">
                 <GlassCard className="w-full max-w-sm rounded-[28px] p-5">
                   <p className="text-[17px] font-semibold">选择下载格式</p>
-                  <p className="mt-1.5 text-sm leading-relaxed opacity-60">首次下载请选择产物格式，之后可在设置里修改。</p>
+                  <p className="mt-1.5 text-sm leading-relaxed opacity-60">请选择要下载的格式。</p>
                   <div className="mt-4 flex gap-3">
                     <Btn size="lg" className="flex-1" onClick={() => pickFormat('txt')}>TXT 格式</Btn>
                     <Btn size="lg" material="tinted" className="flex-1 bg-[#0b84ff] text-white" onClick={() => pickFormat('html')}>HTML 格式</Btn>
@@ -952,14 +935,6 @@ export default function App() {
   const msgs = incognito ? incogMsgs : (active?.msgs ?? [])
 
   useEffect(() => { localStorage.setItem(LS.set, JSON.stringify(settings)) }, [settings])
-  useEffect(() => {
-    const on = (e: Event) => {
-      const f = (e as CustomEvent).detail
-      if (f === 'txt' || f === 'html') setSettings(s => ({ ...s, downloadFormat: f }))
-    }
-    window.addEventListener('ckacka-download-format', on)
-    return () => window.removeEventListener('ckacka-download-format', on)
-  }, [])
   useEffect(() => {
     try { localStorage.setItem(LS.convs, JSON.stringify(convs.slice(0, 100))) }
     catch { /* 图片附件可能超配额，忽略本次保存 */ }
@@ -1566,10 +1541,9 @@ export default function App() {
   return (
     <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
       <div className="app-bg" aria-hidden />
-      {/* 通知用原生官方 GlassToaster 原样：默认材质/宽度/层级，不改样式；
-          gather={false} 是官方 prop，关闭页面聚集/涟漪动画——黑色波纹来自
-          gather 把整页快照扭曲扩散（glass-gather），不是通知本体。 */}
-      <GlassToaster gather={false} side="top" align="start" title="肥嘟嘟助手"
+      {/* 通知用原生官方 GlassToaster：gather={false} 是官方 prop，关闭页面聚集/涟漪
+          动画（黑色波纹来源）；tint={1} 是官方 prop，每条条状通知背景不透明。 */}
+      <GlassToaster gather={false} tint={1} side="top" align="start" title="肥嘟嘟助手"
         labels={{ less: '收起', clear: '清除' }} />
       <div className="relative mx-auto flex h-full max-w-6xl">
         {isDesktop && (
@@ -2706,16 +2680,6 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
               checked={settings.dark} onChange={v => patch({ dark: v, autoDark: false })} />
           </div>
           )}
-          <div className={`${rowCls} ${sep} flex-col !items-stretch gap-1.5 py-3`}>
-            <GlassSelect label="代码下载格式" className="w-full"
-              value={settings.downloadFormat ?? null}
-              placeholder="首次下载时选择"
-              onValueChange={v => { if (v === 'txt' || v === 'html') patch({ downloadFormat: v }) }}
-              options={[
-                { value: 'txt', label: 'TXT 格式' },
-                { value: 'html', label: 'HTML 格式' },
-              ]} />
-          </div>
         </section>
 
         {!standalone && (<>
