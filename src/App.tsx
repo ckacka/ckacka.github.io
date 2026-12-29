@@ -1979,10 +1979,9 @@ export default function App() {
         )}
         {!isDesktop && drawer && (
           <div className="fixed inset-x-0 top-0 z-30 md:hidden" style={{ height: 'var(--app-h, 100dvh)' }}>
-            {/* 只有右侧空余位置实时背景模糊：模糊层从抽屉右边缘开始，
-                不延伸到抽屉底下，避免把抽屉内的玻璃按钮也带透明 */}
-            <button aria-label="关闭侧边栏" className="absolute inset-y-0 right-0 bg-black/15"
-              style={{ left: 'min(82vw, 20rem)', backdropFilter: 'blur(18px) saturate(160%)', WebkitBackdropFilter: 'blur(18px) saturate(160%)' }}
+            {/* 右侧普通遮罩，不做背景模糊；抽屉直接弹出，内部按钮保持不透明独立 */}
+            <button aria-label="关闭侧边栏" className="absolute inset-y-0 right-0 bg-black/20"
+              style={{ left: 'min(82vw, 20rem)' }}
               onClick={() => setDrawer(false)} />
             <div className="drawer-in absolute inset-y-0 left-0 isolate w-[82vw] max-w-80 bg-[var(--secondary-system-background)] shadow-2xl">{sidebar}</div>
           </div>
