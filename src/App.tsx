@@ -2367,7 +2367,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
   const [muted, setMuted] = useState(false)
   const [speaker, setSpeaker] = useState(true)
   const [secs, setSecs] = useState(0)
-  const [subtitle, setSubtitle] = useState('')
+  const [, setSubtitle] = useState('')
   const [level, setLevel] = useState(0)
   const [showCaps, setShowCaps] = useState(false)
   const [caps, setCaps] = useState<{ role: 'user' | 'assistant'; text: string }[]>([])
@@ -2600,7 +2600,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
 
   const inCall = phase !== 'idle'
   const timer = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
-  const phaseText = !inCall ? '语音对话'
+  const phaseText = !inCall ? '语音通话'
     : muted ? '已静音'
     : phase === 'listening' ? '聆听中'
     : phase === 'thinking' ? '思考中…' : '说话中（开口可打断）'
@@ -2620,7 +2620,6 @@ function CallPage({ settings, incognito, send, abortSend }: {
       <p className="mt-1.5 text-[15px] text-neutral-500 dark:text-white/70">
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
-      {!showCaps && (subtitle || (settings.demo && !inCall)) && <p className="mt-5 min-h-12 max-w-md text-center text-sm leading-relaxed text-neutral-600 dark:text-white/85">{subtitle || '演示模式下语音不可用，请先关闭演示模式并填写 API Key'}</p>}
       {inCall && (
         <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-30">
           <Btn size="lg" aria-label="字幕" aria-pressed={showCaps}
@@ -2659,7 +2658,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
             disabled={settings.demo}
             onConfirm={start}
           >
-            滑动对话
+            滑动接听
           </GlassSlideToConfirm>
           </div>
           </div>
