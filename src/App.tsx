@@ -379,6 +379,33 @@ function annotationsToSources(ann: any): Source[] {
   }
   return out.slice(0, 6)
 }
+// 官方格式：annotations 只有 url/title，站点名与图标在 server_tool_calls 的 sources/page 里，按 URL 合并；
+// 模型搜了但没引用时，也把搜索来源展示出来，避免「开了联网却看不到来源」。
+function sourcesFromToolCalls(stc: any, ann: any): Source[] {
+  const byUrl = new Map<string, Source>()
+  const add = (s: Source) => { if (s.url && !byUrl.has(s.url)) byUrl.set(s.url, s) }
+  if (Array.isArray(stc)) {
+    for (const step of stc) {
+      for (const call of step?.calls ?? []) {
+        for (const src of call?.sources ?? []) {
+          if (!src?.url) continue
+          let site = src.site_name ?? undefined
+          if (!site) { try { site = new URL(src.url).hostname } catch { /* ignore */ } }
+          add({ title: src.title || src.url, url: src.url, site, icon: src.site_icon ?? undefined })
+        }
+        if (call?.page?.url) {
+          let site: string | undefined
+          try { site = new URL(call.page.url).hostname } catch { /* ignore */ }
+          add({ title: call.page.title || call.page.url, url: call.page.url, site })
+        }
+      }
+    }
+  }
+  // 引用优先排前面，展示信息从搜索结果补
+  const cited = annotationsToSources(ann).map(c => ({ ...byUrl.get(c.url), ...c, site: byUrl.get(c.url)?.site ?? c.site, icon: byUrl.get(c.url)?.icon ?? c.icon }))
+  const rest = [...byUrl.values()].filter(s => !cited.some(c => c.url === s.url))
+  return [...cited, ...rest].slice(0, 6)
+}
 // 演示模式本地回复：按场景自然应答，不机械复读；结尾适时引导填 Key
 function demoReply(raw: string, turns: number): string {
   const t = raw.trim()
@@ -450,7 +477,8 @@ async function streamChat(
   const clean = history.filter(m => m.content.trim() || (m.atts?.length ?? 0) > 0).slice(-20)
   while (clean.length && clean[0].role === 'assistant') clean.shift()
   const messages = [
-    { role: 'system', content: '你是 肥嘟嘟助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。联网搜索时基于搜索结果回答并标注来源。' },
+    { role: 'system', content: '你是 肥嘟嘟助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。'
+      + (s.webSearch ? '用户已开启联网搜索：涉及实时信息、新闻、价格、天气、人物与事件现状等需要最新资料的问题，必须先联网搜索再回答，并引用来源；不要凭记忆猜测时效性内容。' : '') },
     ...clean.map((m, i, arr) => ({
       role: m.role,
       content: m.role === 'user'
@@ -460,11 +488,11 @@ async function streamChat(
         ? { server_tool_calls: m.serverToolCalls } : {}),
     })),
   ]
-  const makeBody = (withTools: boolean): Record<string, unknown> => ({
+  const makeBody = (withTools: boolean, withTitle = true): Record<string, unknown> => ({
     model, stream: true,
     thinking: { type: thinkingOn ? 'enabled' : 'disabled' },
     ...(withTools && s.webSearch ? { tools: [{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }] } : {}),
-    ...(withTools ? { title: { enabled: true } } : {}),
+    ...(withTitle ? { title: { enabled: true } } : {}),
     messages,
   })
   const doFetch = (b: Record<string, unknown>) => fetch('https://api.deepseek.com/chat/completions', {
@@ -482,13 +510,19 @@ async function streamChat(
   }
   let res = await doFetch(makeBody(true))
   let downgradeNote = ''
-  if (res.status === 400 && (s.webSearch || true)) {
-    // 400 自动降级重试一次：去掉联网工具与 title 扩展字段，保证能回答，并把服务端原因告诉用户
+  if (res.status === 400) {
+    // 400 分步降级：先只去掉 title 扩展字段、保留联网工具重试，避免联网被无故丢掉；
+    // 还不行再去掉工具保证能回答，并把服务端原因告诉用户。
     const why = await errText(res)
-    const retry = await doFetch(makeBody(false))
-    if (retry.ok && retry.body) {
-      downgradeNote = `（联网/扩展参数被服务端拒绝${why ? `：${why}` : ''}，已自动降级为普通回答）\n\n`
-      res = retry
+    const retry1 = await doFetch(makeBody(true, false))
+    if (retry1.ok && retry1.body) {
+      res = retry1
+    } else {
+      const retry2 = await doFetch(makeBody(false, false))
+      if (retry2.ok && retry2.body) {
+        downgradeNote = `（联网/扩展参数被服务端拒绝${why ? `：${why}` : ''}，已自动降级为普通回答）\n\n`
+        res = retry2
+      }
     }
   }
   if (!res.ok || !res.body) {
@@ -525,7 +559,7 @@ async function streamChat(
       const stc = delta.server_tool_calls ?? chunk.server_tool_calls ?? choice?.server_tool_calls
       const title = delta.title ?? chunk.title ?? choice?.title
       if (ann || stc || title)
-        ev.onMeta?.({ sources: annotationsToSources(ann), serverToolCalls: stc, title: typeof title === 'string' ? title : title?.title })
+        ev.onMeta?.({ sources: sourcesFromToolCalls(stc, ann), serverToolCalls: stc, title: typeof title === 'string' ? title : title?.title })
       const fr = choice?.finish_reason
       if (fr === 'content_filter') { out += '\n\n（回复被内容审核拦截）'; ev.onDelta(out) }
       else if (fr === 'insufficient_system_resource') throw new Error('DeepSeek 服务资源不足，请稍后重试')
@@ -849,7 +883,9 @@ export default function App() {
     toast('已切换模型', {
       description: settingsRef.current.demo
         ? `正在使用 ${model}（演示模式不联网，关闭演示后生效）`
-        : `正在使用 ${model}`,
+        : settingsRef.current.webSearch && model !== 'deepseek-flash'
+          ? `正在使用 ${model}；联网搜索时官方只支持 deepseek-flash，联网回答会自动用 flash`
+          : `正在使用 ${model}`,
     })
   }, [])
 
@@ -1001,7 +1037,10 @@ export default function App() {
         onToolEvent: active => setSearching(active),
         onMeta: meta => {
           if (meta.serverToolCalls) serverToolCalls = meta.serverToolCalls
-          if (meta.sources?.length) sources = [...(sources ?? []), ...meta.sources]
+          if (meta.sources?.length) {
+            const seen = new Set((sources ?? []).map(x => x.url))
+            sources = [...(sources ?? []), ...meta.sources.filter(x => !seen.has(x.url))]
+          }
           if (meta.title && onTitle) onTitle(meta.title)
           patchLast({ sources, serverToolCalls })
         },
@@ -1520,7 +1559,7 @@ export default function App() {
         const left = Math.min(Math.max(12, modelMenu.centerX - W / 2), window.innerWidth - W - 12)
         const options = [
           { value: 'deepseek-flash', name: 'deepseek-flash', desc: '快速模型 · 回复快', icon: <Zap /> },
-          { value: 'deepseek-v4-pro', name: 'deepseek-v4-pro', desc: '专业模型 · 更强', icon: <Brain /> },
+          { value: 'deepseek-v4-pro', name: 'deepseek-v4-pro', desc: '专业模型 · 更强（联网时自动用 flash）', icon: <Brain /> },
         ]
         return (
           <div className="fixed inset-0 z-[90]" style={{ touchAction: 'none', overscrollBehavior: 'none' }}
@@ -1881,7 +1920,7 @@ function CallPage({ settings, incognito, send }: {
 
     let pendingWav: Blob | null = null
     while (st.alive) {
-      if (st.muted) { setPhase('listening'); setSubtitle('已静音，点麦克风恢复'); await new Promise(r => setTimeout(r, 600)); continue }
+      if (st.muted) { setPhase('listening'); setSubtitle('已静音，点取消静音恢复'); await new Promise(r => setTimeout(r, 600)); continue }
       setPhase('listening'); setSubtitle('聆听中，说吧…')
       const heard = await listenOnce(pendingWav); pendingWav = null
       if (!st.alive) break
@@ -1998,7 +2037,7 @@ function CallPage({ settings, incognito, send }: {
         </div>
       )}
       {inCall && showCaps && (
-        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(12.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md !rounded-3xl bg-black/55 p-0 text-left text-white md:bottom-10">
+        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md !rounded-3xl bg-black/55 p-0 text-left text-white md:bottom-32">
           <div ref={capsRef} className="max-h-44 overflow-y-auto overscroll-contain px-4 py-3">
             {caps.length === 0
               ? <p className="py-2 text-center text-sm text-white/70">字幕将显示在这里</p>
@@ -2029,13 +2068,13 @@ function CallPage({ settings, incognito, send }: {
         ) : (
           <div className="flex items-start gap-10">
             <div className="flex flex-col items-center gap-2">
-              <GlassButton size="xl" aria-label="麦克风" material={muted ? 'tinted' : 'clear'}
+              <GlassButton size="xl" aria-label={muted ? '取消静音' : '静音'} aria-pressed={muted} material={muted ? 'tinted' : 'clear'}
                 style={muted ? { '--glass-tint': '#ffffff' } as any : undefined}
                 className={`!size-16 rounded-full !px-0 [&_svg]:size-7 ${muted ? '!bg-white !text-black' : 'text-neutral-700 dark:text-white'}`}
                 onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }}>
                 {muted ? <MicOff /> : <Mic />}
               </GlassButton>
-              <span className="text-xs text-neutral-600 dark:text-white/85">麦克风</span>
+              <span className="text-xs text-neutral-600 dark:text-white/85">{muted ? '取消静音' : '静音'}</span>
             </div>
             <div className="flex flex-col items-center gap-2">
               <GlassButton size="xl" aria-label="挂断" material="tinted" onClick={hangUp}
@@ -2147,10 +2186,17 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   const scrollRef = useRef<HTMLDivElement>(null)
   const secRefs = useRef<Record<string, HTMLElement | null>>({})
   const jumpUntil = useRef(0)
+  const headRef = useRef<HTMLDivElement>(null)
   const jumpCat = (v: string) => {
     jumpUntil.current = Date.now() + 1400
     setCat(v)
-    secRefs.current[v]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const box = scrollRef.current
+    const el = secRefs.current[v]
+    if (!box || !el) return
+    // 只滚动设置内容容器到对应分组，框架固定不动；不用 scrollIntoView（会连带滚动外层导致页面错位）
+    const headH = headRef.current?.offsetHeight ?? 0
+    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - headH - 8
+    box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
   }
   const spyCat = () => {
     const box = scrollRef.current
@@ -2182,7 +2228,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   return (
     <div ref={scrollRef} onScroll={spyCat} className="settings-bg min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
       {/* 粘性顶栏遮罩横向铺满整个内容区，左右不留空隙 */}
-      <div className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:px-5 md:pt-5">
+      <div ref={headRef} className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-white/10 md:px-5 md:pt-5">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-center gap-3">
             <span className="md:hidden">
@@ -2377,6 +2423,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
 
         <footer className="px-4 pb-2 pt-10 text-center">
           <p className="text-[13px] opacity-50">肥嘟嘟助手 · 版本 {APP_VERSION}</p>
+          <p className="mt-1 text-[13px] opacity-50">当前模型 · {settings.model}</p>
           <p className="mt-1 text-[13px] opacity-50">© 树洞开发组 版权所有</p>
           <p className="mt-1 text-[13px] opacity-50">接口来自 DeepSeek</p>
           <button className="mt-2 text-[13px] text-[#007aff] dark:text-[#0a84ff]" onClick={onShowPrivacy}>隐私协议与用户协议</button>
