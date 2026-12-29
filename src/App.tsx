@@ -217,36 +217,65 @@ async function streamChat(
     return out
   }
   const thinkingOn = s.thinking && !opts.voice
-  const body: Record<string, unknown> = {
-    model: s.model, stream: true,
+  // 联网工具官方文档要求使用 deepseek-flash；v4-pro 带 tools 会被拒（400），联网时自动切 flash
+  const model = s.webSearch ? 'deepseek-flash' : s.model
+  // 清洗历史：去掉空内容消息（失败占位等），避免参数被拒；server_tool_calls 只回传合法数组
+  const clean = history.filter(m => m.content.trim() || (m.atts?.length ?? 0) > 0).slice(-20)
+  while (clean.length && clean[0].role === 'assistant') clean.shift()
+  const messages = [
+    { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。联网搜索时基于搜索结果回答并标注来源。' },
+    ...clean.map((m, i, arr) => ({
+      role: m.role,
+      content: m.role === 'user'
+        ? modelContent(m, searchContext && i === arr.length - 1 ? searchContext : '')
+        : m.content,
+      ...(m.role === 'assistant' && Array.isArray(m.serverToolCalls) && m.serverToolCalls.length
+        ? { server_tool_calls: m.serverToolCalls } : {}),
+    })),
+  ]
+  const makeBody = (withTools: boolean): Record<string, unknown> => ({
+    model, stream: true,
     thinking: { type: thinkingOn ? 'enabled' : 'disabled' },
-    ...(thinkingOn ? { reasoning_effort: 'high' } : {}),
-    ...(s.webSearch ? { tools: [{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }] } : {}),
-    title: { enabled: true },
-    messages: [
-      { role: 'system', content: '你是 ckacka助手，一个简洁友好的中文 AI 助手。回答简明扼要，语音场景下更要口语化、短句。联网搜索时基于搜索结果回答并标注来源。' },
-      ...history.slice(-20).map((m, i, arr) => ({
-        role: m.role,
-        content: m.role === 'user'
-          ? modelContent(m, searchContext && i === arr.length - 1 ? searchContext : '')
-          : m.content,
-        ...(m.role === 'assistant' && m.serverToolCalls ? { server_tool_calls: m.serverToolCalls } : {}),
-      })),
-    ],
-  }
-  const res = await fetch('https://api.deepseek.com/chat/completions', {
+    ...(withTools && s.webSearch ? { tools: [{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }] } : {}),
+    ...(withTools ? { title: { enabled: true } } : {}),
+    messages,
+  })
+  const doFetch = (b: Record<string, unknown>) => fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-    body: JSON.stringify(body),
+    body: JSON.stringify(b),
   })
-  if (!res.ok || !res.body) throw new Error(
-    res.status === 400 ? '请求被拒（400，参数错误或内容审核）'
-    : res.status === 401 ? 'API Key 无效（401），请到设置里重新粘贴保存正确的 Key'
-    : res.status === 402 ? 'DeepSeek 余额不足（402），请去 platform.deepseek.com 充值'
-    : res.status === 429 ? '请求太频繁（429），稍等一下再试'
-    : `DeepSeek 返回 ${res.status}，请稍后再试`)
+  const errText = async (r: Response) => {
+    try {
+      const j: any = await r.clone().json()
+      const msg = j?.error?.message
+      if (typeof msg === 'string' && msg) return msg.slice(0, 200)
+    } catch { /* ignore */ }
+    return ''
+  }
+  let res = await doFetch(makeBody(true))
+  let downgradeNote = ''
+  if (res.status === 400 && (s.webSearch || true)) {
+    // 400 自动降级重试一次：去掉联网工具与 title 扩展字段，保证能回答，并把服务端原因告诉用户
+    const why = await errText(res)
+    const retry = await doFetch(makeBody(false))
+    if (retry.ok && retry.body) {
+      downgradeNote = `（联网/扩展参数被服务端拒绝${why ? `：${why}` : ''}，已自动降级为普通回答）\n\n`
+      res = retry
+    }
+  }
+  if (!res.ok || !res.body) {
+    const why = await errText(res)
+    throw new Error(
+      res.status === 400 ? `请求被拒（400）${why ? `：${why}` : '，参数错误或内容审核'}`
+      : res.status === 401 ? 'API Key 无效（401），请到设置里重新粘贴保存正确的 Key'
+      : res.status === 402 ? 'DeepSeek 余额不足（402），请去 platform.deepseek.com 充值'
+      : res.status === 429 ? '请求太频繁（429），稍等一下再试'
+      : `DeepSeek 返回 ${res.status}${why ? `：${why}` : ''}，请稍后再试`)
+  }
   const reader = res.body.getReader(); const dec = new TextDecoder()
-  let buf = '', out = '', reasoning = ''
+  let buf = '', out = downgradeNote, reasoning = ''
+  if (out) ev.onDelta(out)
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
@@ -259,14 +288,15 @@ async function streamChat(
       if (data === '[DONE]') continue
       let chunk: any
       try { chunk = JSON.parse(data) } catch { continue }
-      if (chunk.server_tool_event) ev.onToolEvent?.(true)
+      if (chunk.error) throw new Error(String(chunk.error.message ?? '生成失败，请重试').slice(0, 200))
       const choice = chunk.choices?.[0]
+      if (chunk.server_tool_event || choice?.server_tool_event) ev.onToolEvent?.(true)
       const delta = choice?.delta ?? {}
       if (delta.reasoning_content) { reasoning += delta.reasoning_content; ev.onReasoning?.(reasoning) }
       if (delta.content) { ev.onToolEvent?.(false); out += delta.content; ev.onDelta(out) }
       const ann = chunk.annotations ?? choice?.annotations ?? delta.annotations
-      const stc = chunk.server_tool_calls ?? choice?.server_tool_calls
-      const title = chunk.title ?? choice?.title
+      const stc = delta.server_tool_calls ?? chunk.server_tool_calls ?? choice?.server_tool_calls
+      const title = delta.title ?? chunk.title ?? choice?.title
       if (ann || stc || title)
         ev.onMeta?.({ sources: annotationsToSources(ann), serverToolCalls: stc, title: typeof title === 'string' ? title : title?.title })
       const fr = choice?.finish_reason
