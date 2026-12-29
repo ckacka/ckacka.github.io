@@ -156,7 +156,11 @@ async function streamChat(
       ],
     }),
   })
-  if (!res.ok || !res.body) throw new Error(`DeepSeek 返回 ${res.status}，请检查 API Key 和余额`)
+  if (!res.ok || !res.body) throw new Error(
+    res.status === 401 ? 'API Key 无效（401），请到设置里重新粘贴保存正确的 Key'
+    : res.status === 402 ? 'DeepSeek 余额不足（402），请去 platform.deepseek.com 充值'
+    : res.status === 429 ? '请求太频繁（429），稍等一下再试'
+    : `DeepSeek 返回 ${res.status}，请稍后再试`)
   const reader = res.body.getReader(); const dec = new TextDecoder()
   let buf = '', out = ''
   for (;;) {
@@ -1137,6 +1141,35 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
   installEvt: any; openDrawer: () => void
 }) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [keyDraft, setKeyDraft] = useState('')
+  const extractKey = (text: string) => text.match(/sk-[A-Za-z0-9_-]{8,}/)?.[0] ?? ''
+  const saveKey = (raw: string) => {
+    const key = extractKey(raw) || raw.trim()
+    if (!key) { toast('还没输入 API Key', { description: '粘贴或输入 sk- 开头的 Key 再保存' }); return false }
+    if (!key.startsWith('sk-')) { toast('这不像 DeepSeek API Key', { description: 'Key 应以 sk- 开头，请检查后重试' }); return false }
+    patch({ apiKey: key, demo: false })
+    setKeyDraft('')
+    toast('API Key 已保存', { description: `已保存 ${key.slice(0, 3)}****${key.slice(-4)}，演示模式已关闭` })
+    return true
+  }
+  const pasteKey = async () => {
+    let text = ''
+    try { text = await navigator.clipboard.readText() } catch {
+      toast('读不到剪贴板', { description: '浏览器没给剪贴板权限，请在下方输入框长按粘贴后点保存' }); return
+    }
+    const key = extractKey(text)
+    if (!key) {
+      toast('剪贴板里没有 API Key', { description: '没找到 sk- 开头的 Key。去 platform.deepseek.com 申请后复制，再回来点粘贴' })
+      return
+    }
+    saveKey(key)
+  }
+  const clearKey = () => {
+    setKeyDraft('')
+    patch({ apiKey: '' })
+    toast('API Key 已清空')
+  }
+  const masked = settings.apiKey ? `${settings.apiKey.slice(0, 3)}****${settings.apiKey.slice(-4)}` : ''
   const kind = platformKind()
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches
     || (navigator as any).standalone === true
@@ -1179,13 +1212,26 @@ function SettingsPage({ settings, patch, installEvt, openDrawer }: {
 
         <h2 className="mb-1.5 mt-5 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
         <section className={group}>
-          <div className={`${rowCls} flex-col !items-stretch gap-1.5 py-3`}>
-            <span className="flex items-center gap-2 text-[16px]"><KeyRound className="size-4.5 opacity-60" /> API Key</span>
-            <GlassInput size="lg" className="w-full" type="password" value={settings.apiKey}
-              placeholder="sk-…" clearLabel="清除"
-              onChange={(e: any) => patch({ apiKey: e.target.value.trim() })} />
+          <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3`}>
+            <span className="flex items-center gap-2 text-[16px]"><KeyRound className="size-4.5 opacity-60" /> API Key
+              {masked && <span className="text-sm opacity-50">已保存 {masked}</span>}
+            </span>
+            <GlassButton size="lg" className="w-full" onClick={pasteKey}>直接粘贴剪贴板里的 Key</GlassButton>
+            <div className="flex items-center gap-2.5">
+              <GlassButton size="lg" aria-label="清空" onClick={clearKey}>清空</GlassButton>
+              <GlassInput size="lg" className="min-w-0 flex-1" type="text" value={keyDraft}
+                autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                inputClassName="[-webkit-text-security:disc]"
+                placeholder={masked ? `已保存 ${masked}` : 'sk-…'}
+                clearLabel="清除输入"
+                onChange={(e: any) => setKeyDraft(e.target.value)} />
+              <GlassButton size="lg" aria-label="保存" material="tinted"
+                className="!bg-[#0b84ff] text-white"
+                onClick={() => saveKey(keyDraft)}>保存</GlassButton>
+            </div>
           </div>
           <p className={hint}>
+            两种方式：复制好 Key 后点「直接粘贴」，会自动识别 sk- 开头的 Key 并保存；或在输入框粘贴/输入后点「保存」。
             Key 只存在这台设备的浏览器 localStorage，不会上传到本站服务器（本站没有服务器），请求由浏览器直连 DeepSeek。
             没有 Key？去 <a className="underline text-sky-600 dark:text-sky-300" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a> 注册申请。
           </p>
