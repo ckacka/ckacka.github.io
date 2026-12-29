@@ -220,6 +220,7 @@ export default function App() {
   const [bubbleMenu, setBubbleMenu] = useState<{ idx: number; top: number; bottom: number; left: number; right: number } | null>(null)
   const [pressingIdx, setPressingIdx] = useState<number | null>(null)
   const [selectText, setSelectText] = useState<string | null>(null)
+  const [kbOpen, setKbOpen] = useState(false)
   const [awayFromBottom, setAwayFromBottom] = useState(false)
   const [hasNewBelow, setHasNewBelow] = useState(false)
   const nearBottomRef = useRef(true)
@@ -295,18 +296,33 @@ export default function App() {
   }, [selectText])
   useEffect(() => { if (active) localStorage.setItem(LS.active, active.id) }, [active?.id])
   useEffect(() => { document.documentElement.classList.toggle('dark', settings.dark) }, [settings.dark])
-  // 框架高度跟随视觉视口：手机键盘弹起时整体收缩，输入栏贴键盘上方
+  // 框架高度跟随视觉视口：手机键盘弹起时整体收缩，输入栏贴键盘上方。
+  // 键盘开合检测：以无键盘时的视口高度为基准（宽度变化=旋转时重置），
+  // 当前视觉高度比基准矮 120px 以上即键盘弹起——兼容 Android
+  // interactive-widget=resizes-content（布局视口同步收缩）与 iOS
+  // resizes-visual（只有视觉视口收缩）两种行为。
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
+    let baseH = vv.height
+    let baseW = vv.width
     const apply = () => {
+      if (Math.abs(vv.width - baseW) > 1) { baseW = vv.width; baseH = vv.height }
+      if (vv.height > baseH) baseH = vv.height
       document.documentElement.style.setProperty('--app-h', `${vv.height}px`)
+      const kb = baseH - vv.height > 120
+      setKbOpen(kb)
+      document.documentElement.classList.toggle('kb-open', kb)
       if (nearBottomRef.current)
         scrollRef.current?.scrollTo({ top: 1e9 })
     }
     apply()
     vv.addEventListener('resize', apply)
-    return () => vv.removeEventListener('resize', apply)
+    vv.addEventListener('scroll', apply)
+    return () => {
+      vv.removeEventListener('resize', apply)
+      vv.removeEventListener('scroll', apply)
+    }
   }, [])
   useEffect(() => {
     const grew = msgs.length > prevMsgCountRef.current
@@ -677,12 +693,6 @@ export default function App() {
                                   : m.atts?.length ? null
                                   : <span className="typing-dots" aria-label="正在输入"><i /><i /><i /></span>}
                               </div>
-                          {m.role === 'assistant' && m.content && (
-                            <button className="mt-0.5 ml-1.5 inline-flex items-center gap-1 text-xs opacity-50 hover:opacity-100"
-                              onClick={() => speak(m.content, settingsRef.current)}>
-                              <Volume2 className="size-3.5" /> 朗读
-                            </button>
-                          )}
                           {isLastUser && !busy && (
                             <p className="mt-0.5 text-right text-[11px] text-neutral-500 dark:text-neutral-400">已送达</p>
                           )}
@@ -709,7 +719,7 @@ export default function App() {
               </span>
               </div>
 
-              <div className="material shrink-0 border-t border-black/5 dark:border-white/10 px-3 pt-2 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className={`material shrink-0 border-t border-black/5 dark:border-white/10 px-3 pt-2 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] ${kbOpen ? 'pb-2' : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]'}`}>
                 <input ref={imgInputRef} type="file" accept="image/*" multiple hidden
                   onChange={e => { pickFiles(e.target.files, 'image'); e.target.value = '' }} />
                 <input ref={camInputRef} type="file" accept="image/*" capture="environment" hidden
@@ -846,7 +856,7 @@ export default function App() {
           </GlassDialogFooter>
         </GlassDialogContent>
       </GlassDialog>
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={drawer ? { visibility: 'hidden' } : undefined}>
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" style={drawer || kbOpen ? { visibility: 'hidden' } : undefined}>
         <GlassTabs aria-label="页面" size="lg" value={page} onValueChange={setPage} options={nav}
           className="bottom-tabs" />
       </nav>
