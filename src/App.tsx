@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
@@ -1065,7 +1065,8 @@ function CallPage({ settings, send }: {
     : muted ? '已静音'
     : phase === 'listening' ? '聆听中'
     : phase === 'thinking' ? '思考中…' : '说话中（点头像可打断）'
-  const roundBtn = '!w-16 !px-0 [&_svg]:!size-7'
+  const roundBtn = 'grid size-16 place-items-center rounded-full text-white backdrop-blur-md transition active:scale-95 [&_svg]:size-7'
+  const frosted = 'bg-white/25 shadow-lg ring-1 ring-white/25'
 
   return (
     <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-white pt-[max(2.5rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-10">
@@ -1086,38 +1087,35 @@ function CallPage({ settings, send }: {
 
       <div className="mt-auto flex flex-col items-center gap-5 pt-8">
         {!inCall ? (
-          <div className="w-[264px] max-w-full">
-            <GlassSlideToConfirm size="lg" icon={<Phone fill="currentColor" />} hint
-              fillClassName="bg-[#34c759] text-white"
-              className="!h-[68px] !text-[17px] !text-white/85 dark:!text-white/85 [&_svg]:!size-7 [&_[data-glass-slide=thumb]]:!size-[60px] [&_[data-glass-slide=label]]:!left-[68px] [&_[data-glass-slide=fill]]:!h-[76px] [&_[data-glass-slide=fill]]:!w-[60px] [&_[data-glass-slide=copy]]:!left-[64px] [&_[data-glass-slide=copy]]:!h-[68px]"
-              pendingLabel="正在接通…" successLabel="已接通"
-              onConfirm={() => { void start() }}>
-              滑动开始对话
-            </GlassSlideToConfirm>
+          <div className="flex flex-col items-center gap-2.5">
+            <button aria-label="开始通话" onClick={start}
+              className={`${roundBtn} !size-[72px] bg-[#34c759] shadow-[0_10px_30px_rgb(52_199_89/0.45)] ring-1 ring-white/30`}>
+              <Phone fill="currentColor" />
+            </button>
+            <span className="text-[13px] text-white/85">开始通话</span>
           </div>
         ) : (
-          <div className="flex items-start gap-10">
+          <div className="flex items-start gap-8">
             <div className="flex flex-col items-center gap-2">
-              <GlassButton size="xl" aria-label="麦克风" aria-pressed={muted}
-                icon={muted ? <MicOff /> : <Mic fill="currentColor" />}
-                material={muted ? 'tinted' : 'clear'}
-                className={`${roundBtn} ${muted ? '!bg-white !text-black' : 'text-white'}`}
-                onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }} />
-              <span className="text-xs text-white/85">麦克风</span>
+              <button aria-label="静音" className={`${roundBtn} ${muted ? 'bg-white !text-black' : frosted}`}
+                onClick={() => { const m = !muted; setMuted(m); state.current.muted = m; if (m) try { state.current.rec?.abort() } catch { /* noop */ } }}>
+                {muted ? <MicOff /> : <Mic fill="currentColor" />}
+              </button>
+              <span className="text-xs text-white/85">静音</span>
             </div>
             <div className="flex flex-col items-center gap-2">
-              <GlassButton size="xl" aria-label="挂断" onClick={hangUp}
-                icon={<PhoneOff fill="currentColor" />} material="tinted"
-                className={`${roundBtn} !bg-[#ff3b30] text-white`} />
-              <span className="text-xs text-white/85">挂断</span>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <GlassButton size="xl" aria-label="扬声器" aria-pressed={speaker}
-                icon={speaker ? <Volume2 fill="currentColor" /> : <VolumeX />}
-                material={speaker ? 'tinted' : 'clear'}
-                className={`${roundBtn} ${speaker ? '!bg-white !text-black' : 'text-white'}`}
-                onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v }} />
+              <button aria-label="扬声器" className={`${roundBtn} ${speaker ? 'bg-white !text-black' : frosted}`}
+                onClick={() => { const v = !speaker; setSpeaker(v); state.current.speaker = v }}>
+                {speaker ? <Volume2 fill="currentColor" /> : <VolumeX />}
+              </button>
               <span className="text-xs text-white/85">扬声器</span>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <button aria-label="挂断" onClick={hangUp}
+                className={`${roundBtn} bg-[#ff3b30] shadow-[0_10px_30px_rgb(255_59_48/0.45)] ring-1 ring-white/30`}>
+                <PhoneOff fill="currentColor" />
+              </button>
+              <span className="text-xs text-white/85">挂断</span>
             </div>
           </div>
         )}
