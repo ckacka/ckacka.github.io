@@ -1,4 +1,5 @@
 import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassCard, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
@@ -583,7 +584,7 @@ async function streamChat(
 }
 
 // memo：打字时父组件重渲染不重新解析全部消息的 Markdown，避免输入不跟手
-// 代码块：默认折叠（语言+行数），一键复制；HTML/CSS/JS 可在沙箱 iframe 里直接运行看结果
+// 代码块：默认折叠（语言+行数），一键复制；点运行打开新页面呈现结果（不在气泡里内嵌）
 const RUNNABLE = new Set(['html', 'htm', 'css', 'js', 'javascript', 'ts', 'typescript'])
 function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const [open, setOpen] = useState(false)
@@ -600,7 +601,9 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
       if (e.data?.__feitutuLog) setLogs(prev => [...prev.slice(-49), String(e.data.__feitutuLog)])
     }
     window.addEventListener('message', onMsg)
-    return () => window.removeEventListener('message', onMsg)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setRunDoc(null) }
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('message', onMsg); window.removeEventListener('keydown', onKey) }
   }, [runDoc])
   const copy = async () => {
     try { await navigator.clipboard.writeText(code); toast('代码已复制') }
@@ -615,7 +618,6 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
         ? `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${hook}<style>${code}</style></head><body><h1>标题示例</h1><p>这是一段示例文字，用来预览 CSS 效果。</p><button>按钮示例</button></body></html>`
         : `<!doctype html><html><head><meta charset="utf-8">${hook}</head><body><script>${code.replace(/<\/script>/gi, '<\\/script>')}<\/script></body></html>`
     setRunDoc(doc)
-    setOpen(true)
   }
   const btn = 'flex h-8 items-center gap-1 rounded-full bg-black/5 px-3 text-[12px] font-medium dark:bg-white/10'
   return (
@@ -634,18 +636,29 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
       {open && (
         <pre className="max-h-80 overflow-auto overscroll-contain px-3 pb-3 font-mono text-[12.5px] leading-relaxed whitespace-pre">{code.replace(/\n$/, '')}</pre>
       )}
-      {runDoc && (
-        <div className="border-t border-black/5 dark:border-white/10" data-code-run="">
-          <div className="flex items-center justify-between px-3 py-1.5 text-[12px] font-medium opacity-60">
-            <span>运行结果</span>
-            <button type="button" aria-label="关闭运行结果" onClick={() => setRunDoc(null)} className="grid size-7 place-items-center rounded-full bg-black/5 dark:bg-white/10"><X className="size-3.5" /></button>
+      {runDoc && createPortal(
+        <div className="fixed inset-0 z-[100] flex flex-col bg-[#f2f2f7] text-black dark:bg-black dark:text-white"
+          role="dialog" aria-modal="true" aria-label="代码运行结果" data-code-run-page="">
+          <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
+            <div className="flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+              <button type="button" aria-label="返回" onClick={() => setRunDoc(null)}
+                className="flex h-10 items-center gap-0.5 rounded-full bg-black/5 pr-3.5 pl-2 text-[15px] font-medium dark:bg-white/10">
+                <ChevronLeft className="size-5" />返回
+              </button>
+              <span className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold">运行结果 · {language}</span>
+              <button type="button" aria-label="关闭运行结果" onClick={() => setRunDoc(null)}
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-black/5 dark:bg-white/10">
+                <X className="size-5" />
+              </button>
+            </div>
+            <iframe ref={frameRef} title="代码运行预览" sandbox="allow-scripts" srcDoc={runDoc}
+              className="min-h-0 w-full flex-1 bg-white sm:rounded-t-2xl" />
+            {logs.length > 0 && (
+              <pre className="max-h-40 shrink-0 overflow-auto overscroll-contain bg-black/90 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] font-mono text-[12.5px] leading-relaxed text-green-300 whitespace-pre-wrap">{logs.join('\n')}</pre>
+            )}
           </div>
-          <iframe ref={frameRef} title="代码运行预览" sandbox="allow-scripts" srcDoc={runDoc}
-            className="h-64 w-full bg-white" />
-          {logs.length > 0 && (
-            <pre className="max-h-32 overflow-auto overscroll-contain bg-black/85 px-3 py-2 font-mono text-[12px] leading-relaxed text-green-300 whitespace-pre-wrap">{logs.join('\n')}</pre>
-          )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
@@ -2286,7 +2299,7 @@ function CallPage({ settings, incognito, send }: {
         </div>
       )}
       {inCall && showCaps && (
-        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md !rounded-3xl bg-black/55 p-0 text-left text-white md:bottom-32">
+        <GlassCard material="tinted" className="absolute inset-x-4 bottom-[calc(13.25rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md !rounded-3xl bg-black/55 p-0 text-left text-white md:static md:mt-5 md:w-full">
           <div ref={capsRef} className="max-h-44 overflow-y-auto overscroll-contain px-4 py-3">
             {caps.length === 0
               ? <p className="py-2 text-center text-sm text-white/70">字幕将显示在这里</p>
