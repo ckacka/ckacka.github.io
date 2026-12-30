@@ -1762,20 +1762,28 @@ export default function App() {
     }
     toast('已删除这条消息')
   }, [])
-  const shareConv = useCallback(async (c: Conv) => {
-    const text = c.msgs.map(m => `${m.role === 'user' ? '我' : '肥嘟嘟助手'}：${m.content}`).join('\n\n')
-    const payload = { title: `肥嘟嘟助手 · ${c.title}`, text: text || c.title, url: location.href }
+  // 分享 = 导出 txt 文档：文件名「对话标题+时间」，网页版与插件版同一逻辑
+  const shareConv = useCallback((c: Conv) => {
+    const now = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+    const safeTitle = (c.title || '新对话').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60).trim() || '新对话'
+    const filename = `${safeTitle}-${stamp}.txt`
+    const timeText = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+    const body = c.msgs.map(m => `${m.role === 'user' ? '我' : '肥嘟嘟助手'}：${m.content}`).join('\n\n')
+    const content = `${c.title || '新对话'}\n导出时间：${timeText}\n\n${body || '（暂无消息）'}\n`
     try {
-      if (navigator.share) { await navigator.share(payload); return }
-      throw new Error('no-share')
-    } catch (e: any) {
-      if (e?.name === 'AbortError') return
-      try {
-        await navigator.clipboard.writeText(`${payload.title}\n\n${payload.text}\n\n${payload.url}`)
-        toast('已复制对话内容', { description: '粘贴到任意应用即可分享', duration: 3000 })
-      } catch {
-        toast('分享失败', { description: '当前设备不支持分享与剪贴板，请手动复制' })
-      }
+      const blob = new Blob(['\ufeff', content], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 4000)
+      playSfx('download'); muteNextToastSound = true
+      toast(`已导出 ${filename}`)
+    } catch {
+      toast('导出失败', { description: '当前环境不支持下载文件' })
     }
   }, [])
 
