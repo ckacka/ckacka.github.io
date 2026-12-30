@@ -61,6 +61,9 @@ const getSynth = (): SpeechSynthesis | null => {
   try { return window.speechSynthesis ?? null } catch { return null }
 }
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
+// 浏览器插件环境（侧边栏）：已是插件，不再提供安装成应用/添加到桌面/下载插件，也不弹安装提示
+const inExtension = /^(chrome|moz|safari-web)-extension:$/.test(window.location.protocol)
+  || !!(window as any).chrome?.runtime?.id
 // 应用安装成功后：PWA 内设置「应用」组隐藏；网页端「应用」选项变成「在应用内打开」。
 // 安装状态持久记住（同源 localStorage 网页/PWA 共用），standalone 打开或 appinstalled 时写入；
 // 卸载后浏览器会重新给出安装提示，届时清除标记恢复安装入口。
@@ -1634,7 +1637,7 @@ export default function App() {
     return () => window.removeEventListener('appinstalled', onInstalled2)
   }, [])
   useEffect(() => {
-    if (!agreed || standaloneApp) return
+    if (!agreed || standaloneApp || inExtension) return
     let dismissedAt = 0
     try { dismissedAt = Number(localStorage.getItem(INSTALL_DISMISS_KEY) ?? 0) } catch { /* ignore */ }
     if (Date.now() - dismissedAt < INSTALL_QUIET_MS) return
@@ -2553,7 +2556,7 @@ export default function App() {
           highlightClassName="bg-[#0b84ff] shadow-[inset_0_0_0_1px_rgb(0_0_0/.08),0_2px_10px_rgb(11_132_255/.45)] dark:bg-neutral-700 dark:shadow-none"
            />
       </nav>
-      {showInstallBubble && agreed && !standaloneApp && !kbOpen && !drawer && (
+      {showInstallBubble && agreed && !standaloneApp && !inExtension && !kbOpen && !drawer && (
         <div className="install-bubble fixed inset-x-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-sm md:bottom-6">
           <GlassCard material="tinted" className="rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl">
             <div className="flex items-center gap-3 px-4 py-3.5">
@@ -2587,7 +2590,7 @@ export default function App() {
           </GlassCard>
         </div>
       )}
-      {showInstallSteps && (
+      {showInstallSteps && !inExtension && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-[2px] sm:items-center" onClick={() => setShowInstallSteps(false)}>
           <GlassCard material="tinted" className="m-4 w-full max-w-md rounded-[28px] bg-[var(--secondary-system-background)] p-0 shadow-2xl"
             onClick={(e: any) => e.stopPropagation()}>
@@ -3241,7 +3244,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
     { value: 'deepseek', label: '模型' },
     { value: 'voice', label: '语音' },
     { value: 'look', label: '外观' },
-    ...(inApp ? [] : [{ value: 'app', label: '应用' }]),
+    ...(inApp || inExtension ? [] : [{ value: 'app', label: '应用' }]),
   ]
   const [cat, setCat] = useState('deepseek')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -3430,7 +3433,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
           )}
         </section>
 
-        {!inApp && (<>
+        {!inApp && !inExtension && (<>
         <h2 ref={el => { secRefs.current.app = el }} className="mb-2 mt-8 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">应用</h2>
         <section className={group}>
           <div className={`${rowCls} flex-col !items-stretch gap-2.5 py-3.5`}>
