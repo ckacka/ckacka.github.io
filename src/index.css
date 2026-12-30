@@ -182,11 +182,29 @@ body{background:var(--system-background)}
 .install-bubble{animation:install-bubble-in .45s cubic-bezier(.2,1.4,.4,1) both;transform-origin:bottom center}
 @keyframes install-bubble-in{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 
-/* 通知对齐兜底（仅旧内核）：官方 GlassToast 用 CSS translate/scale 属性与
-   inset-inline-start 定位，微信 X5 等旧内核不认会整排错位/重叠。现代内核
-   走官方写法不受影响；旧内核用等价 transform/left 对齐到同一位置。 */
+/* 通知区域定位：官方 ui-sdk 把 region 默认样式（fixed/z-index/边距）运行时
+   注入 `@layer ui-sdk`，微信 X5 等旧内核不认 @layer 会整块丢弃，通知区失去
+   fixed 掉进页面流、位置材质全乱。此处按官方原值无 @layer 复写一遍：
+   现代内核与官方注入完全一致（同值），旧内核靠这份对齐到官方位置。
+   左右用物理 left/right，旧内核不认 inset-inline-start 也能定位。 */
+[data-slot="toast-region"] {
+  position: fixed; z-index: 2147483000;
+  display: flex; flex-direction: column; max-width: 100vw;
+}
+[data-slot="toast-region"][data-side="top"] { top: calc(env(safe-area-inset-top, 0px) + 16px); }
+[data-slot="toast-region"][data-align="start"] { left: calc(env(safe-area-inset-left, 0px) + 16px); }
+[data-slot="toast-region"][data-align="end"] { right: calc(env(safe-area-inset-right, 0px) + 16px); }
+[data-slot="toast-list"] { margin: 0; padding: 0; list-style: none; }
+/* 通知玻璃模糊补 -webkit- 前缀：旧内核只认带前缀的 backdrop-filter，
+   不补则条状通知只有底色没有官方磨砂材质。 */
+[data-glass-toast] {
+  -webkit-backdrop-filter: blur(var(--glass-toast-blur, 10.25px)) saturate(150%);
+}
+
+/* 通知对齐兜底（仅旧内核）：官方 GlassToast 用 CSS translate/scale 属性定位，
+   微信 X5 等旧内核不认会整排错位/重叠。现代内核走官方写法不受影响；
+   旧内核用等价 transform 对齐到同一位置。 */
 @supports not (translate: 1px) {
-  [data-slot="toast-region"] { left: calc(env(safe-area-inset-left, 0px) + 16px); }
   [data-glass-toast] {
     transform: translate(var(--toast-swipe-x, 0px), calc(var(--y) + var(--toast-swipe-y, 0px)))
       scale(calc(1 - (1 - var(--glass-toast-open)) * var(--glass-toast-index, var(--toast-index)) * 0.05));
@@ -204,7 +222,8 @@ body{background:var(--system-background)}
    这两颗只可能彼此融连：官方行内间距 8px + 应用层外边距 12px = 20px，
    远超融连临界（软度上限 6px + 膨胀 6px），各自完整成形。
    切勿给按钮加 overflow:hidden/实底背景——会裁切玻璃画布导致形状被切。 */
-[data-slot="toast-region"] div:has(> button[aria-label="收起"]) {
+/* 不用 :has()（旧内核不认、整条规则丢弃）：列表头是 region 的直接子行。 */
+[data-slot="toast-region"] > div.absolute.h-11 {
   isolation: isolate;
 }
 [data-slot="toast-region"] button[aria-label="清除"] {
