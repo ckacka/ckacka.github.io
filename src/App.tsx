@@ -6,6 +6,7 @@ import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassToaster, toast as glassToast } from '@/components/liquid-glass/glass-toast'
 import { playSfx, setSfxEnabled } from './sfx'
+import { downloadBrowserExtension } from './extension-download'
 import {
   GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription,
   GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger,
@@ -687,7 +688,7 @@ function createSpeakStream(s: Settings, volume = 1, forceDs = false): SpeakStrea
               void synthDsSpeech(chunk, { ...s, dsVoice: 'stella' }, seq)
                 .then(prep => playPreparedSpeech(prep, chunk, s, seq, volume, state))
                 .then(() => { pending--; maybeDone() })
-            } else if (seq === speakSeq && !state.toasted) {
+            } else if (seq === speakSeq && !state.toasted && !s.demo) {
               state.toasted = true
               toast('系统语音没能启动', { description: '请检查手机文字转语音（TTS）引擎是否可用，或切换 DeepSeek 音色' })
             }
@@ -2136,9 +2137,9 @@ export default function App() {
       {/* 通知用原生官方 GlassToaster：gather={false} 是官方 prop，关闭页面聚集/涟漪
           动画（黑色波纹来源）；tint={1} 是官方 prop，每条条状通知背景不透明。
           align 官方 prop：桌面大屏右上角（end），移动端左上角（start）。 */}
-      <GlassToaster gather={false} tint={1} side="top" align={isDesktop ? 'end' : 'start'} title="肥嘟嘟助手"
+      <GlassToaster gather={false} tint={1} offset={16} maxVisible={3} side="top" align={isDesktop ? 'end' : 'start'} title="肥嘟嘟助手"
         labels={{ less: '收起', clear: '清除' }} />
-      <div className="relative mx-auto flex h-full max-w-6xl">
+      <div className="relative flex h-full w-full">
         {isDesktop && (
           <aside className="h-full w-72 shrink-0">{sidebar}</aside>
         )}
@@ -2157,7 +2158,7 @@ export default function App() {
           {page === 'chat' && (
             <>
               <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-4 pt-[calc(var(--sat,0px)+0.5rem)] pb-2">
-                <div className="mx-auto flex max-w-2xl items-center gap-3">
+                <div className="mx-auto flex w-full max-w-2xl items-center gap-3 md:max-w-4xl">
                   <span className="flex w-[108px] shrink-0 justify-start">
                     <span className="md:hidden">
                       <Btn size="md" aria-label="历史对话" icon={<PanelLeft />}
@@ -2203,7 +2204,7 @@ export default function App() {
               </header>
 
               {!settings.apiKey && !settings.demo && (
-                <div className="mx-auto mt-3 w-full max-w-2xl shrink-0 px-4">
+                <div className="mx-auto mt-3 w-full max-w-2xl shrink-0 px-4 md:max-w-4xl">
                   <div className="rounded-3xl bg-[var(--secondary-system-background)] p-4 text-sm leading-relaxed shadow-sm">
                     还没填 DeepSeek API Key。可以去{' '}
                     <a className="font-medium text-sky-600 dark:text-sky-300 underline" href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>{' '}
@@ -2218,7 +2219,7 @@ export default function App() {
 
               <div className="relative flex min-h-0 flex-1 flex-col">
               <div ref={scrollRef} data-msg-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" onScroll={onMsgScroll}>
-                <div className="mx-auto flex max-w-2xl flex-col pb-3 pt-3">
+                <div className="mx-auto flex w-full max-w-2xl flex-col pb-3 pt-3 md:max-w-4xl">
                   {msgs.length === 0 && (
                     <div className="mt-16 text-center">
                       <span className={`mx-auto grid size-16 place-items-center overflow-hidden rounded-full shadow-xl ring-1 ring-black/5 ${incognito ? 'bg-neutral-300 dark:bg-neutral-600' : 'bg-white'}`}>
@@ -2258,7 +2259,7 @@ export default function App() {
                   accept=".txt,.md,.json,.csv,.log,.xml,.html,.css,.js,.ts,.tsx,.py,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,text/*"
                   onChange={e => { pickFiles(e.target.files, 'file'); e.target.value = '' }} />
                 {attachments.length > 0 && (
-                  <div className="mx-auto -mt-1 mb-1 flex max-w-2xl gap-2.5 overflow-x-auto px-1 pt-2.5 pr-3 pb-1">
+                  <div className="mx-auto -mt-1 mb-1 flex w-full max-w-2xl gap-2.5 md:max-w-4xl overflow-x-auto px-1 pt-2.5 pr-3 pb-1">
                     {attachments.map(a => (
                       <span key={a.id} className="relative shrink-0">
                         {a.kind === 'image' && a.dataUrl ? (
@@ -2278,7 +2279,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                <div className="mx-auto flex max-w-2xl items-end gap-3">
+                <div className="mx-auto flex w-full max-w-2xl items-end gap-3 md:max-w-4xl">
                   {/* 静止时 overflow visible：玻璃按钮的圆润阴影不被外层裁成方形；收起动画时才裁切 */}
                   <span className="shrink-0 transition-all duration-300 ease-out"
                     style={{
@@ -2345,7 +2346,7 @@ export default function App() {
             </>
           )}
           {page === 'call' && (
-            <CallPage settings={settings} incognito={incognito} send={(t, onDelta) => send(t, [], false, onDelta)} abortSend={() => abortRef.current?.abort()} />
+            <CallPage settings={settings} incognito={incognito} onGoSettings={() => setPage('settings')} send={(t, onDelta) => send(t, [], false, onDelta)} abortSend={() => abortRef.current?.abort()} />
           )}
           {page === 'settings' && (
             <SettingsPage settings={settings} patch={patch} installEvt={installEvt} onShowPrivacy={() => setShowPrivacy(true)}
@@ -2731,12 +2732,12 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
   )
 }
 
-function CallPage({ settings, incognito, send, abortSend }: {
-  settings: Settings; incognito?: boolean
+function CallPage({ settings, incognito, send, abortSend, onGoSettings }: {
+  settings: Settings; incognito?: boolean; onGoSettings: () => void
   send: (t: string, onDelta?: (t: string) => void) => Promise<string>
   abortSend: () => void
 }) {
-  type Phase = 'idle' | 'listening' | 'thinking' | 'speaking'
+  type Phase = 'idle' | 'listening' | 'thinking' | 'speaking' | 'demo'
   const [phase, setPhase] = useState<Phase>('idle')
   const [muted, setMuted] = useState(false)
   const [speaker, setSpeaker] = useState(true)
@@ -2755,6 +2756,35 @@ function CallPage({ settings, incognito, send, abortSend }: {
   const state = useRef({ alive: false, muted: false, speaker: true, rec: null as any, stream: null as MediaStream | null, raf: 0, ctx: null as AudioContext | null, onUnmute: null as (() => void) | null })
   const settingsRef = useRef(settings); settingsRef.current = settings
   const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
+  // 未填 API Key / 未获麦克风权限时滑动接听不可用，点按弹出官方液态玻璃弹窗说明
+  const [micPerm, setMicPerm] = useState<'granted' | 'prompt' | 'denied' | 'unknown'>('unknown')
+  const [blockOpen, setBlockOpen] = useState(false)
+  useEffect(() => {
+    let status: PermissionStatus | null = null
+    const onChange = () => { if (status) setMicPerm(status.state as typeof micPerm) }
+    try {
+      navigator.permissions?.query({ name: 'microphone' as PermissionName })
+        .then(st => { status = st; setMicPerm(st.state as typeof micPerm); st.addEventListener?.('change', onChange) })
+        .catch(() => setMicPerm('unknown'))
+    } catch { setMicPerm('unknown') }
+    return () => status?.removeEventListener?.('change', onChange)
+  }, [])
+  const blockReason: 'api' | 'mic-denied' | 'mic-prompt' | null =
+    settings.demo ? null
+    : !settings.apiKey && settings.voiceEngine !== 'browser' ? 'api'
+    : micPerm === 'denied' ? 'mic-denied'
+    : micPerm !== 'granted' ? 'mic-prompt'
+    : null
+  const requestMic = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach(t => t.stop())
+      setMicPerm('granted'); setBlockOpen(false)
+      toast('麦克风已允许', { description: '现在可以滑动接听了' })
+    } catch {
+      setMicPerm('denied')
+    }
+  }
 
   const hangUp = useCallback(() => {
     const st = state.current; st.alive = false
@@ -2768,7 +2798,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
 
   useEffect(() => () => hangUp(), [hangUp])
   useEffect(() => {
-    if (settings.demo && phase !== 'idle') {
+    if (settings.demo && phase !== 'idle' && phase !== 'demo') {
       hangUp()
       setSubtitle('演示模式下语音不可用，请先关闭演示模式并填写 API Key')
       toast('演示模式下语音不可用', { description: '通话已挂断，请先关闭演示模式并填写 API Key' })
@@ -2832,8 +2862,14 @@ function CallPage({ settings, incognito, send, abortSend }: {
   const start = async () => {
     const st = state.current
     if (settingsRef.current.demo) {
-      setSubtitle('演示模式下语音不可用，请先关闭演示模式并填写 API Key')
-      toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' })
+      // 演示模式：滑动接听进入播报通话，语音播报并自动打开字幕显示提示
+      unlockPlayback()
+      st.alive = true; setSecs(0); setSpeakerOutput(st.speaker); playSfx('callStart')
+      setShowCaps(true)
+      setCaps([{ role: 'assistant', text: '你正在使用演示模式' }])
+      setPhase('demo')
+      // 演示播报用系统自带语音；微信/QQ 等非原生浏览器不可用时跳过不播、不崩溃，字幕照常显示
+      if (canSystemVoice) { try { speak('你正在使用演示模式', settingsRef.current) } catch { /* 播不了就不播 */ } }
       return
     }
     if (!settingsRef.current.apiKey && settingsRef.current.voiceEngine !== 'browser') {
@@ -2989,6 +3025,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
   const inCall = phase !== 'idle'
   const timer = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
   const phaseText = !inCall ? '语音通话'
+    : phase === 'demo' ? '演示模式'
     : muted ? '已静音'
     : phase === 'listening' ? '聆听中'
     : phase === 'thinking' ? '思考中…' : '说话中（开口可打断）'
@@ -3035,19 +3072,41 @@ function CallPage({ settings, incognito, send, abortSend }: {
 
       <div className="mt-auto flex shrink-0 flex-col items-center gap-5 pt-8 md:mt-8 md:pt-0">
         {!inCall ? (
-          <div className="flex h-16 w-[264px] items-center justify-center" onPointerDown={settings.demo ? () => toast('演示模式下语音不可用', { description: '请先关闭演示模式并填写 API Key' }) : undefined}>
+          <div className="flex h-16 w-[264px] items-center justify-center" onPointerDown={blockReason ? () => setBlockOpen(true) : undefined}>
           <div className="w-[230px] shrink-0 origin-center scale-[1.15]">
           <GlassSlideToConfirm
             size="lg"
             fillClassName="bg-[#34c759] text-white"
             pendingLabel="正在接通"
             successLabel="已接通"
-            disabled={settings.demo}
+            disabled={!!blockReason}
             onConfirm={start}
           >
             滑动接听
           </GlassSlideToConfirm>
           </div>
+          <GlassDialog open={blockOpen} onOpenChange={setBlockOpen}>
+            <GlassDialogContent>
+              <GlassDialogTitle>
+                {blockReason === 'api' ? '还没填写 API Key'
+                  : blockReason === 'mic-denied' ? '麦克风权限被拒绝'
+                  : '需要麦克风权限'}
+              </GlassDialogTitle>
+              <GlassDialogDescription>
+                {blockReason === 'api' ? '语音通话的识别和朗读走 DeepSeek 官方接口，先去设置填写 API Key，再回来滑动接听。'
+                  : blockReason === 'mic-denied' ? '浏览器已拒绝麦克风权限。请在浏览器地址栏的站点设置里允许麦克风，再回来滑动接听。'
+                  : '语音通话需要使用麦克风。允许后即可滑动接听。'}
+              </GlassDialogDescription>
+              <GlassDialogFooter>
+                <GlassDialogClose>取消</GlassDialogClose>
+                {blockReason === 'mic-prompt'
+                  ? <GlassDialogClose variant="solid" action={requestMic}>允许麦克风</GlassDialogClose>
+                  : blockReason === 'mic-denied'
+                    ? <GlassDialogClose variant="solid">知道了</GlassDialogClose>
+                    : <GlassDialogClose variant="solid" action={() => onGoSettings()}>去设置</GlassDialogClose>}
+              </GlassDialogFooter>
+            </GlassDialogContent>
+          </GlassDialog>
           </div>
         ) : (
           <div className="flex items-start gap-10">
@@ -3218,7 +3277,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
     <div ref={scrollRef} onScroll={spyCat} className="settings-bg min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
       {/* 粘性顶栏遮罩横向铺满整个内容区，左右不留空隙 */}
       <div ref={headRef} className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[calc(var(--sat,0px)+0.75rem)] dark:border-white/10 md:px-5 md:pt-5">
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto w-full max-w-2xl md:max-w-4xl">
           <div className="flex items-center gap-3">
             <span className="md:hidden">
               <Btn size="md" aria-label="历史对话" icon={<PanelLeft />} onClick={openDrawer} />
@@ -3230,7 +3289,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             className="mt-3 w-full [&_[role=radio]]:flex-1" />
         </div>
       </div>
-      <div className="mx-auto max-w-2xl px-4 md:px-5">
+      <div className="mx-auto w-full max-w-2xl px-4 md:max-w-4xl md:px-5">
 
         <h2 ref={el => { secRefs.current.deepseek = el }} className="mb-2 mt-6 scroll-mt-40 px-4 text-[13px] uppercase tracking-wide opacity-50">DeepSeek</h2>
         <section className={group}>
@@ -3402,6 +3461,25 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
               </GlassDialog>
             )}
           </div>
+          {window.matchMedia('(min-width: 768px)').matches && (
+          <div className={`${rowCls} ${sep} flex-col !items-stretch gap-2.5 py-3.5`}>
+            <span className="flex items-center gap-2 text-[16px]">
+              <Globe className="size-4.5 opacity-60" /> 浏览器插件（Chrome / Edge）
+            </span>
+            <p className="text-[13px] leading-relaxed opacity-50">侧边栏里对话和语音通话。一键下载后解压，在浏览器扩展页开启开发者模式，点「加载已解压的扩展程序」选解压出的文件夹即可。</p>
+            <Btn size="lg" className="w-full" icon={<Download />}
+              onClick={async () => {
+                try {
+                  await downloadBrowserExtension(APP_VERSION)
+                  toast('插件已下载', { description: '解压后到 chrome://extensions 开启开发者模式，加载已解压的扩展程序', duration: 6000 })
+                } catch {
+                  toast('插件下载失败', { description: '网络异常，请稍后再试' })
+                }
+              }}>
+              一键下载浏览器插件
+            </Btn>
+          </div>
+          )}
         </section>
         </>)}
 

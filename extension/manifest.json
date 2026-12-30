@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "肥嘟嘟助手",
+  "version": "3.3.0",
+  "description": "接入 DeepSeek 的语音 AI 助手：侧边栏对话与语音通话",
+  "icons": { "128": "icon.png" },
+  "action": { "default_title": "肥嘟嘟助手", "default_icon": "icon.png" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "permissions": ["sidePanel"],
+  "host_permissions": ["https://api.deepseek.com/*"]
+}
