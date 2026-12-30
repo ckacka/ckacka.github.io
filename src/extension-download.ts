@@ -158,13 +158,18 @@ export async function downloadBrowserExtension(version: string): Promise<void> {
     '3. 点「加载已解压的扩展程序」，选择解压出的文件夹。',
     '4. 点工具栏的肥嘟嘟助手图标，侧边栏打开即可对话和语音通话。',
     '',
-    '说明：API Key 只保存在浏览器本地；语音通话需要允许麦克风权限。',
+    '说明：API Key 只保存在浏览器本地。首次语音输入/通话时侧边栏弹不出授权框，会自动打开授权页，在新标签页允许一次麦克风即可，之后侧边栏直接可用。',
     '',
   ].join('\n')
 
+  // 麦克风授权页：侧边栏 getUserMedia 弹不出权限框，须在扩展标签页授权一次
+  const micHtml = "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<title>允许麦克风 · 肥嘟嘟助手</title>\n<style>\n  :root { color-scheme: light dark; }\n  body { margin: 0; min-height: 100vh; display: grid; place-items: center;\n    font-family: -apple-system, \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n    background: #f2f2f7; color: #1c1c1e; }\n  @media (prefers-color-scheme: dark) { body { background: #000; color: #fff; } .card { background: #1c1c1e !important; } .sub { color: rgba(255,255,255,.6) !important; } }\n  .card { width: min(420px, calc(100vw - 48px)); padding: 36px 32px; border-radius: 28px;\n    background: #fff; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.12); }\n  img { width: 72px; height: 72px; border-radius: 50%; }\n  h1 { font-size: 22px; margin: 18px 0 8px; }\n  .sub { font-size: 15px; line-height: 1.6; color: rgba(60,60,67,.6); margin: 0 0 24px; }\n  button { font-size: 16px; font-weight: 600; color: #fff; background: #34c759; border: 0;\n    border-radius: 999px; padding: 13px 34px; cursor: pointer; }\n  button:active { opacity: .85; }\n  .ok { color: #34c759; font-weight: 600; }\n</style>\n</head>\n<body>\n  <div class=\"card\">\n    <img src=\"icon.png\" alt=\"\" />\n    <h1 id=\"title\">允许使用麦克风</h1>\n    <p class=\"sub\" id=\"desc\">插件侧边栏无法弹出授权框，所以在这里授权一次。点下方按钮，在浏览器弹窗里选择「允许」，之后侧边栏里就能语音输入和语音通话了。</p>\n    <button id=\"btn\" type=\"button\">允许麦克风</button>\n  </div>\n  <script src=\"mic.js\"></script>\n</body>\n</html>\n"
+  const micJs = "// 肥嘟嘟助手插件麦克风授权页：MV3 侧边栏里 getUserMedia 弹不出权限框会直接失败，\n// 必须在扩展的普通标签页里请求一次；授权按扩展来源保存，之后侧边栏可直接使用。\nconst title = document.getElementById('title')\nconst desc = document.getElementById('desc')\nconst btn = document.getElementById('btn')\n\nfunction granted() {\n  title.textContent = '麦克风已允许'\n  title.className = 'ok'\n  desc.textContent = '回到侧边栏，就能语音输入和滑动接听了。此页即将自动关闭。'\n  btn.textContent = '关闭此页'\n  btn.onclick = () => window.close()\n  try { new BroadcastChannel('feidudu-mic').postMessage('granted') } catch { /* noop */ }\n  setTimeout(() => { try { window.close() } catch { /* noop */ } }, 2500)\n}\n\nasync function request() {\n  try {\n    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })\n    stream.getTracks().forEach(t => t.stop())\n    granted()\n  } catch {\n    title.textContent = '麦克风未允许'\n    desc.textContent = '刚才没有允许，或浏览器已记住拒绝。请在地址栏打开 chrome://settings/content/microphone（Edge 为 edge://settings/content/microphone），把麦克风改为「允许」或在允许列表里加上本插件，然后回来再点一次。'\n    btn.textContent = '再试一次'\n  }\n}\n\nbtn.onclick = request\n// 打开即请求：标签页里能正常弹出浏览器授权框；若被拦下，用户点按钮重试。\nrequest()\n"
   entries.unshift(
     { name: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
     { name: 'background.js', data: enc.encode(background) },
+    { name: 'mic.html', data: enc.encode(micHtml) },
+    { name: 'mic.js', data: enc.encode(micJs) },
     { name: 'sidepanel.html', data: enc.encode(sidepanel) },
     { name: 'boot.js', data: enc.encode(bootScripts.join('\n')) },
     { name: '安装说明.txt', data: enc.encode(readme) },

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>允许麦克风 · 肥嘟嘟助手</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f2f2f7; color: #1c1c1e; }
+  @media (prefers-color-scheme: dark) { body { background: #000; color: #fff; } .card { background: #1c1c1e !important; } .sub { color: rgba(255,255,255,.6) !important; } }
+  .card { width: min(420px, calc(100vw - 48px)); padding: 36px 32px; border-radius: 28px;
+    background: #fff; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.12); }
+  img { width: 72px; height: 72px; border-radius: 50%; }
+  h1 { font-size: 22px; margin: 18px 0 8px; }
+  .sub { font-size: 15px; line-height: 1.6; color: rgba(60,60,67,.6); margin: 0 0 24px; }
+  button { font-size: 16px; font-weight: 600; color: #fff; background: #34c759; border: 0;
+    border-radius: 999px; padding: 13px 34px; cursor: pointer; }
+  button:active { opacity: .85; }
+  .ok { color: #34c759; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img src="icon.png" alt="" />
+    <h1 id="title">允许使用麦克风</h1>
+    <p class="sub" id="desc">插件侧边栏无法弹出授权框，所以在这里授权一次。点下方按钮，在浏览器弹窗里选择「允许」，之后侧边栏里就能语音输入和语音通话了。</p>
+    <button id="btn" type="button">允许麦克风</button>
+  </div>
+  <script src="mic.js"></script>
+</body>
+</html>

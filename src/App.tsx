@@ -64,6 +64,15 @@ const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').mat
 // 浏览器插件环境（侧边栏）：已是插件，不再提供安装成应用/添加到桌面/下载插件，也不弹安装提示
 const inExtension = /^(chrome|moz|safari-web)-extension:$/.test(window.location.protocol)
   || !!(window as any).chrome?.runtime?.id
+// MV3 侧边栏里 getUserMedia 弹不出权限框、会直接失败；必须在扩展的普通标签页
+// （mic.html 授权页）请求一次，授权按扩展来源保存，之后侧边栏可直接用麦克风。
+const openMicAuthPage = () => {
+  try {
+    const url = (window as any).chrome?.runtime?.getURL?.('mic.html')
+      ?? new URL('mic.html', window.location.href).href
+    window.open(url, '_blank')
+  } catch { /* noop */ }
+}
 // 应用安装成功后：PWA 内设置「应用」组隐藏；网页端「应用」选项变成「在应用内打开」。
 // 安装状态持久记住（同源 localStorage 网页/PWA 共用），standalone 打开或 appinstalled 时写入；
 // 卸载后浏览器会重新给出安装提示，届时清除标记恢复安装入口。
@@ -1970,7 +1979,11 @@ export default function App() {
     if (dsVoiceReady(s)) {
       let stream: MediaStream
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
-      catch { toast('麦克风没授权', { description: '请允许使用麦克风，再重试' }); return }
+      catch {
+        if (inExtension) { openMicAuthPage(); toast('已打开麦克风授权页', { description: '在新标签页允许麦克风后，回来再点一次' }) }
+        else toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
+        return
+      }
       voiceCancelRef.current = false; voiceStageRef.current = 'recording'
       setListening(true)
       const handle = recordSegment(stream, { silenceMs: 1200, maxMs: 60000, noSpeechMs: 10000 })
@@ -2009,7 +2022,10 @@ export default function App() {
     }
     rec.onerror = (e: any) => {
       voiceStageRef.current = null; setListening(false)
-      toast(`语音识别失败（${e.error}）`, { description: '系统原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek' })
+      if (inExtension && e.error === 'not-allowed') {
+        openMicAuthPage()
+        toast('已打开麦克风授权页', { description: '在新标签页允许麦克风后，回来再点一次' })
+      } else toast(`语音识别失败（${e.error}）`, { description: '系统原生识别在大陆常连不上，建议到设置把语音引擎切到 DeepSeek' })
     }
     rec.onend = () => { voiceStageRef.current = null; setListening(false) }
     voiceCancelRef.current = false; voiceStageRef.current = 'recording'
@@ -2790,7 +2806,24 @@ function CallPage({ settings, incognito, send, abortSend, onGoSettings }: {
         .then(st => { status = st; setMicPerm(st.state as typeof micPerm); st.addEventListener?.('change', onChange) })
         .catch(() => setMicPerm('unknown'))
     } catch { setMicPerm('unknown') }
-    return () => status?.removeEventListener?.('change', onChange)
+    // 插件授权页里允许后：广播通知 + 回到侧边栏时重新查询，滑块立即解锁
+    let bc: BroadcastChannel | null = null
+    try {
+      bc = new BroadcastChannel('feidudu-mic')
+      bc.onmessage = () => { setMicPerm('granted'); setBlockOpen(false); toast('麦克风已允许', { description: '现在可以滑动接听了' }) }
+    } catch { /* noop */ }
+    const onFocus = () => {
+      try {
+        navigator.permissions?.query({ name: 'microphone' as PermissionName })
+          .then(st => setMicPerm(st.state as typeof micPerm)).catch(() => {})
+      } catch { /* noop */ }
+    }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      status?.removeEventListener?.('change', onChange)
+      window.removeEventListener('focus', onFocus)
+      try { bc?.close() } catch { /* noop */ }
+    }
   }, [])
   const blockReason: 'api' | 'mic-denied' | 'mic-prompt' | null =
     settings.demo ? null
@@ -2799,6 +2832,12 @@ function CallPage({ settings, incognito, send, abortSend, onGoSettings }: {
     : micPerm !== 'granted' ? 'mic-prompt'
     : null
   const requestMic = async () => {
+    // 插件侧边栏弹不出授权框：打开扩展授权页（普通标签页）在那里允许一次
+    if (inExtension) {
+      openMicAuthPage()
+      toast('已打开麦克风授权页', { description: '在新标签页点「允许」后，回来即可滑动接听' })
+      return
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       stream.getTracks().forEach(t => t.stop())
@@ -2908,8 +2947,14 @@ function CallPage({ settings, incognito, send, abortSend, onGoSettings }: {
     try {
       st.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     } catch {
-      setSubtitle('麦克风没授权。请允许使用麦克风，再重试。')
-      toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
+      if (inExtension) {
+        openMicAuthPage()
+        setSubtitle('已打开麦克风授权页。在新标签页允许后，回来再滑动接听。')
+        toast('已打开麦克风授权页', { description: '在新标签页允许麦克风后，回来再滑动接听' })
+      } else {
+        setSubtitle('麦克风没授权。请允许使用麦克风，再重试。')
+        toast('麦克风没授权', { description: '请允许使用麦克风，再重试' })
+      }
       return
     }
     unlockPlayback()
@@ -3117,15 +3162,22 @@ function CallPage({ settings, incognito, send, abortSend, onGoSettings }: {
               </GlassDialogTitle>
               <GlassDialogDescription>
                 {blockReason === 'api' ? '语音通话的识别和朗读走 DeepSeek 官方接口，先去设置填写 API Key，再回来滑动接听。'
-                  : blockReason === 'mic-denied' ? '浏览器已拒绝麦克风权限。请在浏览器地址栏的站点设置里允许麦克风，再回来滑动接听。'
-                  : '语音通话需要使用麦克风。允许后即可滑动接听。'}
+                  : blockReason === 'mic-denied'
+                    ? inExtension
+                      ? '麦克风权限被拒绝。点下方按钮打开授权页，按页上说明在浏览器设置里改为允许，再回来滑动接听。'
+                      : '浏览器已拒绝麦克风权限。请在浏览器地址栏的站点设置里允许麦克风，再回来滑动接听。'
+                  : inExtension
+                    ? '插件侧边栏无法弹出授权框。点下方按钮打开授权页，在新标签页允许一次，之后即可滑动接听。'
+                    : '语音通话需要使用麦克风。允许后即可滑动接听。'}
               </GlassDialogDescription>
               <GlassDialogFooter>
                 <GlassDialogClose>取消</GlassDialogClose>
                 {blockReason === 'mic-prompt'
-                  ? <GlassDialogClose variant="solid" action={requestMic}>允许麦克风</GlassDialogClose>
+                  ? <GlassDialogClose variant="solid" action={requestMic}>{inExtension ? '打开授权页' : '允许麦克风'}</GlassDialogClose>
                   : blockReason === 'mic-denied'
-                    ? <GlassDialogClose variant="solid">知道了</GlassDialogClose>
+                    ? inExtension
+                      ? <GlassDialogClose variant="solid" action={requestMic}>打开授权页</GlassDialogClose>
+                      : <GlassDialogClose variant="solid">知道了</GlassDialogClose>
                     : <GlassDialogClose variant="solid" action={() => onGoSettings()}>去设置</GlassDialogClose>}
               </GlassDialogFooter>
             </GlassDialogContent>
