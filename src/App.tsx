@@ -2,7 +2,7 @@ import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom'
 import { GlassCard, GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
 import { Btn } from './independent-button'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
+import { NativeInput, NativeTextarea } from './native-input'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
 import { GlassToaster, toast as glassToast } from '@/components/liquid-glass/glass-toast'
 import { playSfx, setSfxEnabled } from './sfx'
@@ -1373,7 +1373,7 @@ export default function App() {
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [])
-  const [input, setInput] = useState('')
+  const [hasInput, setHasInput] = useState(false) // 原生非受控输入框：只记有无文字，不回写值，拼音组合不被打断
   const [busy, setBusy] = useState(false)
   const [searching, setSearching] = useState(false)
   const [listening, setListening] = useState(false)
@@ -1417,6 +1417,18 @@ export default function App() {
   const pressRef = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null)
   const suppressClickUntil = useRef(0)
   const composingRef = useRef(false) // 中文拼音组合中：仅用于拦截回车发送，绝不拦截 onChange（拦截会让受控值冻结、打不进字）
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const resizeInput = useCallback(() => {
+    const el = inputRef.current; if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`
+  }, [])
+  // 语音识别等外部写入：直接写原生输入框 DOM，不走受控回写
+  const setInput = useCallback((v: string) => {
+    const el = inputRef.current
+    if (el) { el.value = v; resizeInput() }
+    setHasInput(v.trim().length > 0)
+  }, [resizeInput])
   const voiceStageRef = useRef<'recording' | 'transcribing' | null>(null)
   const voiceCancelRef = useRef(false)
 
@@ -2007,7 +2019,7 @@ export default function App() {
   const status = incognito ? '隐身模式 · 不保存'
     : searching ? '正在联网搜索…' : busy ? '正在输入…' : (settings.apiKey || settings.demo) ? settings.model : '未填 API Key'
   const brand = settings.demo ? '演示模式' : '肥嘟嘟助手'
-  const hasText = input.trim().length > 0 || attachments.length > 0
+  const hasText = hasInput || attachments.length > 0
 
   // useMemo：输入框每键重渲染时侧边栏（含多块玻璃）不跟着重渲染，保证输入跟手
   const sidebar = useMemo(() => (
@@ -2305,17 +2317,17 @@ export default function App() {
                     </GlassMenu>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <GlassInput size="lg" className="w-full" value={input}
+                    <NativeTextarea ref={inputRef} aria-label="输入消息"
                       placeholder={listening ? '正在听，说吧…' : incognito ? '隐身消息，不保存' : '请输入文本'}
-                      clearLabel="清除"
                       onCompositionStart={() => { composingRef.current = true }}
-                      onCompositionEnd={(e: any) => { composingRef.current = false; setInput(e.currentTarget.value) }}
+                      onCompositionEnd={() => { composingRef.current = false }}
                       onBlur={() => { composingRef.current = false }}
-                      onChange={(e: any) => setInput(e.target.value)}
-                      onKeyDown={(e: any) => {
-                        if (composingRef.current || e.nativeEvent?.isComposing || e.keyCode === 229) return
-                        if (e.key === 'Enter' && !busy && hasText) {
-                          const t = input; const atts = attachments
+                      onInput={e => { resizeInput(); setHasInput(e.currentTarget.value.trim().length > 0) }}
+                      onKeyDown={e => {
+                        if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) return
+                        if (e.key === 'Enter' && !e.shiftKey && !busy && hasText) {
+                          e.preventDefault()
+                          const t = inputRef.current?.value ?? ''; const atts = attachments
                           setInput(''); setAttachments([]); send(t, atts)
                         }
                       }} />
@@ -2333,7 +2345,7 @@ export default function App() {
                       style={{ '--glass-tint': '#0b84ff' } as any}
                       className="w-12 px-0 rounded-full bg-[#0b84ff] text-white"
                       onClick={() => {
-                        const t = input; const atts = attachments
+                        const t = inputRef.current?.value ?? ''; const atts = attachments
                         setInput(''); setAttachments([]); send(t, atts)
                       }} />
                   ) : (
@@ -2642,9 +2654,9 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
         </button>
       </div>
       <div className="mt-3">
-        <GlassInput size="md" className="w-full" value={q} placeholder="搜索对话"
-          start={<Search />} clearLabel="清除搜索"
-          onChange={(e: any) => setQ(e.target.value)} />
+        <NativeInput className="w-full !h-10" value={q} placeholder="搜索对话" aria-label="搜索对话"
+          start={<Search />} clearLabel="清除搜索" onClear={() => setQ('')}
+          onChange={e => setQ(e.target.value)} />
       </div>
       <div className="mt-3 hidden md:block">
         {/* 桌面导航横排胶囊：与形象胶囊、搜索框同宽齐平（40px），选中态与手机底栏一致 */}
@@ -3299,12 +3311,12 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             </span>
             <Btn size="lg" className="w-full" onClick={pasteKey}>直接粘贴剪贴板里的 Key</Btn>
             <div className="flex items-center gap-3">
-              <GlassInput size="lg" className="min-w-0 flex-1" type="text" value={keyDraft}
+              <NativeInput className="min-w-0 flex-1" type="text" value={keyDraft} aria-label="API Key"
                 autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 inputClassName="[-webkit-text-security:disc]"
                 placeholder={masked ? `已保存 ${masked}` : 'sk-…'}
-                clearLabel="清除输入"
-                onChange={(e: any) => setKeyDraft(e.target.value)} />
+                clearLabel="清除输入" onClear={() => setKeyDraft('')}
+                onChange={e => setKeyDraft(e.target.value)} />
               <Btn size="lg" aria-label="保存" material="tinted"
                 className="bg-[#0b84ff] text-white"
                 onClick={() => saveKey(keyDraft)}>保存</Btn>
