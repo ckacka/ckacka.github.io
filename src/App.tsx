@@ -1148,7 +1148,7 @@ function CodeBlock({ lang, code, nameHint }: { lang: string; code: string; nameH
         <div className="fixed inset-0 z-[100] flex flex-col bg-[#f2f2f7] text-black dark:bg-black dark:text-white"
           role="dialog" aria-modal="true" aria-label="代码运行结果" data-code-run-page="">
           <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
-            <div className="flex items-center gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3">
+            <div className="flex items-center gap-3 px-4 pt-[calc(var(--sat,0px)+0.75rem)] pb-3">
               <span className="min-w-0 flex-1 truncate text-left text-[16px] font-semibold">运行结果 · {language}</span>
               <Btn size="md" aria-label="下载产物" icon={<Download />} onClick={download}
                 className="relative z-10 isolate m-1 w-10 shrink-0 rounded-full px-0" />
@@ -2098,7 +2098,7 @@ export default function App() {
     return (
       <div className="app-frame overflow-hidden text-neutral-900 dark:text-white">
         <div className="app-bg" aria-hidden />
-        <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+2rem)] md:justify-center md:py-8">
+        <div className="mx-auto flex h-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[calc(var(--sat,0px)+2rem)] md:justify-center md:py-8">
           <div className="flex flex-col items-center text-center">
             <img src={LOGO} alt="肥嘟嘟助手" className="size-20 rounded-full object-cover shadow-lg ring-1 ring-black/5" />
             <h1 className="mt-4 text-[26px] font-bold leading-tight">肥嘟嘟助手</h1>
@@ -2156,7 +2156,7 @@ export default function App() {
           <ErrorBoundary key={page} onBack={() => setPage('chat')}>
           {page === 'chat' && (
             <>
-              <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2">
+              <header className="material z-10 shrink-0 border-b border-black/5 dark:border-white/10 px-4 pt-[calc(var(--sat,0px)+0.5rem)] pb-2">
                 <div className="mx-auto flex max-w-2xl items-center gap-3">
                   <span className="flex w-[108px] shrink-0 justify-start">
                     <span className="md:hidden">
@@ -2628,7 +2628,7 @@ function Sidebar({ convs, activeId, page, setPage, nav, brand, kbOpen, incognito
     setSelected(sel => on ? (sel.includes(id) ? sel : [...sel, id]) : sel.filter(x => x !== id))
   const selectedConvs = convs.filter(c => selected.includes(c.id))
   return (
-    <div className={`sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pb-4 ${kbOpen ? 'pb-2' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+    <div className={`sidebar-solid flex h-full flex-col border-r border-black/5 dark:border-white/10 px-4 pt-[calc(var(--sat,0px)+0.75rem)] md:pb-4 ${kbOpen ? 'pb-2' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
       {/* 形象胶囊与搜索框同宽同高（40px）、左右边缘齐平 */}
       <div data-brand-capsule="" className="flex h-10 w-full items-center gap-2 rounded-full bg-black/5 pl-1.5 pr-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
         {incognito ? <span className="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-300 dark:bg-neutral-600"><EyeOff className="size-4 text-neutral-500 dark:text-neutral-300" /></span> : <img src={LOGO} alt="肥嘟嘟助手" className="size-7 shrink-0 rounded-full object-cover" />}
@@ -2994,7 +2994,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
     : phase === 'thinking' ? '思考中…' : '说话中（开口可打断）'
 
   return (
-    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-neutral-900 dark:text-white pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-10 md:pt-10">
+    <div className="call-bg relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 text-neutral-900 dark:text-white pt-[calc(var(--sat,0px)+2.5rem)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:justify-center md:pb-10 md:pt-10">
       <button onClick={() => { if (phase === 'speaking') stopSpeak() }}
         aria-label="打断播报" className="relative mt-4 md:mt-0">
         <span className="absolute inset-0 -m-8 rounded-full bg-[#007aff]/25 dark:bg-[#0a84ff]/40 blur-3xl transition-opacity duration-150"
@@ -3009,7 +3009,7 @@ function CallPage({ settings, incognito, send, abortSend }: {
         {inCall ? `${phaseText} · ${timer}` : phaseText}
       </p>
       {inCall && (
-        <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] z-30">
+        <div className="absolute right-4 top-[calc(var(--sat,0px)+1rem)] z-30">
           <Btn size="lg" aria-label="字幕" aria-pressed={showCaps}
             material={showCaps ? 'tinted' : 'clear'}
             style={showCaps ? { '--glass-tint': '#ffffff' } as any : undefined}
@@ -3217,7 +3217,7 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
   return (
     <div ref={scrollRef} onScroll={spyCat} className="settings-bg min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
       {/* 粘性顶栏遮罩横向铺满整个内容区，左右不留空隙 */}
-      <div ref={headRef} className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)] dark:border-white/10 md:px-5 md:pt-5">
+      <div ref={headRef} className="settings-head sticky top-0 z-20 border-b border-black/5 px-4 pb-2.5 pt-[calc(var(--sat,0px)+0.75rem)] dark:border-white/10 md:px-5 md:pt-5">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-center gap-3">
             <span className="md:hidden">

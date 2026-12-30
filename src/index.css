@@ -26,6 +26,14 @@
   --system-blue: #007aff;
   --system-red: #ff3b30;
   --material: rgb(249 249 249 / 0.82);
+  /* 顶部安全区只在独立应用（PWA standalone/全屏）时才需要避让状态栏；
+     普通浏览器与 QQ/微信等内置 WebView 的视口本就在其标题栏下方，
+     但 QQ 会把 env(safe-area-inset-top) 报成状态栏+标题栏的高度，
+     再叠加 padding 就会在顶栏撑出一大块空。故默认 0，仅独立应用取 env。 */
+  --sat: 0px;
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root { --sat: env(safe-area-inset-top, 0px); }
 }
 
 .dark {
@@ -191,7 +199,7 @@ body{background:var(--system-background)}
   position: fixed; z-index: 2147483000;
   display: flex; flex-direction: column; max-width: 100vw;
 }
-[data-slot="toast-region"][data-side="top"] { top: calc(env(safe-area-inset-top, 0px) + 16px); }
+[data-slot="toast-region"][data-side="top"] { top: calc(var(--sat, 0px) + 16px) !important; }
 [data-slot="toast-region"][data-align="start"] { left: calc(env(safe-area-inset-left, 0px) + 16px); }
 [data-slot="toast-region"][data-align="end"] { right: calc(env(safe-area-inset-right, 0px) + 16px); }
 [data-slot="toast-list"] { margin: 0; padding: 0; list-style: none; }
