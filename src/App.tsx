@@ -3541,7 +3541,11 @@ function SettingsPage({ settings, patch, installEvt, openDrawer, onShowPrivacy }
             <span className="flex items-center gap-2 text-[16px]">
               <Globe className="size-4.5 opacity-60" /> 浏览器插件（Chrome / Edge）
             </span>
-            <p className="text-[13px] leading-relaxed opacity-50">侧边栏里对话和语音通话。一键下载后解压，在浏览器扩展页开启开发者模式，点「加载已解压的扩展程序」选解压出的文件夹即可。</p>
+            <p className="text-[13px] leading-relaxed opacity-50">Edge 扩展已上线 Edge 商店，点击即可下载安装，在侧边栏里对话和语音通话。Chrome 用户或想手动安装的，也可一键下载插件包，解压后在浏览器扩展页开启开发者模式，点「加载已解压的扩展程序」选解压出的文件夹即可。</p>
+            <Btn size="lg" className="w-full" icon={<ExternalLink />}
+              onClick={() => window.open('https://microsoftedge.microsoft.com/addons/detail/%E8%82%A5%E5%98%9F%E5%98%9F%E5%8A%A9%E6%89%8B/ibmaepekkhgbkhoemciigachajfdohmi', '_blank', 'noopener')}>
+              去 Edge 商店下载安装
+            </Btn>
             <Btn size="lg" className="w-full" icon={<Download />}
               onClick={async () => {
                 try {
